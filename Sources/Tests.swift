@@ -21,6 +21,12 @@ enum Tests {
         same(Countdown.parse("minuteur 5")?.minutes, 5, "minuteur 5"); same(Countdown.parse("1h30 révisions")?.minutes, 90, "1h30")
         same(Countdown.parse("90 min en h") == nil, true, "conversion, pas minuteur"); same(Countdown.parse("minecraft") == nil, true, "minecraft"); same(Countdown.format(3725), "1:02:05", "format")
 
+        let t = Countdown.shared
+        t.start(minutes: 0.03, label: "Court"); t.start(minutes: 5, label: "Long")
+        RunLoop.main.run(until: Date().addingTimeInterval(1)); same(t.items.count, 2, "deux minuteurs en cours"); same(t.finished, nil, "pas fini trop tôt")
+        RunLoop.main.run(until: Date().addingTimeInterval(1.6)); same(t.finished, "Court", "fin annoncée"); same(t.items.map(\.label), ["Long"], "l'autre continue")
+        t.cancel(t.items[0].id); same(t.items.isEmpty, true, "annulation")
+
         func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date { Calendar.current.date(from: DateComponents(year: 2026, month: 9, day: day, hour: h, minute: m))! }      // le 7 est un lundi
         var r = ProfileRule()
         same(r.matches(at(7, 10), ssid: "x"), false, "règle vide"); r.hours = true; r.from = 480; r.to = 1080

@@ -167,6 +167,7 @@ struct Command {
     let words: String
     let run: () -> Void
 
+    static var settings: () -> Void = {}
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },
@@ -178,6 +179,7 @@ struct Command {
             Command(name: "Copier le texte d'une zone de l'écran", symbol: "text.viewfinder", words: "texte ocr capture") { ScreenText.copy() },
             Command(name: "Couper ou activer le micro", symbol: "mic.slash.fill", words: "micro mute") { Sound.shared.toggleMic() },
             Command(name: "Activer ou couper le Wi-Fi", symbol: "wifi", words: "wifi wi-fi") { Status.shared.toggleWifi() },
+            Command(name: "Réglages de Bulle", symbol: "gearshape.fill", words: "reglages bulle preferences options theme") { Command.settings() },
             Command(name: "Choisir un réseau Wi-Fi", symbol: "wifi", words: "wifi wi-fi reseau internet") { ControlModel.open(.wifi) },
             Command(name: "Connecter un appareil Bluetooth", symbol: "headphones", words: "bluetooth casque airpods") { ControlModel.open(.bluetooth) },
             Command(name: "Choisir la sortie du son", symbol: "hifispeaker.fill", words: "son audio sortie enceinte volume") { ControlModel.open(.sound) },

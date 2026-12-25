@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         LauncherModel.shared.close = { [weak self] in self?.setLauncher(false) }
         ControlModel.shared.close = { [weak self] in self?.setControl(false) }
         FolderModel.shared.close = { [weak self] in self?.setFolder(nil) }
+        Command.settings = { [weak self] in self?.openSettings() }
         ControlModel.open = { [weak self] in self?.toggleControl(nil, $0) }
         PreviewModel.shared.close = { [weak self] in self?.hidePreview() }
         PreviewModel.shared.peek = { [weak self] in self?.setPeek($0) }

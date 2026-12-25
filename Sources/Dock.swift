@@ -97,26 +97,29 @@ struct LiquidBar: Shape {
         let radius = min(r.height / 2, corner)
         let half: CGFloat = 140
         let lo = r.minX + radius, hi = r.maxX - radius
-        let cx = min(max(r.minX + x, lo + 30), max(lo + 30, hi - 30))
+        let cx = min(max(r.minX + x, lo), hi)
+        // Près d'un bout, il n'y a plus la place de redescendre : c'est le coin lui-même qui monte avec la bosse.
+        func rise(_ d: CGFloat) -> CGFloat { bump > 0.5 && d < half ? bump * (1 + cos(d / half * .pi)) / 2 : 0 }
+        let yl = r.minY - rise(cx - lo), yr = r.minY - rise(hi - cx)
         let left = max(lo, cx - half), right = min(hi, cx + half)
         var p = Path()
-        p.move(to: CGPoint(x: lo, y: r.minY))
+        p.move(to: CGPoint(x: lo, y: yl))
         if bump > 0.5 {
             let top = r.minY - bump
-            p.addLine(to: CGPoint(x: left, y: r.minY))
-            p.addCurve(to: CGPoint(x: cx, y: top), control1: CGPoint(x: left + (cx - left) * 0.45, y: r.minY),
+            p.addLine(to: CGPoint(x: left, y: yl))
+            p.addCurve(to: CGPoint(x: cx, y: top), control1: CGPoint(x: left + (cx - left) * 0.45, y: yl),
                        control2: CGPoint(x: cx - (cx - left) * 0.5, y: top))
-            p.addCurve(to: CGPoint(x: right, y: r.minY), control1: CGPoint(x: cx + (right - cx) * 0.5, y: top),
-                       control2: CGPoint(x: right - (right - cx) * 0.45, y: r.minY))
+            p.addCurve(to: CGPoint(x: right, y: yr), control1: CGPoint(x: cx + (right - cx) * 0.5, y: top),
+                       control2: CGPoint(x: right - (right - cx) * 0.45, y: yr))
         }
-        p.addLine(to: CGPoint(x: hi, y: r.minY))
-        p.addArc(center: CGPoint(x: hi, y: r.minY + radius), radius: radius, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: hi, y: yr))
+        p.addArc(center: CGPoint(x: hi, y: yr + radius), radius: radius, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
         p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - radius))
         p.addArc(center: CGPoint(x: hi, y: r.maxY - radius), radius: radius, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
         p.addLine(to: CGPoint(x: lo, y: r.maxY))
         p.addArc(center: CGPoint(x: lo, y: r.maxY - radius), radius: radius, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
-        p.addLine(to: CGPoint(x: r.minX, y: r.minY + radius))
-        p.addArc(center: CGPoint(x: lo, y: r.minY + radius), radius: radius, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.addLine(to: CGPoint(x: r.minX, y: yl + radius))
+        p.addArc(center: CGPoint(x: lo, y: yl + radius), radius: radius, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
         p.closeSubpath()
         return p
     }

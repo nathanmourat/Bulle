@@ -140,7 +140,7 @@ Premier bouton du dock, ou <kbd>⇧</kbd><kbd>⌥</kbd><kbd>Espace</kbd>. Flèch
 | `ans/2` ou `rep/2` | la moitié du dernier résultat |
 | `12 min pâtes` | un minuteur de 12 minutes nommé « pâtes » |
 | `def énergie` | la définition du dictionnaire de macOS |
-| `éteindre`, `veille`, `wifi`, `pomodoro` | la commande correspondante |
+| `éteindre`, `veille`, `wifi`, `pomodoro`, `réglages bulle` | la commande correspondante |
 | `yt filtre passe-bas` | la recherche sur YouTube |
 
 **Constantes** : `c`, `h`, `hbar`, `kB`, `Na`, `R`, `g`, `G`, `sigma`, `eps0`, `mu0`, `qe`, `me`, `mp`, `F`, `pi`, `e`.
@@ -218,7 +218,7 @@ L'export produit un fichier avec tous les réglages, à reprendre sur un autre M
 - Le mode léger s'active seul sur batterie.
 - « Réduire les animations » de macOS est respecté.
 
-Mesure sur un MacBook Air, version d'essai, dock affiché : **1,4 % de processeur et 105 Mo de mémoire**. Les valeurs en direct sont dans **Réglages > Système**.
+Mesures sur un MacBook Air : **1,2 à 1,4 % de processeur**, 105 Mo de mémoire avec le dock seul, 159 Mo avec les réglages ouverts. Les valeurs en direct sont dans **Réglages > Système**.
 
 ## Vie privée
 
@@ -317,7 +317,7 @@ Lancer les tests :
 ./build.sh debug && build/Bulle.app/Contents/MacOS/Bulle --tests
 ```
 
-Ils couvrent les calculs, unités et devises, les minuteurs, les règles de profil, la lecture des anciens profils, la géométrie du dock et les raccourcis (doublons et clavier).
+Ils couvrent les calculs, unités et devises, les minuteurs jusqu'à leur fin, les règles de profil, la lecture des anciens profils, la géométrie du dock et les raccourcis (doublons et clavier).
 
 **Signature.** macOS rattache les autorisations à la signature. Si `~/Library/Application Support/Bulle/signature` contient le trousseau local, le script s'en sert et les autorisations survivent aux mises à jour. Sinon, la signature est ad hoc et il faut les redonner après chaque compilation. Ce trousseau n'est pas dans le dépôt et ne doit jamais y entrer.
 

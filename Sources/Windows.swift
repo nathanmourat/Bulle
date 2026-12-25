@@ -140,6 +140,9 @@ enum Snap {
         default: return
         }
         AppWindows.setFrame(w, r)
+        // Certaines fenêtres refusent d'être aussi petites : on les ramène contre le bord au lieu de les laisser dépasser.
+        guard let real = AppWindows.frame(w), real.maxX > area.maxX + 1 || real.maxY > area.maxY + 1 else { return }
+        AppWindows.setFrame(w, CGRect(x: max(area.minX, min(real.minX, area.maxX - real.width)), y: max(area.minY, min(real.minY, area.maxY - real.height)), width: real.width, height: real.height))
     }
 }
 
