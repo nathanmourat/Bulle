@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>fr</string>
+	<key>CFBundleDisplayName</key>
+	<string>Bulle</string>
+	<key>CFBundleExecutable</key>
+	<string>Bulle</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>local.bulle.dock</string>
+	<key>CFBundleName</key>
+	<string>Bulle</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.0</string>
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Pour piloter Spotify ou Musique, vider la corbeille avec le Finder, et pour redémarrer ou éteindre le Mac à ta demande.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Pour activer le Bluetooth et connecter tes appareils depuis le centre de contrôle.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Pour afficher ton prochain événement à côté de l'heure.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Pour régler le volume de chaque app. Le son n'est ni enregistré ni envoyé.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>macOS l'exige pour afficher le nom des réseaux Wi-Fi. Bulle ne lit pas ta position.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>macOS l'exige pour afficher le nom des réseaux Wi-Fi. Bulle ne lit pas ta position.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Pour afficher et cocher tes rappels du jour dans le centre de contrôle.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

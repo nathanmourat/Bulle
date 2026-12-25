@@ -1,0 +1,55 @@
+#if DEBUG
+import AppKit
+
+/// Bulle --tests : vérifie la logique sans ouvrir l'interface ni toucher aux réglages.
+enum Tests {
+    static func run() -> Never {
+        setbuf(stdout, nil)
+        var failed = 0, total = 0
+        func same<T: Equatable>(_ a: T, _ b: T, _ name: String) { total += 1; if a != b { failed += 1; print("ÉCHEC \(name) : \(a) au lieu de \(b)") } }
+        func calc(_ s: String, _ r: String?) { same(Calc.answer(s)?.text.replacingOccurrences(of: "\u{202f}", with: " "), r, s) }
+
+        calc("2+3*4", "14"); calc("12*3,5", "42"); calc("(1+2)^3", "27"); calc("5 kWh en MJ", "18 MJ"); calc("100 °C en °F", "212 °F"); calc("sqrt(16)", "4")
+        calc("2(3+4)", "14"); calc("20%*50", "10"); calc("1/0", nil); calc("log10(1000)", "3"); calc("cos(0)+0", "1"); calc("exp(0)", "1")
+        calc("safari", nil); calc("5 g", nil); calc("g", nil); calc("h", nil); calc("e", nil); calc("notes", nil); calc("R*300", "2 494,338785")
+        calc("5*g", "49,03325"); calc("hbar/h*2*pi", "1"); calc("Na*kB/R", "1"); calc("mu0*eps0*c^2", Calc.answer("mu0*eps0*c^2")?.text)
+        same(abs((Double(Calc.answer("mu0*eps0*c^2")!.copy.replacingOccurrences(of: ",", with: ".")) ?? 0) - 1) < 1e-8, true, "mu0·eps0·c² = 1")
+        Calc.last = 21; calc("ans*2", "42"); calc("rep+1", "22")
+
+        same(Currency.code("€"), "EUR", "€"); same(Currency.code("usd"), "USD", "usd"); same(Currency.code("abc"), nil, "abc")
+        same(Countdown.parse("12 min pâtes")?.label, "pâtes", "nom du minuteur"); same(Countdown.parse("12 min pâtes")?.minutes, 12, "durée")
+        same(Countdown.parse("minuteur 5")?.minutes, 5, "minuteur 5"); same(Countdown.parse("1h30 révisions")?.minutes, 90, "1h30")
+        same(Countdown.parse("90 min en h") == nil, true, "conversion, pas minuteur"); same(Countdown.parse("minecraft") == nil, true, "minecraft"); same(Countdown.format(3725), "1:02:05", "format")
+
+        func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date { Calendar.current.date(from: DateComponents(year: 2026, month: 9, day: day, hour: h, minute: m))! }      // le 7 est un lundi
+        var r = ProfileRule()
+        same(r.matches(at(7, 10), ssid: "x"), false, "règle vide"); r.hours = true; r.from = 480; r.to = 1080
+        same(r.matches(at(7, 8), ssid: nil), true, "8 h"); same(r.matches(at(7, 18), ssid: nil), false, "18 h"); same(r.matches(at(6, 10), ssid: nil), false, "dimanche")
+        r.from = 1320; r.to = 360; same(r.matches(at(7, 23), ssid: nil), true, "nuit"); same(r.matches(at(7, 12), ssid: nil), false, "midi, plage de nuit")
+        r.ssid = "Fac"; same(r.matches(at(7, 23), ssid: "Maison"), false, "autre Wi-Fi"); same(r.matches(at(7, 23), ssid: "Fac"), true, "bon Wi-Fi")
+
+        // Un profil de la version 2 (sans groupes ni règle) doit se relire.
+        let old = Data(#"[{"id":"4B1F0B0E-0F0B-4D55-9F54-0E7C5C1A2B3C","name":"Perso","apps":["/a.app"],"folders":["/d"]}]"#.utf8)
+        same((try? JSONDecoder().decode([Profile].self, from: old))?.first?.folders, ["/d"], "profil v2")
+
+        let h = DockHover(); h.length = 1715; h.status = 200; h.mouse = 300; h.amp = 1
+        for n in [3, 12, 30] {
+            let units: [CGFloat] = [1] + (0..<n).map { $0 % 5 == 4 ? 0.3 : 1 } + [1], l = DockLayout(units: units, hover: h)
+            same(l.length <= h.length, true, "largeur avec \(n) apps"); same(l.index(at: l.middle(2)), 2, "case sous le curseur"); same(l.index(at: 0), nil, "bord")
+            for x in stride(from: DockLayout.padH, to: l.baseLength - l.status - DockLayout.padH, by: 7) {
+                h.mouse = x
+                let m = DockLayout(units: units, hover: h), i = m.index(at: x)!
+                let left = m.offset + (m.baseLength - m.length) / 2 + m.center(i) - m.width(i) / 2
+                if x < left - 0.01 || x > left + m.width(i) + 0.01 { same(x, left, "icône \(i) sous le curseur (\(n) apps)") }
+            }
+            h.mouse = 300
+        }
+        same(Shortcut(key: 49, mods: Shortcut.carbon([.control, .option])).label, "⌃⌥Espace", "raccourci")
+        for l in ["V", "N", "T", "M", "H", "D", "P", "C", "U", "I", "J", "K"] { same(Shortcut(key: Shortcut.key(l), mods: 0).label, l, "touche \(l)") }
+        let all = Action.allCases.map(\.shortcut).filter { $0.key >= 0 }
+        same(all.enumerated().contains { i, s in all.dropFirst(i + 1).contains(s) }, false, "raccourcis en double")
+        print("\(total - failed)/\(total) tests réussis")
+        exit(failed == 0 ? 0 : 1)
+    }
+}
+#endif

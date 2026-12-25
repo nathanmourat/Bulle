@@ -1,0 +1,8 @@
+build/
+.DS_Store
+# Jamais de clé de signature dans le dépôt
+*.keychain-db
+*.p12
+*.pem
+*.key
+mot-de-passe

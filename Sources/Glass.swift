@@ -1,0 +1,124 @@
+import AppKit
+import SwiftUI
+
+/// Reflet clair sur l'arête, comme dans la vidéo.
+struct Rim<S: Shape>: View {
+    var shape: S
+    var width: CGFloat = 1.3
+    var body: some View {
+        ZStack {
+            shape.stroke(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.35), .white.opacity(0.2), .white.opacity(0.75)],
+                                        startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: width)
+            shape.stroke(.white.opacity(0.22), lineWidth: 5).blur(radius: 3).clipShape(shape)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Couleur moyenne du fond d'écran, pour le thème accordé.
+final class Wallpaper: ObservableObject {
+    static let shared = Wallpaper()
+    @Published var color = Color.black
+
+    func refresh() {
+        guard Prefs.shared.theme == .wallpaper, let screen = NSScreen.main, let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return }
+        DispatchQueue.global(qos: .utility).async {
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let small = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 64] as CFDictionary) else { return }
+            var px = [UInt8](repeating: 0, count: 4)
+            let c = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            c?.interpolationQuality = .medium
+            c?.draw(small, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            let color = Color(red: Double(px[0]) / 255, green: Double(px[1]) / 255, blue: Double(px[2]) / 255)
+            DispatchQueue.main.async { self.color = color }
+        }
+    }
+}
+
+enum Look {
+    static var light: Bool { Prefs.shared.theme == .light }
+    static var ink: Color { light ? Color(white: 0.08) : .white }
+    static func tint(_ amount: Double) -> Color {
+        switch Prefs.shared.theme {
+        case .dark: .black.opacity(amount)
+        case .light: .white.opacity(min(0.9, amount + 0.3))
+        case .color: Prefs.shared.themeColor.color.opacity(min(0.9, amount + 0.2))
+        case .wallpaper: Wallpaper.shared.color.opacity(min(0.9, amount + 0.3))
+        }
+    }
+}
+
+private struct BulleGlass<S: Shape>: ViewModifier {
+    @ObservedObject private var prefs = Prefs.shared
+    var shape: S
+    var tint: Double
+    func body(content: Content) -> some View {
+        content.foregroundStyle(Look.ink)
+            .glassEffect(.clear.tint(Look.tint(tint)), in: shape)
+            .overlay(Rim(shape: shape))
+            .shadow(color: .black.opacity(prefs.shadow), radius: prefs.shadow > 0 ? 12 : 0, y: prefs.shadow > 0 ? 5 : 0)
+            .environment(\.colorScheme, Look.light ? .light : .dark)
+    }
+}
+
+extension View {
+    /// Vrai Liquid Glass de macOS + arête lumineuse, dans le thème choisi.
+    func bulleGlass<S: Shape>(_ shape: S, tint: Double = 0.22) -> some View { modifier(BulleGlass(shape: shape, tint: tint)) }
+
+    func tile(_ radius: CGFloat = 18, active: Bool = false) -> some View {
+        background(active ? AnyShapeStyle(Color.blue.opacity(0.85)) : AnyShapeStyle(Look.ink.opacity(0.13)),
+                   in: .rect(cornerRadius: radius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Look.ink.opacity(0.18), lineWidth: 0.8))
+    }
+}
+
+/// Bouton qui s'enfonce légèrement.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .contentShape(.rect)
+            .scaleEffect(configuration.isPressed ? 0.93 : 1)
+            .animation(Motion.spring(0.2), value: configuration.isPressed)
+    }
+}
+
+final class FirstMouseHostingView<V: View>: NSHostingView<V> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// Fenêtre flottante transparente qui ne vole jamais le focus à l'app active.
+final class GlassPanel: NSPanel {
+    var allowsKey = false
+    var onEscape: (() -> Void)?
+    override var canBecomeKey: Bool { allowsKey }
+    override var canBecomeMain: Bool { false }
+    override func cancelOperation(_ sender: Any?) { onEscape?() }
+
+    /// Clic droit ou ctrl + clic. Intercepté ici, sinon SwiftUI prend le ctrl + clic pour un clic simple.
+    var onRightClick: ((NSEvent) -> Void)?
+    var onMiddleClick: (() -> Void)?
+    var onScroll: ((NSEvent) -> Void)?
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, let onScroll { onScroll(event); return }
+        if event.type == .otherMouseDown, event.buttonNumber == 2, let onMiddleClick { onMiddleClick(); return }
+        let secondary = event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+        if secondary, let onRightClick { onRightClick(event) } else { super.sendEvent(event) }
+    }
+
+    init<V: View>(_ frame: NSRect, level: NSWindow.Level, key: Bool = false, root: V) {
+        super.init(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        allowsKey = key
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        self.level = level
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        appearance = NSAppearance(named: .darkAqua)
+        let host = FirstMouseHostingView(rootView: root)
+        host.sizingOptions = []
+        contentView = host
+        setFrame(frame, display: false)
+    }
+}

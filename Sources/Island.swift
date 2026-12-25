@@ -1,0 +1,152 @@
+import AppKit
+import SwiftUI
+
+/// Pastille en haut de l'écran : étagère de fichiers, minuteur, morceau en cours.
+final class IslandModel: ObservableObject {
+    static let shared = IslandModel()
+    @Published var files: [URL] = []
+    @Published var dragging = false
+    @Published var targeted = false
+    @Published var expanded = false
+    var rect: CGRect = .zero          // zone visible, en coordonnées de la vue (origine en haut)
+
+    func add(_ urls: [URL]) {
+        withAnimation(Motion.spring(0.4, 0.3)) { files += urls.filter { !files.contains($0) } }
+    }
+    func remove(_ url: URL) {
+        withAnimation(Motion.spring(0.3)) { files.removeAll { $0 == url }; if files.isEmpty { expanded = false } }
+    }
+    func clear() { withAnimation(Motion.spring(0.3)) { files = []; expanded = false } }
+    func setDragging(_ on: Bool) {
+        guard dragging != on else { return }
+        withAnimation(Motion.spring(0.4, 0.3)) { dragging = on }
+    }
+}
+
+struct IslandView: View {
+    @ObservedObject var model = IslandModel.shared
+    @ObservedObject var countdown = Countdown.shared
+    @ObservedObject var media = Media.shared
+    @ObservedObject var toast = Toast.shared
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if model.dragging || !model.files.isEmpty { shelf.transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            if let t = toast.item { message(t).transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            if !countdown.items.isEmpty || countdown.finished != nil { timer.transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            if media.flash { player.transition(.scale(scale: 0.6).combined(with: .opacity)) }
+        }
+        .foregroundStyle(Look.ink)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.rect = $0 }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 8)
+    }
+
+    private var shelf: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return Group {
+            if model.dragging {
+                Label("Dépose ici pour garder sous la main", systemImage: "tray.and.arrow.down.fill")
+                    .font(.system(size: 14, weight: .semibold)).frame(width: 320, height: 72)
+            } else if model.expanded {
+                VStack(spacing: 8) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) { ForEach(model.files, id: \.self, content: file) }.padding(.horizontal, 4)
+                    }
+                    HStack {
+                        pill("AirDrop", "dot.radiowaves.left.and.right") {
+                            NSSharingService(named: .sendViaAirDrop)?.perform(withItems: model.files)
+                        }
+                        Spacer()
+                        pill("Vider", "xmark") { model.clear() }
+                        pill("Réduire", "chevron.up") { withAnimation(Motion.spring(0.35)) { model.expanded = false } }
+                    }
+                }
+                .padding(12).frame(width: 380)
+            } else {
+                HStack(spacing: 9) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: model.files.last?.path ?? "/")).resizable().frame(width: 28, height: 28)
+                    Text("\(model.files.count)").font(.system(size: 17, weight: .bold)).monospacedDigit().contentTransition(.numericText())
+                }
+                .padding(.horizontal, 20).frame(height: 48)
+                .contentShape(.rect)
+                .onTapGesture { withAnimation(Motion.spring(0.4, 0.2)) { model.expanded = true } }
+            }
+        }
+        .bulleGlass(shape, tint: model.targeted ? 0.05 : 0.4)
+        .scaleEffect(model.targeted ? 1.06 : 1)
+        .animation(Motion.spring(0.25), value: model.targeted)
+        .onDrop(of: [.fileURL], isTargeted: $model.targeted) { p in loadURLs(p) { model.add($0) }; return true }
+    }
+
+    private func file(_ url: URL) -> some View {
+        VStack(spacing: 4) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 46, height: 46)
+            Text(url.lastPathComponent).font(.system(size: 10)).lineLimit(1).truncationMode(.middle)
+        }
+        .frame(width: 76).padding(.vertical, 6).tile(14)
+        .overlay(alignment: .topTrailing) {
+            Button { model.remove(url) } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 13)).padding(4) }.buttonStyle(PressStyle())
+        }
+        .onDrag { NSItemProvider(object: url as NSURL) }
+        .onTapGesture(count: 2) { NSWorkspace.shared.open(url) }
+        .help(url.path)
+    }
+
+    private func pill(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 11).frame(height: 26).tile(13)
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    /// Volume, connexion, alerte de batterie…
+    private func message(_ t: Toast.Item) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: t.symbol).font(.system(size: 15, weight: .semibold)).frame(width: 24)
+            if let level = t.level {
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Look.ink.opacity(0.2)).frame(width: 130, height: 7)
+                    Capsule().fill(Look.ink).frame(width: 130 * CGFloat(level), height: 7)
+                }
+            }
+            Text(t.text).font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(2)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44).frame(maxWidth: 400).fixedSize()
+        .bulleGlass(Capsule(), tint: 0.4)
+    }
+
+    private var timer: some View {
+        VStack(spacing: 7) {
+            if let f = countdown.finished { capsule("bell.fill", "\(f) : terminé !") { withAnimation(Motion.spring(0.3)) { countdown.finished = nil } } }
+            ForEach(countdown.items.prefix(3)) { i in capsule("timer", countdown.items.count > 1 || i.label != "Minuteur" ? "\(i.label)  \(countdown.left(i))" : countdown.left(i)) { countdown.cancel(i.id) } }
+        }
+    }
+
+    private func capsule(_ symbol: String, _ text: String, _ close: @escaping () -> Void) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 30, height: 30).background(.orange, in: .circle)
+            Text(text).font(.system(size: 16, weight: .semibold)).monospacedDigit().lineLimit(1)
+            Button(action: close) { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 26, height: 26).background(Look.ink.opacity(0.2), in: .circle) }
+                .buttonStyle(PressStyle()).accessibilityLabel("Arrêter")
+        }
+        .padding(.horizontal, 10).frame(height: 48).bulleGlass(Capsule(), tint: 0.4)
+    }
+
+    private var player: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 11) {
+                Artwork(size: 42)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(media.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(media.artist).font(.system(size: 12)).opacity(0.75).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Bars(playing: media.playing)
+            }
+            Transport()
+        }
+        .padding(14).frame(width: 300).bulleGlass(RoundedRectangle(cornerRadius: 26, style: .continuous), tint: 0.4)
+    }
+}
