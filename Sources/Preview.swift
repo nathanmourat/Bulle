@@ -68,6 +68,7 @@ final class PreviewModel: ObservableObject {
     @Published var thumbs: [CGWindowID: CGImage] = [:]
     @Published var shown = false
     var close: () -> Void = {}
+    var resize: (DockApp, Int) -> Void = { _, _ in }
     var peek: (PreviewItem?) -> Void = { _ in }
     private let queue = DispatchQueue(label: "bulle.apercu")
     private var live: Task<Void, Never>?
@@ -122,7 +123,7 @@ final class PreviewModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
             self.windows(of: app) { items in
                 guard self.app == app else { return }
-                if items.isEmpty { self.close() } else { withAnimation(Motion.spring(0.3)) { self.items = items } }
+                if items.isEmpty { self.close() } else { withAnimation(Motion.spring(0.3)) { self.items = items }; self.resize(app, items.count) }
             }
         }
     }
@@ -138,7 +139,7 @@ struct PreviewView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Self.gap) { ForEach(model.items) { PreviewCard(item: $0, image: model.thumbs[$0.windowID], icon: model.app?.icon) } }.padding(Self.pad)
         }
-        .bulleGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), tint: 0.42)
+        .bulleGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.94, anchor: .bottom)
         .opacity(model.shown ? 1 : 0)
     }

@@ -21,7 +21,19 @@ enum Tests {
         same(Countdown.parse("minuteur 5")?.minutes, 5, "minuteur 5"); same(Countdown.parse("1h30 révisions")?.minutes, 90, "1h30")
         same(Countdown.parse("90 min en h") == nil, true, "conversion, pas minuteur"); same(Countdown.parse("minecraft") == nil, true, "minecraft"); same(Countdown.format(3725), "1:02:05", "format")
 
+        // Export puis import, dans un domaine à part : les vrais réglages ne sont pas touchés.
+        let dom = "bulle.essai.export", ud = UserDefaults(suiteName: dom)!
+        ud.removePersistentDomain(forName: dom)
+        ud.set(64.0, forKey: "iconSize"); ud.set(3, forKey: "relances")
+        let file = try? Prefs.pack(ud, dom)
+        ud.set(40.0, forKey: "iconSize"); ud.set("Lyon", forKey: "city"); ud.set(9, forKey: "relances")
+        if let d = file.flatMap(Prefs.unpack) { Prefs.restore(d, ud, dom) }
+        same(ud.double(forKey: "iconSize"), 64, "import : valeur rendue"); same(ud.string(forKey: "city"), nil, "import : ajout effacé")
+        same(ud.integer(forKey: "relances"), 9, "import : suivi interne gardé"); same(Prefs.unpack(Data("non".utf8)) == nil, true, "import : fichier étranger refusé")
+        ud.removePersistentDomain(forName: dom)
+
         let t = Countdown.shared
+        Countdown.silent = true
         t.start(minutes: 0.03, label: "Court"); t.start(minutes: 5, label: "Long")
         RunLoop.main.run(until: Date().addingTimeInterval(1)); same(t.items.count, 2, "deux minuteurs en cours"); same(t.finished, nil, "pas fini trop tôt")
         RunLoop.main.run(until: Date().addingTimeInterval(1.6)); same(t.finished, "Court", "fin annoncée"); same(t.items.map(\.label), ["Long"], "l'autre continue")

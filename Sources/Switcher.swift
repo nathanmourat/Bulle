@@ -114,7 +114,7 @@ struct SwitcherView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .bulleGlass(RoundedRectangle(cornerRadius: 34, style: .continuous), tint: 0.42)
+        .bulleGlass(RoundedRectangle(cornerRadius: 34, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.94)
         .opacity(model.shown ? 1 : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -92,7 +92,7 @@ struct FolderView: View {
         Group { if let g = model.group { groupView(g) } else { folderView } }
             .padding(16)
             .frame(width: Self.size.width, height: model.group == nil ? Self.size.height : nil, alignment: .top)
-            .bulleGlass(RoundedRectangle(cornerRadius: 30, style: .continuous), tint: 0.42)
+            .bulleGlass(RoundedRectangle(cornerRadius: 30, style: .continuous), tint: Look.panel)
             .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottom)
             .opacity(model.shown ? 1 : 0)
             .padding(20)

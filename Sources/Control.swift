@@ -31,6 +31,7 @@ final class ControlModel: ObservableObject {
 /// Minuteurs nommés et cycle Pomodoro (25/5, longue pause toutes les 4 séances).
 final class Countdown: ObservableObject {
     static let shared = Countdown()
+    static var silent = false                    // les tests ne doivent réveiller personne
     struct Item: Identifiable, Equatable { let id = UUID(); var label: String; var end: Date; var total: Double; var pomodoro = false }
     @Published var items: [Item] = []
     @Published var now = Date()
@@ -57,7 +58,7 @@ final class Countdown: ObservableObject {
         now = Date()
         for i in items where i.end <= now {
             withAnimation(Motion.spring(0.4)) { items.removeAll { $0.id == i.id }; finished = i.label }
-            for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.2) { NSSound(named: "Glass")?.play() } }
+            if !Self.silent { for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.2) { NSSound(named: "Glass")?.play() } } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 12) { withAnimation(Motion.spring(0.4)) { if self.finished == i.label { self.finished = nil } } }
             if i.pomodoro { next() }
         }
@@ -110,7 +111,7 @@ struct ControlView: View {
         }
         .padding(18)
         .frame(width: 370)
-        .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: 0.42)
+        .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomTrailing)
         .opacity(model.shown ? 1 : 0)
         .padding(20)

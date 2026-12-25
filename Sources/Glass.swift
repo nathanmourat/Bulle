@@ -36,6 +36,7 @@ final class Wallpaper: ObservableObject {
 }
 
 enum Look {
+    static let panel = 0.6                       // panneaux pleins de texte : plus opaques que le dock, pour rester lisibles
     static var light: Bool { Prefs.shared.theme == .light }
     static var ink: Color { light ? Color(white: 0.08) : .white }
     static func tint(_ amount: Double) -> Color {

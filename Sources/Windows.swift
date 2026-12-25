@@ -150,6 +150,8 @@ enum Snap {
 enum NewWindow {
     static func open(_ app: DockApp, _ model: DockModel) {
         guard let r = model.instances(app).first, AXIsProcessTrusted() else { model.open(app.path, id: app.id); return }
+        // Sans fenêtre, l'app en ouvre une d'elle-même quand on la rappelle : ⌘N en plus en ferait deux.
+        guard !AppWindows.list(r).isEmpty else { model.open(app.path, id: app.id); return }
         AppWindows.activate(r.processIdentifier)
         DispatchQueue.global(qos: .userInitiated).async {
             let root = AXUIElementCreateApplication(r.processIdentifier)

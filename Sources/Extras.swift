@@ -111,6 +111,9 @@ enum ScreenText {
         Shell.run("/usr/sbin/screencapture", ["-i", "-x", file.path], timeout: 120) { _ in
             guard let image = NSImage(contentsOf: file)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }      // sélection annulée
             try? FileManager.default.removeItem(at: file)
+            // La toute première lecture peut prendre une demi-minute : macOS prépare ses modèles.
+            let wait = DispatchWorkItem { Toast.show("text.viewfinder", "Lecture du texte…", seconds: 60) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: wait)
             DispatchQueue.global(qos: .userInitiated).async {
                 let r = VNRecognizeTextRequest()
                 r.recognitionLevel = .accurate
@@ -119,6 +122,7 @@ enum ScreenText {
                 try? VNImageRequestHandler(cgImage: image).perform([r])
                 let text = (r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
                 DispatchQueue.main.async {
+                    wait.cancel()
                     guard !text.isEmpty else { Toast.show("text.viewfinder", "Aucun texte trouvé"); return }
                     Clipboard.shared.copy(text)
                     Toast.show("text.viewfinder", "Texte copié (\(text.count) caractères)", seconds: 3)

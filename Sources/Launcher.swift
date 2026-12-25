@@ -282,7 +282,7 @@ struct LauncherView: View {
         }
         .padding(18)
         .frame(width: 540, height: 580)
-        .bulleGlass(shape, tint: 0.42)
+        .bulleGlass(shape, tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomLeading)
         .opacity(model.shown ? 1 : 0)
         .padding(20)

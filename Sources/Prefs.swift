@@ -121,13 +121,28 @@ final class Prefs: ObservableObject {
     /// Ce qui ne se transporte pas : suivi interne et historique de batterie.
     private static let local: Set<String> = ["relances", "historiqueBatterie", "autorisationsVues", "appsRecentes"]
 
+    private static func portable(_ d: [String: Any]) -> [String: Any] { d.filter { !local.contains($0.key) && !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") } }
+    static func pack(_ d: UserDefaults, _ domain: String) throws -> Data {
+        try PropertyListSerialization.data(fromPropertyList: portable(d.persistentDomain(forName: domain) ?? [:]).merging(["exportBulle": 3]) { $1 }, format: .xml, options: 0)
+    }
+    /// Contenu d'un export, ou nil si le fichier vient d'ailleurs.
+    static func unpack(_ data: Data) -> [String: Any]? {
+        guard let d = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any], d["exportBulle"] != nil || d["profiles"] is Data else { return nil }
+        return portable(d).filter { $0.key != "exportBulle" }
+    }
+    /// Remplace vraiment : un réglage absent du fichier revient à sa valeur d'origine.
+    static func restore(_ new: [String: Any], _ d: UserDefaults, _ domain: String) {
+        for k in portable(d.persistentDomain(forName: domain) ?? [:]).keys where new[k] == nil { d.removeObject(forKey: k) }
+        for (k, v) in new { d.set(v, forKey: k) }
+    }
+    private static var domain: String { Bundle.main.bundleIdentifier ?? "" }
+
     func export() {
         let p = NSSavePanel()
         p.nameFieldStringValue = "Réglages de Bulle.plist"
         NSApp.activate()
         guard p.runModal() == .OK, let url = p.url else { return }
-        let all = (UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]).filter { !Self.local.contains($0.key) && !$0.key.hasPrefix("NS") }
-        do { try PropertyListSerialization.data(fromPropertyList: all, format: .xml, options: 0).write(to: url) } catch { NSAlert(error: error).runModal() }
+        do { try Self.pack(.standard, Self.domain).write(to: url) } catch { NSAlert(error: error).runModal() }
     }
 
     func importFile() {
@@ -135,7 +150,7 @@ final class Prefs: ObservableObject {
         p.allowedContentTypes = [.propertyList]
         NSApp.activate()
         guard p.runModal() == .OK, let url = p.url else { return }
-        guard let data = try? Data(contentsOf: url), let d = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any], d["profiles"] is Data else {
+        guard let data = try? Data(contentsOf: url), let d = Self.unpack(data) else {
             let a = NSAlert()
             a.messageText = "Ce fichier n'est pas un export de Bulle"
             a.runModal()
@@ -147,7 +162,7 @@ final class Prefs: ObservableObject {
         a.addButton(withTitle: "Remplacer")
         a.addButton(withTitle: "Annuler")
         guard a.runModal() == .alertFirstButtonReturn else { return }
-        for (k, v) in d where !Self.local.contains(k) { UserDefaults.standard.set(v, forKey: k) }
+        Self.restore(d, .standard, Self.domain)
         Self.restart()
     }
 

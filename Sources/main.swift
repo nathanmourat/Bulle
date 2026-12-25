@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         ControlModel.open = { [weak self] in self?.toggleControl(nil, $0) }
         PreviewModel.shared.close = { [weak self] in self?.hidePreview() }
         PreviewModel.shared.peek = { [weak self] in self?.setPeek($0) }
+        PreviewModel.shared.resize = { [weak self] in self?.resizePreview($0, $1) }
         DockModel.clicked = { [weak self] in self?.hidePreview() }
         Calc.ratesLoaded = { LauncherModel.shared.search() }
         Prefs.shared.shortcutsChanged = { [weak self] in self?.registerHotKeys() }
@@ -319,8 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard dock.hoveredApp == app.id, NSEvent.pressedMouseButtons == 0 || IslandModel.shared.dragging, !LauncherModel.shared.shown, !ControlModel.shared.shown, !FolderModel.shared.shown,
               let i = dock.model.apps.firstIndex(where: { $0.id == app.id }) else { return }
         guard !items.isEmpty else { hidePreview(); return }
-        let width = min(PreviewView.width(items.count), dock.screen.frame.width - (dock.edge == .bottom ? 40 : 240))
-        let frame = dock.place(CGSize(width: width, height: PreviewView.height), at: i + 1)
+        let frame = previewFrame(dock, i, items.count)
         // Déjà ouvert : il glisse vers la nouvelle app au lieu de se refermer.
         if PreviewModel.shared.shown, !Motion.reduced {
             NSAnimationContext.runAnimationGroup { c in c.duration = 0.2; c.timingFunction = .init(name: .easeOut); preview.animator().setFrame(frame, display: true) }
@@ -329,6 +329,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         preview.orderFrontRegardless()
         Popups.shared.open = true
         MainActor.assumeIsolated { PreviewModel.shared.show(app, items) }
+    }
+
+    private func previewFrame(_ dock: DockController, _ i: Int, _ count: Int) -> NSRect {
+        let width = min(PreviewView.width(count), dock.screen.frame.width - (dock.edge == .bottom ? 40 : 240))
+        return dock.place(CGSize(width: width, height: PreviewView.height), at: i + 1)
+    }
+
+    /// Une fenêtre fermée depuis l'aperçu : le cadre se resserre autour des autres.
+    private func resizePreview(_ app: DockApp, _ count: Int) {
+        guard let dock = previewDock, PreviewModel.shared.shown, let i = dock.model.apps.firstIndex(where: { $0.id == app.id }) else { return }
+        preview.setFrame(previewFrame(dock, i, count), display: true, animate: false)
     }
 
     private var peeked: CGWindowID = 0
