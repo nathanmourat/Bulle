@@ -339,7 +339,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Une fenêtre fermée depuis l'aperçu : le cadre se resserre autour des autres.
     private func resizePreview(_ app: DockApp, _ count: Int) {
         guard let dock = previewDock, PreviewModel.shared.shown, let i = dock.model.apps.firstIndex(where: { $0.id == app.id }) else { return }
-        preview.setFrame(previewFrame(dock, i, count), display: true, animate: false)
+        // Le curseur doit rester dessus : on garde alors le bord gauche, sinon le droit, et le bouton suivant tombe sous le clic.
+        var f = previewFrame(dock, i, count)
+        let old = preview.frame, x = NSEvent.mouseLocation.x
+        if old.contains(NSEvent.mouseLocation), !(f.minX...f.maxX).contains(x) { f.origin.x = x <= old.minX + f.width ? old.minX : old.maxX - f.width }
+        preview.setFrame(f, display: true, animate: false)
     }
 
     private var peeked: CGWindowID = 0
