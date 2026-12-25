@@ -32,6 +32,10 @@ enum Tests {
         same(ud.integer(forKey: "relances"), 9, "import : suivi interne gardé"); same(Prefs.unpack(Data("non".utf8)) == nil, true, "import : fichier étranger refusé")
         ud.removePersistentDomain(forName: dom)
 
+        same(AppMenus.modifiers(0), .command, "menus : ⌘"); same(AppMenus.modifiers(3), [.command, .shift, .option], "menus : ⌥⇧⌘")
+        same(AppMenus.modifiers(12), .control, "menus : ⌃ sans ⌘"); same(AppMenus.key(36), "\r", "menus : retour"); same(AppMenus.key(0), nil, "menus : touche à caractère")
+        same(AppMenus.variant(1, of: 0), false, "menus : Rétablir visible"); same(AppMenus.variant(2, of: 0), true, "menus : Tout fermer avec ⌥"); same(AppMenus.variant(8, of: 8), false, "menus : sans raccourci")
+
         let t = Countdown.shared
         Countdown.silent = true
         t.start(minutes: 0.03, label: "Court"); t.start(minutes: 5, label: "Long")

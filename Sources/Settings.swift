@@ -67,6 +67,7 @@ private struct LookTab: View {
                 Toggle("Batterie", isOn: $p.showBattery)
                 Toggle("Pourcentage exact", isOn: $p.showPercent).disabled(!p.showBattery)
                 Toggle("Temps restant", isOn: $p.showTimeLeft).disabled(!p.showBattery)
+                Toggle("Menus de l'app (Fichier, Édition…)", isOn: $p.showMenus)
                 Toggle("Wi-Fi", isOn: $p.showWifi)
                 Toggle("Débit du réseau", isOn: $p.showRate)
                 Toggle("Son", isOn: $p.showVolume)
@@ -173,6 +174,12 @@ private struct FunctionsTab: View {
                 Toggle("Un point par fenêtre ouverte", isOn: $p.windowDots)
                 Toggle("Dernières apps quittées", isOn: $p.recents)
                 Toggle("Retour haptique du trackpad", isOn: $p.haptics)
+                LabeledContent {
+                    Button("Ouvrir…") { Run.settings("com.apple.ControlCenter-Settings.extension") }
+                } label: {
+                    Text("Masquer la barre du haut")
+                    Text("Dans macOS : « Masquer et afficher automatiquement la barre des menus » > Toujours").font(.caption).foregroundStyle(.secondary)
+                }
             }
             Section("Fenêtres") {
                 Toggle("Aperçu au survol", isOn: $p.previews)

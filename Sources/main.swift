@@ -50,6 +50,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Command.settings = { [weak self] in self?.openSettings() }
         ControlModel.open = { [weak self] in self?.toggleControl(nil, $0) }
         PreviewModel.shared.close = { [weak self] in self?.hidePreview() }
+        MenuHover.start()
+        AppMenus.fromDock = { [weak self] in self?.dockMenus() }
         PreviewModel.shared.peek = { [weak self] in self?.setPeek($0) }
         PreviewModel.shared.resize = { [weak self] in self?.resizePreview($0, $1) }
         DockModel.clicked = { [weak self] in self?.hidePreview() }
@@ -131,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func perform(_ a: Action) {
         switch a {
         case .search: toggleLauncher(nil)
+        case .menus: AppMenus.popUp { _ in NSEvent.mouseLocation }
         case .switcher: SwitcherModel.shared.step(1)
         case .control: toggleControl(nil, .main)
         case .clipboard: toggleLauncher(nil); if LauncherModel.shared.shown { LauncherModel.shared.clips = true }
@@ -141,6 +144,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case .desktop: Private.showDesktop()
         case .pomodoro: Countdown.shared.startPomodoro()
         default: Snap.apply(a)
+        }
+    }
+
+    /// Au-dessus du dock, ou à côté s'il est sur un bord.
+    private func dockMenus() {
+        guard let dock = docks.first(where: { $0.screen.frame.contains(NSEvent.mouseLocation) }) ?? docks.first else { return }
+        hidePreview()
+        setFolder(nil)
+        let r = dock.restRect, x = NSEvent.mouseLocation.x, y = NSEvent.mouseLocation.y
+        AppMenus.popUp { size in
+            switch dock.edge {
+            case .bottom: NSPoint(x: x - size.width / 2, y: r.maxY + 8 + size.height)
+            case .left: NSPoint(x: r.maxX + 8, y: y + size.height / 2)
+            case .right: NSPoint(x: r.minX - 8 - size.width, y: y + size.height / 2)
+            }
         }
     }
 

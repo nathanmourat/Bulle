@@ -445,6 +445,13 @@ struct StatusCluster: View {
         let stack = side ? AnyLayout(VStackLayout(spacing: 9)) : AnyLayout(HStackLayout(spacing: 9))
         stack {
             Capsule().fill(Look.ink.opacity(0.3)).frame(width: side ? 30 : 1, height: side ? 1 : 30)
+            if prefs.showMenus {
+                // Hors de la file principale : l'heure et le dock continuent de vivre pendant que le menu est ouvert.
+                Image(systemName: "filemenu.and.selection").font(.system(size: 16, weight: .medium)).frame(width: 32, height: 32)
+                    .background(Look.ink.opacity(0.16), in: .rect(cornerRadius: 9, style: .continuous))
+                    .help("Menus de l'app : Fichier, Édition…")
+                    .button("Menus de l'app") { RunLoop.main.perform { AppMenus.fromDock() } }
+            }
             if let next = agenda.next, !side {
                 two(next.title, Agenda.when(next.start, now: status.now)).frame(maxWidth: 125, alignment: .leading).button("Agenda") { open(.agenda) }
                 if let link = next.link { Image(systemName: "video.fill").foregroundStyle(.green).button("Rejoindre la visio") { NSWorkspace.shared.open(link) } }

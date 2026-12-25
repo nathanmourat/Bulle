@@ -72,6 +72,7 @@ final class Prefs: ObservableObject {
     @Saved("edge", { Prefs.shared.rebuild() }) var edge = Edge.bottom
 
     // Près de l'heure
+    @Saved("showMenus") var showMenus = true
     @Saved("showWifi") var showWifi = true
     @Saved("showRate") var showRate = false
     @Saved("showVolume") var showVolume = true
@@ -222,15 +223,16 @@ struct Shortcut: Codable, Equatable {
 }
 
 enum Action: String, CaseIterable, Identifiable {
-    case search, switcher, control, clipboard, note, text, mic, headphones, desktop, pomodoro
+    case search, menus, switcher, control, clipboard, note, text, mic, headphones, desktop, pomodoro
     case left, right, top, bottom, full, center, topLeft, topRight, bottomLeft, bottomRight
     var id: String { rawValue }
-    static let general: [Action] = [.search, .switcher, .control, .clipboard, .note, .text, .mic, .headphones, .desktop, .pomodoro]
+    static let general: [Action] = [.search, .menus, .switcher, .control, .clipboard, .note, .text, .mic, .headphones, .desktop, .pomodoro]
     static let windows: [Action] = [.left, .right, .top, .bottom, .full, .center, .topLeft, .topRight, .bottomLeft, .bottomRight]
 
     var name: String {
         switch self {
         case .search: "Applications et recherche"
+        case .menus: "Menus de l'app, sous le curseur"
         case .switcher: "Passer d'une fenêtre à l'autre"
         case .control: "Centre de contrôle"
         case .clipboard: "Presse-papiers"
@@ -257,6 +259,7 @@ enum Action: String, CaseIterable, Identifiable {
         let co = controlKey | optionKey, so = shiftKey | optionKey
         switch self {
         case .search: return .init(key: kVK_Space, mods: so)
+        case .menus: return .init(key: Shortcut.key("F"), mods: co)
         case .switcher: return .init(key: kVK_Tab, mods: optionKey)
         case .control: return .init(key: kVK_Space, mods: co)
         case .clipboard: return .init(key: Shortcut.key("V"), mods: co)

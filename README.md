@@ -17,17 +17,18 @@
 7. [Le presse-papiers](#le-presse-papiers)
 8. [Les fenêtres](#les-fenêtres)
 9. [Travail et cours](#travail-et-cours)
-10. [Raccourcis clavier](#raccourcis-clavier)
-11. [Réglages](#réglages)
-12. [Fluidité et consommation](#fluidité-et-consommation)
-13. [Vie privée](#vie-privée)
-14. [Limites connues](#limites-connues)
-15. [Dépannage](#dépannage)
-16. [Architecture du code](#architecture-du-code)
-17. [Compiler, signer, tester](#compiler-signer-tester)
-18. [Désinstaller](#désinstaller)
-19. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
-20. [Historique](#historique)
+10. [Menus de l'app dans le dock](#menus-de-lapp-dans-le-dock)
+11. [Raccourcis clavier](#raccourcis-clavier)
+12. [Réglages](#réglages)
+13. [Fluidité et consommation](#fluidité-et-consommation)
+14. [Vie privée](#vie-privée)
+15. [Limites connues](#limites-connues)
+16. [Dépannage](#dépannage)
+17. [Architecture du code](#architecture-du-code)
+18. [Compiler, signer, tester](#compiler-signer-tester)
+19. [Désinstaller](#désinstaller)
+20. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
+21. [Historique](#historique)
 
 ## En bref
 
@@ -174,6 +175,16 @@ L'historique vit **en mémoire** et disparaît quand Bulle se ferme. Seules les 
 - **Texte à l'écran** : <kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd>, sélectionne une zone, le texte est copié. Marche sur une image, une vidéo ou un PDF scanné.
 - **Étagère** : pendant un glisser, une zone apparaît en haut de l'écran pour poser des fichiers ou les envoyer par AirDrop.
 
+## Menus de l'app dans le dock
+
+Le bouton à gauche du Wi-Fi ouvre les menus de l'app active (Fichier, Édition, Présentation…), avec leurs raccourcis, leurs coches et leurs commandes grisées. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd> les ouvre sous le curseur. Le menu Pomme est tout en bas.
+
+Pour masquer la barre du haut : **Réglages Système > Barre des menus > Masquer/afficher automatiquement la barre des menus > Toujours**. Elle revient tant que la souris touche le haut de l'écran. Pour la retrouver en permanence, choisis **Jamais**.
+
+- Tiens <kbd>⌥</kbd> ou <kbd>⌃</kbd> pour voir les variantes, comme « Tout fermer ».
+- Les icônes de droite (autres apps, horloge de macOS) restent dans la barre du haut.
+- Les menus sont lus par l'accessibilité, au moment où tu les ouvres. Une app qui n'expose pas ses menus n'affichera rien.
+
 ## Raccourcis clavier
 
 Tous se changent dans **Réglages > Raccourcis**. Les lettres suivent la disposition du clavier, AZERTY compris.
@@ -182,6 +193,7 @@ Tous se changent dans **Réglages > Raccourcis**. Les lettres suivent la disposi
 |---|---|
 | <kbd>⇧</kbd><kbd>⌥</kbd><kbd>Espace</kbd> | recherche |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>Espace</kbd> | centre de contrôle |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd> | menus de l'app, sous le curseur |
 | <kbd>⌥</kbd><kbd>⇥</kbd> | sélecteur de fenêtres |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>1</kbd> à <kbd>9</kbd> | les neuf premières apps du dock |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> | presse-papiers |
@@ -295,6 +307,7 @@ Environ 6 500 lignes, aucune bibliothèque externe.
 | `Agenda.swift`, `Extras.swift` | agenda et rappels, météo, devises, note, texte à l'écran, commandes, diagnostic |
 | `Island.swift` | messages et étagère en haut de l'écran |
 | `Settings.swift` | fenêtre de réglages |
+| `Menus.swift` | menus de l'app active dans le dock |
 | `Tests.swift` | tests de la logique, version d'essai seulement |
 
 Trois principes :
@@ -323,9 +336,10 @@ Ils couvrent les calculs, unités et devises, les minuteurs jusqu'à leur fin, l
 
 ## Désinstaller
 
-1. Quitte Bulle depuis son menu.
-2. Mets `~/Applications/Bulle.app` à la corbeille.
-3. Pour effacer aussi les données, supprime `~/Library/Application Support/Bulle`, puis :
+1. Si tu avais masqué la barre du haut, remets **Réglages Système > Barre des menus > Masquer/afficher automatiquement** sur **En plein écran uniquement**.
+2. Quitte Bulle depuis son menu.
+3. Mets `~/Applications/Bulle.app` à la corbeille.
+4. Pour effacer aussi les données, supprime `~/Library/Application Support/Bulle`, puis :
 
 ```bash
 defaults delete local.bulle.dock
@@ -360,6 +374,7 @@ defaults delete local.bulle.dock
 
 ## Historique
 
+- **3.1** (26 décembre 2026) : menus de l'app dans le dock, survol des sous-menus corrigé.
 - **3.0** (25 décembre 2026) : les 100 idées ci-dessus.
 - **2.0** : profils, sélecteur de fenêtres, presse-papiers, agenda, étagère, calculs, miniatures.
 - **1.0** : dock en verre, loupe, recherche, centre de contrôle, dossiers, corbeille.
