@@ -8,6 +8,7 @@ import CoreWLAN
 @MainActor enum Essais {
     private static var lines: [String] = [], to = ""
     private static func note(_ s: String) { lines.append(s); try? lines.joined(separator: "\n").write(toFile: to, atomically: true, encoding: .utf8) }
+    private static func skip(_ s: String) { note("PASSÉ  \(s)") }
     private static func check(_ ok: Bool, _ s: String) { note((ok ? "OK     " : "ÉCHEC  ") + s) }
     private static func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
     private static func until(_ s: Double, _ c: () -> Bool) async -> Bool { let end = Date().addingTimeInterval(s); while Date() < end { if c() { return true }; await wait(0.2) }; return c() }
@@ -16,7 +17,7 @@ import CoreWLAN
         let p = what.split(separator: ":", maxSplits: 1).map { (x: Substring) -> String in String(x) }
         lines = []; to = p.last ?? ""
         Task { @MainActor in
-            switch p.first { case "son": await sound(); case "bluetooth": await bluetooth(); case "wifi": await wifi(); default: break }
+            switch p.first { case "son": await sound(); case "bluetooth": await bluetooth(); case "wifi": await wifi(); case "maj": await upgrade(); default: break }
             note("FIN")
         }
     }
@@ -85,9 +86,21 @@ import CoreWLAN
         if let other = s.outputs.first(where: { $0.id != out0 }) {
             s.choose(other); check(await until(3) { s.output == other.id }, "changer de sortie vers \(other.name)")
             s.choose(s.outputs.first { $0.id == out0 }!); check(await until(3) { s.output == out0 }, "revenir à la première sortie")
-        } else { note("PASSÉ  changer de sortie : une seule sortie branchée") }
+        } else { skip("changer de sortie : une seule sortie branchée") }
         Audio.volume = v0; Audio.muted = m0; await wait(0.4)
         check(near(Audio.volume, v0) && Audio.muted == m0 && s.output == out0 && Prefs.shared.mediaKeys == keys0, "tout est remis : volume \(f(Audio.volume)), muet \(Audio.muted)")
+    }
+
+    // MARK: Mise à jour
+
+    /// Cherche puis installe, avec le « gh » donné par `--gh`. En cas de succès, Bulle se relance et le rapport s'arrête là.
+    private static func upgrade() async {
+        let u = Upgrade.shared
+        u.look(quiet: true); _ = await until(40) { !u.busy }
+        note("trouvée : \(u.release?.version ?? "aucune"), état \(u.step)")
+        guard u.release != nil else { return }
+        u.install(); _ = await until(120) { !u.busy }
+        note("après installation : \(u.step)")
     }
 
     // MARK: Bluetooth
@@ -108,7 +121,7 @@ import CoreWLAN
                 b.toggleFavorite(); _ = await until(15) { b.busy.isEmpty }; await wait(2)
                 check(b.devices.first { $0.id == fav }?.connected == false, "déconnecter le casque favori")
             }
-        } else { note("PASSÉ  casque favori absent ou déjà connecté") }
+        } else { skip("casque favori absent ou déjà connecté") }
         let on0 = st.bluetooth
         st.toggleBluetooth(); check(await until(6) { Private.bluetooth == !on0 && st.bluetooth == !on0 }, "éteindre le Bluetooth")
         await wait(2)
@@ -130,7 +143,7 @@ import CoreWLAN
         if let other = n.networks.first(where: { $0.known && !$0.current && !$0.enterprise && !LauncherModel.fold($0.ssid).contains("iphone") }) {
             n.join(other); _ = await until(40) { n.joining == nil }; await wait(1)
             check(n.failed == nil && CWWiFiClient.shared().interface()?.ssid() == other.ssid, "changer pour un autre réseau connu"); await scan()
-        } else { note("PASSÉ  changer de réseau : aucun autre réseau connu à portée") }
+        } else { skip("changer de réseau : aucun autre réseau connu à portée") }
         st.toggleWifi(); check(await until(6) { !st.wifiOn }, "éteindre le Wi-Fi"); await wait(2)
         st.toggleWifi(); check(await until(6) { st.wifiOn }, "rallumer le Wi-Fi")
         check(await until(30) { CWWiFiClient.shared().interface()?.ssid() != nil }, "macOS se reconnecte seul")

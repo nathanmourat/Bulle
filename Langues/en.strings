@@ -300,7 +300,6 @@
 "Aucune solution trouvée" = "No solution found";
 "Aucune tâche ouverte" = "No open tasks";
 "Aucune version précédente gardée" = "No previous version retained";
-"Aucune version publiée trouvée" = "No published version found";
 "Aucune vigilance en cours pour ce nom de département." = "No vigilance currently for this department name.";
 "Aucune, ou accès complet au disque requis" = "None, or full disk access required";
 "Aujourd'hui" = "Today";
@@ -424,6 +423,7 @@
 "Bureau" = "Desktop";
 "Bureau et Dock" = "Office and Dock";
 "Bureaux" = "Desktops";
+"C'est la dernière version." = "This is the latest version.";
 "CO2 de l'électricité" = "CO2 from electricity";
 "CO2 de l'électricité en ce moment" = "CO2 of electricity right now";
 "CO2 du kWh électrique" = "CO2 from electric kWh";
@@ -534,11 +534,14 @@
 "Chercher aussi dans le texte des documents" = "Also search inside documents";
 "Chercher chaque semaine les mises à jour de mes apps" = "Check weekly for updates to my apps";
 "Chercher dans les menus de toutes les apps" = "Search in the menus of all the apps";
+"Chercher les nouvelles versions de Bulle" = "Check for new versions of Bulle";
 "Chercher seulement dans" = "Search only in";
 "Chercher un titre, une app ou un texte affiché" = "Search for a title, an app or displayed text";
 "Chercher une commande de menu" = "Search for a menu order";
 "Chercher une commande de menu…" = "Looking for a menu order…";
+"Chercher une mise à jour…" = "Check for updates…";
 "Chercher une nouvelle version de Bulle" = "Looking for a new version of Bulle";
+"Chercher à nouveau" = "Check again";
 "Chiffres significatifs" = "Significant figures";
 "Chiffres sur les icônes tant que ⌃⌥ est enfoncé" = "Numbers on the icons as long as ⌃⌥ is pressed";
 "Choisir la sortie du son" = "Choose the sound output";
@@ -1150,6 +1153,7 @@
 "Gibbeuse croissante" = "Waxing gibbous";
 "Gibbeuse décroissante" = "Waning gibbous";
 "Gio" = "Gio";
+"GitHub n'a pas répondu. Vérifie que « gh » est connecté à ton compte : gh auth status" = "GitHub didn't answer. Check that “gh” is signed in to your account: gh auth status";
 "Glass" = "Glass";
 "Glisse un widget pour le déplacer, tire son coin bas droit pour l'agrandir, clic droit pour le reste. ⌥ + clic, puis les flèches : au point près. ⇧ + glisser : recadrer une image zoomée." = "Drag a widget to move it, drag its bottom-right corner to enlarge it, right-click for the rest. ⌥ + click, then the arrows: to the nearest point. ⇧ + drag: frame a zoomed-in image.";
 "Glisser" = "Slip";
@@ -1210,6 +1214,7 @@
 "Icônes à reprendre" = "Icons to repeat";
 "Idées" = "Ideas";
 "Ignorer" = "Ignore";
+"Ignorer cette version" = "Skip this version";
 "Il faudra le jumeler de nouveau pour s'en servir." = "It will need to be paired again to be used.";
 "Il faudra retaper le mot de passe pour s'y reconnecter." = "You will need to reset the password to reconnect there.";
 "Il faut 30 jours de mesures pour une prévision." = "It takes 30 days of measurements for a prediction.";
@@ -1217,7 +1222,7 @@
 "Il faut aussi l'autorisation Accessibilité pour faire défiler" = "You also need accessibility permission to scroll";
 "Il faut deux apps ouvertes" = "Two apps need to be open";
 "Il faut deux sorties branchées" = "Two connected outlets are needed";
-"Il faut le dépôt des versions et l'outil « gh »" = "You need to upload the versions and the \"gh\" tool";
+"Il manque l'outil « gh », qui lit ton dépôt privé. Il s'installe avec : brew install gh" = "The “gh” tool, which reads your private repository, is missing. Install it with: brew install gh";
 "Ils restent visibles pour toi. Certaines apps de partage d'écran récentes passent outre." = "They remain visible to you. Some recent screen sharing apps are going over.";
 "Image" = "Image";
 "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité." = "Animated image stopped: it is blinking too much. Can be adjusted in Accessibility.";
@@ -1238,6 +1243,7 @@
 "Importer un paquet d'icônes…" = "Import a package of icons…";
 "Importer…" = "Import…";
 "Impossible d'alléger ce fichier" = "Unable to lighten this file";
+"Impossible de préparer le téléchargement." = "Unable to prepare the download.";
 "Impossible de sauvegarder l'état actuel : rien n'est changé" = "Unable to save the current state: nothing has been changed";
 "Impossible de tout mettre à la corbeille" = "Impossible to put everything in the trash can";
 "Imprimantes" = "Printers";
@@ -1255,10 +1261,11 @@
 "Installe d'abord ces langues dans l'app Traduire" = "First install these languages in the Translate app";
 "Installer" = "Install";
 "Installer cette version ?" = "Install this version?";
+"Installer et relancer" = "Install and relaunch";
 "Installer la commande « bulle »" = "Install the \"Bulle\" order";
 "Installer la commande « bulle » du terminal" = "Install the \"Bulle\" command for the terminal";
+"Installer un fichier…" = "Install from a file…";
 "Installer une version de Bulle…" = "Install a version of Bulle…";
-"Installer une version…" = "Install a version…";
 "Installée dans ~/.local/bin/bulle.\n\nbulle \"Note du jour\"\nbulle profil:Travail\nbulle --fini make        prévient à la fin d'une longue commande\nbulle --liste\n\nSi le terminal ne la trouve pas, ajoute ce dossier à ton PATH :\nexport PATH=\"$HOME/.local/bin:$PATH\"" = "Installed in ~/.local/bin/bulle.\n\nbubble \"Today's note\"\n\nprofile Bulle: Work\n\nbubble --finished make        notifies at the end of a long order\n\nbubble --list\n\nIf the terminal can't find it, add this folder to your PATH:\n\nexport PATH=\"$HOME/.local/bin:$PATH\"";
 "Internet" = "Internet";
 "Internet est coupé" = "The internet is disconnected";
@@ -1302,6 +1309,7 @@
 "La corbeille est déjà vide" = "The garbage can is already empty";
 "La corbeille est vide" = "The garbage can is empty";
 "La courbe se remplit au fil de la journée" = "The curve fills up throughout the day";
+"La dernière version publiée ne contient pas d'app à installer." = "The latest published version does not contain an app to install.";
 "La définition vient du dictionnaire de macOS." = "The definition comes from the macOS dictionary.";
 "La largeur se règle par clic droit sur chacun." = "The width is adjusted by right-clicking on each one.";
 "La luminosité d'un écran externe passe par le câble. Certains moniteurs et adaptateurs l'ignorent." = "The brightness of an external screen passes through the cable. Some monitors and adapters ignore it.";
@@ -1346,6 +1354,8 @@
 "Le chargeur est débranché" = "The charger is unplugged";
 "Le chargeur ne suffit pas : la batterie baisse quand même" = "The charger isn't enough: the battery still drains";
 "Le dock" = "The dock";
+"Le dépôt des versions n'est pas indiqué dans les réglages." = "The release repository isn't set in the settings.";
+"Le fichier téléchargé est abîmé. Rien n'est changé." = "The downloaded file is corrupted. Nothing has changed.";
 "Le journal note aussi chaque commande lancée et chaque travail de plus de 20 ms." = "The journal also notes each order placed and each task that takes more than 20 ms.";
 "Le jumelage a échoué" = "The pairing failed";
 "Le micro reste coupé tant que la touche n'est pas tenue." = "The microphone remains turned off as long as the button is not held down.";
@@ -1355,6 +1365,7 @@
 "Le scanner refuse la connexion" = "The scanner refuses the connection";
 "Le trackpad garde son sens." = "The trackpad keeps its sense.";
 "Le trousseau a refusé la clé : l'historique reste en mémoire" = "The key refused the key: the history remains in memory";
+"Le téléchargement a échoué. Rien n'est changé." = "The download failed. Nothing has changed.";
 "Le verre prend la couleur dominante de l'icône." = "The glass takes the dominant color of the icon.";
 "Lecture" = "Play";
 "Lecture des menus…" = "Reading the menus…";
@@ -1372,7 +1383,7 @@
 "Les apps qui jouent du son apparaissent ici." = "The apps that play sound appear here.";
 "Les calculs copiés depuis la recherche apparaissent ici." = "The calculations copied from the search appear here.";
 "Les commandes rares peuvent manquer." = "Rare orders may be missing.";
-"Les connexions de Bulle sont coupées" = "Bulle connections are cut off";
+"Les connexions de Bulle sont coupées dans les réglages." = "Bulle's connections are turned off in the settings.";
 "Les documents non enregistrés poseront leur question." = "Unregistered documents will raise their questions.";
 "Les fichiers restent à leur place d'origine : seule la liste est vidée." = "The files remain in their original place: only the list is cleared.";
 "Les menus de l'app" = "The app menus";
@@ -1525,6 +1536,8 @@
 "Minuteurs rapides" = "Quick timers";
 "Mio" = "Mio";
 "Miroir" = "Mirror";
+"Mise à jour" = "Update";
+"Mise à jour de Bulle" = "Bulle update";
 "Mise à jour de logiciels" = "Software updates";
 "Mises à jour" = "Updates";
 "Mises à jour de macOS en attente" = "MacOS updates pending";
@@ -1720,6 +1733,8 @@
 "Nouveau nom" = "New name";
 "Nouveau rendu" = "New rendering";
 "Nouveau texte" = "New text";
+"Nouveautés" = "What's new";
+"Nouveautés de Bulle" = "What's new in Bulle";
 "Nouvelle" = "New";
 "Nouvelle fenêtre" = "New window";
 "Nouvelle lune" = "New moon";
@@ -1845,6 +1860,7 @@
 "Partie enregistrée, l'original reste" = "Part recorded, the original remains";
 "Partiel" = "Midterm";
 "Pas d'aperçu pour ces apps" = "No preview for these apps";
+"Pas de connexion à Internet." = "No Internet connection.";
 "Pas de liste en cours" = "No list currently";
 "Pas de réseau local" = "No local network";
 "Pas de réveil au-dessus d'un plein écran" = "Do not show over a full-screen app";
@@ -1903,6 +1919,7 @@
 "Plus gros dossiers" = "Larger files";
 "Plus gros dossiers…" = "Larger files…";
 "Plus récents" = "Most recent";
+"Plus tard" = "Later";
 "Pochette du morceau en arrière-plan" = "The album cover in the background";
 "Pointillés" = "Dotted";
 "Points" = "Points";
@@ -2078,6 +2095,7 @@
 "Recherche des mises à jour…" = "Looking for updates…";
 "Recherche des réseaux…" = "Network search…";
 "Recherche du chemin, jusqu'à une minute…" = "Searching for the path, up to a minute…";
+"Recherche en cours…" = "Checking…";
 "Recherche en haut du centre de contrôle" = "Search at the top of the control center";
 "Recherche impossible" = "Could not search";
 "Recherche impossible : vérifie que le Bluetooth est allumé" = "Search impossible: make sure Bluetooth is turned on";
@@ -2655,7 +2673,6 @@
 "Une plage par ligne : 22:00-07:00." = "One beach per line: 22:00-07:00.";
 "Une plage par ligne : 22:00-07:00. macOS demande ton mot de passe à chaque changement." = "A range per line: 22:00-07:00. macOS asks for your password with every change.";
 "Une plage par ligne : 23:00-07:00." = "One beach per line: 23:00-07:00.";
-"Une question par jour à GitHub, avec l'outil « gh » si tu l'as installé et connecté." = "One question per day on GitHub, using the \"gh\" tool if you have installed and connected it.";
 "Une semaine puis un jour avant." = "A week then a day before.";
 "Une seule carte par app" = "One card per app";
 "Une seule ligne" = "One single line";
@@ -2742,6 +2759,7 @@
 "Volume maximal la nuit" = "Maximum volume at night";
 "Volume par app" = "Volume per app";
 "Vérification de Bulle" = "Bulle Verification";
+"Vérification et installation…" = "Verifying and installing…";
 "Vérifier Bulle" = "Check Bulle";
 "Vérifier qu'un site répond…" = "Check that a site responds…";
 "Vérifier un contraste" = "Check a contrast";
@@ -2794,6 +2812,7 @@
 "À droite" = "On the right";
 "À gauche" = "To the left";
 "À l'envers" = "Upside down";
+"À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic." = "At launch, then once a day, on GitHub, with the “gh” tool. Nothing is installed without your click.";
 "À la main" = "By hand";
 "À lire" = "To read";
 "À pied" = "On foot";

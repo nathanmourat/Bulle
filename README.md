@@ -81,6 +81,19 @@ Le script compile Bulle, ferme la version en cours, copie la nouvelle dans `~/Ap
 
 Pour que Bulle s'ouvre avec le Mac : icône à bulles dans la barre des menus, puis **Lancer à l'ouverture de session**.
 
+### Mises à jour
+
+Bulle cherche une nouvelle version à l'ouverture, puis une fois par jour. S'il y en a une, un message le dit. Un clic sur **Installer et relancer** suffit : elle télécharge la version, la vérifie, se remplace et se rouvre. Rien ne s'installe sans ce clic.
+
+- **Chercher soi-même** : clic droit sur le dock > **Chercher une mise à jour…**, ou « mise à jour » dans la recherche.
+- **Revenir en arrière** : **Réglages > Fiabilité et vie privée > Version précédente**. Les réglages sont sauvegardés avant chaque installation.
+- **Sécurité** : une app abîmée, modifiée, signée par quelqu'un d'autre ou d'une autre version que celle annoncée est refusée, et la Bulle en place ne change pas.
+- **Il faut** l'outil `gh` connecté au compte qui a accès au dépôt, car celui-ci est privé. Bulle ne voit pas le mot de passe.
+
+```bash
+brew install gh && gh auth login
+```
+
 ## Premier lancement et autorisations
 
 Bulle fonctionne sans aucune autorisation. Chacune débloque une partie précise :
@@ -290,6 +303,7 @@ Pas de compte, pas de statistiques, pas de serveur propre à Bulle. Les seules c
 |---|---|---|
 | open-meteo.com | une ville est saisie pour la météo | le nom de la ville, puis ses coordonnées |
 | ecb.europa.eu | conversion de devises | rien, simple lecture des taux |
+| github.com, par l'outil `gh` | recherche d'une nouvelle version de Bulle, à l'ouverture puis une fois par jour (réglable) | le nom du dépôt, avec ton compte GitHub |
 | Test de vitesse d'Apple | clic sur le test | l'outil `networkQuality` de macOS |
 | Site choisi | recherche web validée | le texte tapé, dans le navigateur |
 
@@ -392,6 +406,7 @@ Trois principes :
 | `./build.sh vite` | version d'essai compilée le plus vite possible |
 | `./build.sh universel` | une seule app pour Apple Silicon et Intel |
 | `./installe.sh` | compile, installe et ouvre |
+| `Outils/publier.sh 4.2 notes.md` | teste, compile, signe et publie une version sur GitHub |
 | `Outils/dmg.sh` | fabrique le fichier DMG |
 | `Outils/analyse.sh` | cherche secrets, réglages en double, accès réseau non prévus |
 | `Outils/orphelins.py` | cherche les fonctions jamais appelées et les réglages sans effet |
@@ -475,6 +490,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
+- **4.1** (26 décembre 2026) : mises à jour depuis Bulle, sorties de son inutilisables masquées.
 - **4.0** (26 décembre 2026) : les 1000 idées de [IDEES.md](IDEES.md), avec leur état réel.
 - **3.2** (26 décembre 2026) : widgets image et GIF.
 - **3.1** (26 décembre 2026) : menus de l'app dans le dock, survol des sous-menus corrigé.

@@ -7,7 +7,7 @@ import SwiftUI
 let safetyOptions = OptGroup(name: "Fiabilité et vie privée", symbol: "lock.shield", list: [
     tog("safety.offline", "Couper toute connexion de Bulle", "Météo, flux, taux, citations : plus rien ne part de Bulle vers Internet."),
     tog("safety.backup", "Sauvegarder mes réglages chaque jour", "Les 14 dernières sauvegardes restent sur ce Mac.", true),
-    tog("safety.updates", "Signaler une nouvelle version", "Une question par jour à GitHub, avec l'outil « gh » si tu l'as installé et connecté."),
+    tog("safety.updates", "Chercher les nouvelles versions de Bulle", "À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic.", true),
     field("safety.repo", "Dépôt des versions", "", Bundle.main.object(forInfoDictionaryKey: "BulleRepo") as? String ?? "", "nom/Bulle"),
     tog("safety.sync", "Partager mes réglages entre mes Mac", "Un fichier dans iCloud Drive. Bulle demande avant de reprendre ceux d'un autre Mac."),
     tog("safety.lockSettings", "Touch ID pour ouvrir les réglages"),
@@ -80,17 +80,6 @@ enum Versions {
     static var now: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
     private static let old = Store.folder.appending(path: "Version précédente/Bulle.app")
     static func newer(_ a: String, than b: String) -> Bool { a.trimmingCharacters(in: .letters).compare(b.trimmingCharacters(in: .letters), options: .numeric) == .orderedDescending }
-    private static var gh: String? { ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"].first(where: FileManager.default.isExecutableFile) }
-    static func check(quiet: Bool = true) {
-        func say(_ s: String) { if !quiet { Toast.show("arrow.down.circle", s) } }
-        let r = optS("safety.repo"); guard !Web.blocked else { say("Les connexions de Bulle sont coupées"); return }
-        guard r.wholeMatch(of: /[\w.-]+\/[\w.-]+/) != nil, let gh else { say("Il faut le dépôt des versions et l'outil « gh »"); return }
-        Journal.note("GitHub", "recherche d'une nouvelle version")
-        Shell.run(gh, ["release", "view", "--repo", r, "--json", "tagName,url"], timeout: 30) { d in
-            guard let j = d.flatMap({ try? JSONSerialization.jsonObject(with: $0) }) as? [String: Any], let t = j["tagName"] as? String else { say("Aucune version publiée trouvée"); return }
-            if newer(t, than: now) { Toast.show("arrow.down.circle.fill", "Bulle \(t) est disponible", seconds: 20, button: "Voir") { if let u = (j["url"] as? String).flatMap(URL.init) { NSWorkspace.shared.open(u) } } } else { say("Bulle \(now) est à jour") }
-        }
-    }
     static func info(_ u: URL) -> [String: Any]? {
         var c: SecStaticCode?, i: CFDictionary?
         guard SecStaticCodeCreateWithPath(u as CFURL, [], &c) == errSecSuccess, let c, SecStaticCodeCheckValidity(c, SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate), nil) == errSecSuccess,
@@ -102,20 +91,31 @@ enum Versions {
         guard let c = certificate(), let v = SecCertificateCopyValues(c, [kSecOIDX509V1ValidityNotAfter] as CFArray, nil) as? [String: Any], let e = v[kSecOIDX509V1ValidityNotAfter as String] as? [String: Any], let s = e[kSecPropertyKeyValue as String] as? Double else { return nil }
         return Date(timeIntervalSinceReferenceDate: s)
     }
-    /// Remplace Bulle par une autre copie signée par le même certificat ; la version actuelle est gardée de côté.
-    static func install(_ u: URL, _ question: String) {
+    /// Pourquoi refuser cette copie, ou nil si elle est bonne : même certificat, même app, et la version annoncée.
+    static func refusal(_ u: URL, wanted: String? = nil) -> String? {
+        guard let a = certificate(u), let b = certificate(), SecCertificateCopyData(a) as Data == SecCertificateCopyData(b) as Data, Bundle(url: u)?.bundleIdentifier == Bundle.main.bundleIdentifier else { return "Refusé : cette app n'a pas la même signature que ta Bulle" }
+        guard let wanted else { return nil }
+        let v = version(u); return v == wanted && newer(v, than: now) ? nil : "Refusé : le fichier contient Bulle \(v), pas la \(wanted) annoncée"
+    }
+    /// Lu dans le fichier : Bundle garde en mémoire une app déjà ouverte au même endroit.
+    private static func version(_ u: URL) -> String { NSDictionary(contentsOf: u.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String ?? "?" }
+    /// Remplace Bulle par une copie déjà vérifiée et relance ; la version actuelle est gardée de côté. Renvoie la raison d'un échec.
+    static func swap(_ u: URL, then: () -> Void = {}) -> String? {
         let me = Bundle.main.bundleURL, fm = FileManager.default
-        guard let a = certificate(u), let b = certificate(), SecCertificateCopyData(a) as Data == SecCertificateCopyData(b) as Data, Bundle(url: u)?.bundleIdentifier == Bundle.main.bundleIdentifier else { Toast.show("xmark.shield", "Refusé : cette app n'a pas la même signature que ta Bulle", seconds: 8); return }
-        let v = Bundle(url: u)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        guard AskMore.confirm(question, "Bulle \(now) est remplacée par Bulle \(v), puis se relance. Tes réglages restent en place, et tu pourras revenir en arrière.", ok: "Installer") else { return }
-        guard Backups.make("avant version \(v)") != nil else { Toast.show("xmark.octagon", "Réglages non sauvegardés : rien n'est changé"); return }
+        guard Backups.make("avant version \(version(u))") != nil else { return "Réglages non sauvegardés : rien n'est changé" }
         let fresh = me.deletingLastPathComponent().appending(path: ".Bulle-nouvelle.app"), kept = old.deletingLastPathComponent().appending(path: "Bulle-\(UUID().uuidString).app")
         do {
             try? fm.removeItem(at: fresh); try fm.copyItem(at: u, to: fresh); try fm.createDirectory(at: old.deletingLastPathComponent(), withIntermediateDirectories: true); try fm.copyItem(at: me, to: kept)
             _ = try fm.replaceItemAt(me, withItemAt: fresh)
-            try? fm.removeItem(at: old); try fm.moveItem(at: kept, to: old)
-        } catch { try? fm.removeItem(at: fresh); Toast.show("xmark.octagon", "Installation impossible : \(error.localizedDescription)", seconds: 8); return }
-        Relaunch.quietly {}
+        } catch { try? fm.removeItem(at: fresh); try? fm.removeItem(at: kept); return "Installation impossible : \(error.localizedDescription)" }
+        try? fm.removeItem(at: old); try? fm.moveItem(at: kept, to: old)
+        then(); Relaunch.quietly {}
+        return nil
+    }
+    static func install(_ u: URL, _ question: String) {
+        if let why = refusal(u) { Toast.show("xmark.shield", why, seconds: 8); return }
+        guard AskMore.confirm(question, "Bulle \(now) est remplacée par Bulle \(version(u)), puis se relance. Tes réglages restent en place, et tu pourras revenir en arrière.", ok: "Installer") else { return }
+        if let why = swap(u) { Toast.show("xmark.octagon", why, seconds: 8) }
     }
     static func choose() { if let u = AskMore.files("Choisis la nouvelle Bulle.app", many: false).first { install(u, "Installer cette version ?") } }
     static func back() { guard FileManager.default.fileExists(atPath: old.path) else { Toast.show("clock.arrow.circlepath", "Aucune version précédente gardée"); return }; install(old, "Revenir à la version précédente ?") }
@@ -165,6 +165,7 @@ enum Guardian {
     static func startItems() -> [URL] { agents.flatMap { ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: $0), includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "plist" } } }
 
     static func start() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Upgrade.welcome() }
         launches(); Hooks.everyMinute.append(minute); Hooks.onActivate.append(Safe.guardApp)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in if opt("safety.crash"), let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { crashed(a) } }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 20) {
@@ -179,7 +180,7 @@ enum Guardian {
     static func minute() {
         Backups.daily(); Sync.minute()
         let m = Calendar.current.component(.minute, from: Date())
-        if opt("safety.updates"), once("version") { Versions.check() }
+        if opt("safety.updates"), once("version") { Upgrade.shared.look(quiet: true) }
         if opt("safety.hung") { hung() }
         guard m % 10 == 0 else { return }
         let free = Double((try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage ?? 0) ?? 0) / 1e9
@@ -354,7 +355,7 @@ struct SafetySection: View {
     var body: some View {
         Section("Outils") {
             HStack { Button("Sauvegardes…") { Backups.menu() }; Button("Accueil et autorisations") { Welcome.show() }; Button("Mode d'emploi") { Manual.show() }; Button("Vérifier Bulle") { SelfCheck.show() } }
-            HStack { Button("Installer une version…") { Versions.choose() }; Button("Version précédente") { Versions.back() }; Button("Mode sans échec") { Safe.restart() } }
+            HStack { Button("Chercher une mise à jour…") { Upgrade.shared.look() }; Button("Installer un fichier…") { Versions.choose() }; Button("Version précédente") { Versions.back() }; Button("Mode sans échec") { Safe.restart() } }
             LabeledContent("Certificat local valable jusqu'au", value: Versions.expiry?.formatted(date: .long, time: .omitted) ?? "pas de certificat")
             Button("Effacer toutes les données de Bulle…", role: .destructive) { Safe.eraseAll() }
         }
@@ -372,7 +373,7 @@ struct Issue: View {
     var body: some View { VStack(alignment: .leading) { Text("Relis et retire ce que tu ne veux pas partager. Rien ne part tout seul.").font(.callout); TextEditor(text: $t.v).font(.bulle(size: 12, design: .monospaced)).scrollContentBackground(.hidden); HStack { Button("Copier") { Clipboard.shared.copy(t.v); Toast.show("doc.on.doc", "Copié", seconds: 2) }; Button("Enregistrer…") { if let u = AskMore.save("Signalement Bulle.txt") { try? Data(t.v.utf8).write(to: u) } } } } }
 }
 var safetyCommands: [Command] {
-    [cmd("Sauvegardes des réglages", "clock.arrow.circlepath", "retour arriere restaurer") { Backups.menu() }, cmd("Chercher une nouvelle version de Bulle", "arrow.down.circle", "mise a jour") { Versions.check(quiet: false) }, cmd("Installer une version de Bulle…", "square.and.arrow.down", "mise a jour") { Versions.choose() }, cmd("Revenir à la version précédente de Bulle", "arrow.uturn.backward", "mise a jour") { Versions.back() },
+    [cmd("Sauvegardes des réglages", "clock.arrow.circlepath", "retour arriere restaurer") { Backups.menu() }, cmd("Chercher une nouvelle version de Bulle", "arrow.down.circle", "mise a jour maj update installer") { Upgrade.shared.look() }, cmd("Installer une version de Bulle…", "square.and.arrow.down", "mise a jour") { Versions.choose() }, cmd("Revenir à la version précédente de Bulle", "arrow.uturn.backward", "mise a jour") { Versions.back() },
      cmd("Relancer Bulle en mode sans échec", "bandage", "depannage") { Safe.restart() }, cmd("Mode d'emploi de Bulle", "book", "aide documentation") { Manual.show() }, cmd("Accueil et autorisations", "hand.raised", "premier lancement") { Welcome.show() }, cmd("Vérifier Bulle", "checkmark.seal", "test sante") { SelfCheck.show() },
      cmd("Signaler un problème de Bulle…", "exclamationmark.bubble", "journal erreur") { Issue.show() }, cmd("Tout masquer ou remettre", "eye.slash", "urgence panique cacher") { Safe.panic() },
      cmd("Couper ou remettre les connexions de Bulle", "network.slash", "internet hors ligne") { setOpt("safety.offline", !opt("safety.offline")); Toast.show("network.slash", opt("safety.offline") ? "Bulle ne se connecte plus à Internet" : "Connexions de Bulle permises", seconds: 3) },

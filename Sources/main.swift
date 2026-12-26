@@ -649,6 +649,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(item("Ajouter une image ou un GIF au bureau…", #selector(menuAddWidget)))
         if !Widgets.shared.list.isEmpty { menu.addItem(item("Afficher les widgets", #selector(menuWidgets), on: Prefs.shared.showWidgets)) }
         menu.addItem(item("Réglages de Bulle…", #selector(openSettings)))
+        fill(menu) { m in m.add(Upgrade.shared.release.map { "Installer Bulle \($0.version)…" } ?? "Chercher une mise à jour…") { if Upgrade.shared.release != nil { UpgradeView.show() } else { Upgrade.shared.look() } } }
         menu.addItem(.separator())
         menu.addItem(item("Lancer à l'ouverture de session", #selector(menuLogin), on: SMAppService.mainApp.status == .enabled))
         if !CGPreflightScreenCaptureAccess() { menu.addItem(item("Autoriser les aperçus de fenêtres…", #selector(menuCapture))) }

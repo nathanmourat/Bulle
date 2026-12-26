@@ -300,7 +300,6 @@
 "Aucune solution trouvée" = "No se ha encontrado ninguna solución";
 "Aucune tâche ouverte" = "Ninguna tarea abierta";
 "Aucune version précédente gardée" = "No se conserva ninguna versión anterior";
-"Aucune version publiée trouvée" = "No se ha encontrado ninguna versión publicada";
 "Aucune vigilance en cours pour ce nom de département." = "No hay ninguna vigilancia en curso para este nombre de departamento.";
 "Aucune, ou accès complet au disque requis" = "No se requiere ningún acceso, o acceso completo al disco";
 "Aujourd'hui" = "Hoy";
@@ -424,6 +423,7 @@
 "Bureau" = "Escritorio";
 "Bureau et Dock" = "Oficina y dock";
 "Bureaux" = "Escritorios";
+"C'est la dernière version." = "Esta es la última versión.";
 "CO2 de l'électricité" = "CO2 de la electricidad";
 "CO2 de l'électricité en ce moment" = "CO2 de la electricidad en este momento";
 "CO2 du kWh électrique" = "CO2 del kWh eléctrico";
@@ -534,11 +534,14 @@
 "Chercher aussi dans le texte des documents" = "Buscar también dentro de los documentos";
 "Chercher chaque semaine les mises à jour de mes apps" = "Buscar cada semana actualizaciones de mis apps";
 "Chercher dans les menus de toutes les apps" = "Buscar en los menús de todas las aplicaciones";
+"Chercher les nouvelles versions de Bulle" = "Buscar nuevas versiones de Bulle";
 "Chercher seulement dans" = "Buscar solo en";
 "Chercher un titre, une app ou un texte affiché" = "Buscar un título, una aplicación o un texto mostrado";
 "Chercher une commande de menu" = "Buscar un pedido de menú";
 "Chercher une commande de menu…" = "Buscar un pedido de menú…";
+"Chercher une mise à jour…" = "Buscar una actualización…";
 "Chercher une nouvelle version de Bulle" = "Buscar una nueva versión de Bulle";
+"Chercher à nouveau" = "Buscar de nuevo";
 "Chiffres significatifs" = "Cifras significativas";
 "Chiffres sur les icônes tant que ⌃⌥ est enfoncé" = "Números en los iconos siempre que ⌃⌥ esté pulsado";
 "Choisir la sortie du son" = "Seleccionar la salida del sonido";
@@ -1150,6 +1153,7 @@
 "Gibbeuse croissante" = "Gibosa creciente";
 "Gibbeuse décroissante" = "Gibosa menguante";
 "Gio" = "Gio";
+"GitHub n'a pas répondu. Vérifie que « gh » est connecté à ton compte : gh auth status" = "GitHub no ha respondido. Verifica que «gh» esté conectado a tu cuenta: gh auth status";
 "Glass" = "Vidrio";
 "Glisse un widget pour le déplacer, tire son coin bas droit pour l'agrandir, clic droit pour le reste. ⌥ + clic, puis les flèches : au point près. ⇧ + glisser : recadrer une image zoomée." = "Desliza un widget para moverlo, tira de su esquina inferior derecha para agrandarlo, haz clic derecho para el resto. ⌥ + clic, luego las flechas: al punto cercano. ⇧ + deslizar: encuadrar una imagen en zoom.";
 "Glisser" = "Deslizarse";
@@ -1210,6 +1214,7 @@
 "Icônes à reprendre" = "Iconos que mostrar";
 "Idées" = "Ideas";
 "Ignorer" = "Ignorar";
+"Ignorer cette version" = "Ignorar esta versión";
 "Il faudra le jumeler de nouveau pour s'en servir." = "Habrá que emparejarlo de nuevo para poder usarlo.";
 "Il faudra retaper le mot de passe pour s'y reconnecter." = "Habrá que volver a introducir la contraseña para volver a conectarse.";
 "Il faut 30 jours de mesures pour une prévision." = "Se necesitan 30 días de medidas para una previsión.";
@@ -1217,7 +1222,7 @@
 "Il faut aussi l'autorisation Accessibilité pour faire défiler" = "También se necesita la autorización de Accesibilidad para poder desplazarse";
 "Il faut deux apps ouvertes" = "Hay que tener dos aplicaciones abiertas";
 "Il faut deux sorties branchées" = "Se necesitan dos salidas conectadas";
-"Il faut le dépôt des versions et l'outil « gh »" = "Hay que depositar las versiones y la herramienta «gh»";
+"Il manque l'outil « gh », qui lit ton dépôt privé. Il s'installe avec : brew install gh" = "Falta la herramienta «gh», que lee tu repositorio privado. Se instala con: brew install gh";
 "Ils restent visibles pour toi. Certaines apps de partage d'écran récentes passent outre." = "Siguen siendo visibles para ti. Algunas aplicaciones de compartir pantalla recientes lo eluden.";
 "Image" = "Imagen";
 "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité." = "Imagen animada detenida: parpadea demasiado. Ajustable en Accesibilidad.";
@@ -1238,6 +1243,7 @@
 "Importer un paquet d'icônes…" = "Importar un paquete de iconos…";
 "Importer…" = "Importar…";
 "Impossible d'alléger ce fichier" = "Imposible de comprimir este archivo";
+"Impossible de préparer le téléchargement." = "Imposible preparar la descarga.";
 "Impossible de sauvegarder l'état actuel : rien n'est changé" = "Imposible guardar el estado actual: no se ha cambiado nada";
 "Impossible de tout mettre à la corbeille" = "Imposible ponerlo todo en la papelera";
 "Imprimantes" = "Impresoras";
@@ -1255,10 +1261,11 @@
 "Installe d'abord ces langues dans l'app Traduire" = "Instala primero estos idiomas en la aplicación Traducir";
 "Installer" = "Instalar";
 "Installer cette version ?" = "¿Instalar esta versión?";
+"Installer et relancer" = "Instalar y reiniciar";
 "Installer la commande « bulle »" = "Instalar el comando « Bulle »";
 "Installer la commande « bulle » du terminal" = "Instalar el comando « Bulle » del terminal";
+"Installer un fichier…" = "Instalar un archivo…";
 "Installer une version de Bulle…" = "Instalar una versión de Bulle…";
-"Installer une version…" = "Instalar una versión…";
 "Installée dans ~/.local/bin/bulle.\n\nbulle \"Note du jour\"\nbulle profil:Travail\nbulle --fini make        prévient à la fin d'une longue commande\nbulle --liste\n\nSi le terminal ne la trouve pas, ajoute ce dossier à ton PATH :\nexport PATH=\"$HOME/.local/bin:$PATH\"" = "Instalada en ~/.local/bin/bulle.\n\nbola \"Nota del día\"\n\nburbuja de perfil: Trabajo\n\nburbuja --final make se avisa al final de un largo pedido\n\nburbuja --lista\n\nSi el terminal no la encuentra, añade este archivo a tu PATH:\n\nexport PATH=\"$HOME/.local/bin:$PATH\"";
 "Internet" = "Internet";
 "Internet est coupé" = "Internet está cortado";
@@ -1302,6 +1309,7 @@
 "La corbeille est déjà vide" = "La cesta ya está vacía";
 "La corbeille est vide" = "La cesta está vacía";
 "La courbe se remplit au fil de la journée" = "La curva se llena a lo largo del día";
+"La dernière version publiée ne contient pas d'app à installer." = "La última versión publicada no contiene ninguna aplicación para instalar.";
 "La définition vient du dictionnaire de macOS." = "La definición proviene del diccionario de macOS.";
 "La largeur se règle par clic droit sur chacun." = "El ancho se regula haciendo clic derecho en cada uno.";
 "La luminosité d'un écran externe passe par le câble. Certains moniteurs et adaptateurs l'ignorent." = "La luminosidad de una pantalla externa pasa por el cable. Algunos monitores y adaptadores lo ignoran.";
@@ -1346,6 +1354,8 @@
 "Le chargeur est débranché" = "El cargador está desconectado";
 "Le chargeur ne suffit pas : la batterie baisse quand même" = "El cargador no es suficiente: la batería sigue bajando";
 "Le dock" = "El dock";
+"Le dépôt des versions n'est pas indiqué dans les réglages." = "El repositorio de versiones no está indicado en los ajustes.";
+"Le fichier téléchargé est abîmé. Rien n'est changé." = "El archivo descargado está dañado. No ha cambiado nada.";
 "Le journal note aussi chaque commande lancée et chaque travail de plus de 20 ms." = "El diario también registra cada pedido iniciado y cada trabajo de más de 20 ms.";
 "Le jumelage a échoué" = "El emparejamiento ha fracasado";
 "Le micro reste coupé tant que la touche n'est pas tenue." = "El micrófono permanece apagado siempre que el botón no esté pulsado.";
@@ -1355,6 +1365,7 @@
 "Le scanner refuse la connexion" = "El escáner rechaza la conexión";
 "Le trackpad garde son sens." = "El trackpad mantiene su sentido.";
 "Le trousseau a refusé la clé : l'historique reste en mémoire" = "El destornillador rechazó la llave: el historial permanece en la memoria.";
+"Le téléchargement a échoué. Rien n'est changé." = "La descarga ha fallado. No se ha cambiado nada.";
 "Le verre prend la couleur dominante de l'icône." = "El cristal adquiere el color dominante de la insignia.";
 "Lecture" = "Reproducir";
 "Lecture des menus…" = "Lectura de los menús…";
@@ -1372,7 +1383,7 @@
 "Les apps qui jouent du son apparaissent ici." = "Las aplicaciones que reproducen sonido aparecen aquí.";
 "Les calculs copiés depuis la recherche apparaissent ici." = "Los cálculos copiados desde la búsqueda aparecen aquí.";
 "Les commandes rares peuvent manquer." = "Los comandos raros pueden faltar.";
-"Les connexions de Bulle sont coupées" = "Las conexiones de Bulle están cortadas";
+"Les connexions de Bulle sont coupées dans les réglages." = "Las conexiones de Bulle están desactivadas en los ajustes.";
 "Les documents non enregistrés poseront leur question." = "Los documentos no registrados plantearán su pregunta.";
 "Les fichiers restent à leur place d'origine : seule la liste est vidée." = "Los archivos permanecen en su lugar de origen: solo la lista está vaciada.";
 "Les menus de l'app" = "Los menús de la aplicación";
@@ -1525,6 +1536,8 @@
 "Minuteurs rapides" = "Minutos rápidos";
 "Mio" = "Mio";
 "Miroir" = "Espejo";
+"Mise à jour" = "Actualización";
+"Mise à jour de Bulle" = "Actualización de Bulle";
 "Mise à jour de logiciels" = "Actualización de software";
 "Mises à jour" = "Actualizaciones";
 "Mises à jour de macOS en attente" = "Actualizaciones de macOS en espera";
@@ -1720,6 +1733,8 @@
 "Nouveau nom" = "Nuevo nombre";
 "Nouveau rendu" = "Nuevo resultado";
 "Nouveau texte" = "Nuevo texto";
+"Nouveautés" = "Novedades";
+"Nouveautés de Bulle" = "Novedades de Bulle";
 "Nouvelle" = "Nueva";
 "Nouvelle fenêtre" = "Nueva ventana";
 "Nouvelle lune" = "Nueva luna";
@@ -1845,6 +1860,7 @@
 "Partie enregistrée, l'original reste" = "Parte grabada, el original permanece";
 "Partiel" = "Parcial";
 "Pas d'aperçu pour ces apps" = "Sin vista previa para estas aplicaciones";
+"Pas de connexion à Internet." = "Sin conexión a Internet.";
 "Pas de liste en cours" = "Sin lista en curso";
 "Pas de réseau local" = "Sin red local";
 "Pas de réveil au-dessus d'un plein écran" = "No mostrar sobre una app a pantalla completa";
@@ -1903,6 +1919,7 @@
 "Plus gros dossiers" = "Archivos más grandes";
 "Plus gros dossiers…" = "Archivos más grandes…";
 "Plus récents" = "Más recientes";
+"Plus tard" = "Más tarde";
 "Pochette du morceau en arrière-plan" = "Portada de la canción de fondo";
 "Pointillés" = "Punteado";
 "Points" = "Puntos";
@@ -2078,6 +2095,7 @@
 "Recherche des mises à jour…" = "Buscando actualizaciones…";
 "Recherche des réseaux…" = "Búsqueda de redes…";
 "Recherche du chemin, jusqu'à une minute…" = "Búsqueda del camino, hasta un minuto…";
+"Recherche en cours…" = "Búsqueda en curso…";
 "Recherche en haut du centre de contrôle" = "Búsqueda en la parte superior del centro de control";
 "Recherche impossible" = "No se pudo buscar";
 "Recherche impossible : vérifie que le Bluetooth est allumé" = "Búsqueda imposible: verifica que el Bluetooth esté encendido";
@@ -2655,7 +2673,6 @@
 "Une plage par ligne : 22:00-07:00." = "Una playa por línea: 22:00-07:00.";
 "Une plage par ligne : 22:00-07:00. macOS demande ton mot de passe à chaque changement." = "Una franja por línea: 22:00-07:00. macOS te pide tu contraseña cada vez que cambias.";
 "Une plage par ligne : 23:00-07:00." = "Una playa por línea: 23:00-07:00.";
-"Une question par jour à GitHub, avec l'outil « gh » si tu l'as installé et connecté." = "Una pregunta al día en GitHub, con la herramienta «gh» si la has instalado y conectado.";
 "Une semaine puis un jour avant." = "Una semana y luego un día antes.";
 "Une seule carte par app" = "Una sola tarjeta por aplicación";
 "Une seule ligne" = "Una sola línea";
@@ -2742,6 +2759,7 @@
 "Volume maximal la nuit" = "Volumen máximo durante la noche";
 "Volume par app" = "Volumen por aplicación";
 "Vérification de Bulle" = "Verificación de Bulle";
+"Vérification et installation…" = "Verificando e instalando…";
 "Vérifier Bulle" = "Verificar Bulle";
 "Vérifier qu'un site répond…" = "Verificar que un sitio responda…";
 "Vérifier un contraste" = "Verificar un contraste";
@@ -2794,6 +2812,7 @@
 "À droite" = "A la derecha";
 "À gauche" = "A la izquierda";
 "À l'envers" = "Al revés";
+"À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic." = "Al abrirlo y luego una vez al día, en GitHub, con la herramienta «gh». Nada se instala sin tu clic.";
 "À la main" = "A mano";
 "À lire" = "Para leer";
 "À pied" = "A pie";

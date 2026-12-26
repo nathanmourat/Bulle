@@ -361,7 +361,7 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 
 - **Couper toute connexion de Bulle** : Météo, flux, taux, citations : plus rien ne part de Bulle vers Internet.
 - **Sauvegarder mes réglages chaque jour** : Les 14 dernières sauvegardes restent sur ce Mac.
-- **Signaler une nouvelle version** : Une question par jour à GitHub, avec l'outil « gh » si tu l'as installé et connecté.
+- **Chercher les nouvelles versions de Bulle** : À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic.
 - **Dépôt des versions**
 - **Partager mes réglages entre mes Mac** : Un fichier dans iCloud Drive. Bulle demande avant de reprendre ceux d'un autre Mac.
 - **Touch ID pour ouvrir les réglages**

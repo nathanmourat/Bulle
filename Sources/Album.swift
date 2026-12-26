@@ -78,6 +78,10 @@ enum Album {
             }
             sheet("outils.png", columns: 5, cell: CGSize(width: 330, height: 290))
         }
+        if only == "maj" {
+            Upgrade.shared.sample(nil); UpgradeView.show(); Upgrade.shared.sample("- La mise à jour s'installe depuis Bulle, en un clic\n- Les réglages restent en place\n- **Son** : sorties inutilisables masquées"); UpgradeView.show()
+            sheet("maj.png", columns: 2, cell: CGSize(width: 440, height: 380))
+        }
         if only == "vitrine" {                  // images du README, sans donnée personnelle
             dock()
             for (n, k) in [("widgets", ["horloge", "villes", "lune", "formule", "progression", "habitudes", "eau", "minuteur", "citation"])] {

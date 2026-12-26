@@ -249,10 +249,15 @@ enum Tests {
 
         // Fiabilité
         same(Versions.newer("v4.10", than: "4.9"), true, "version plus récente"); same(Versions.newer("4.0", than: "4.0"), false, "même version")
+        func release(_ tag: String, _ file: String) -> Upgrade.Release? { Upgrade.parse(Data("{\"tagName\":\"\(tag)\",\"body\":\"- a\\r\\n- b\",\"assets\":[{\"name\":\"Bulle-4.1.dmg\",\"size\":1},{\"name\":\"\(file)\",\"size\":7}]}".utf8), repo: "a/b") }
+        same(release("v4.1", "Bulle-4.1.zip"), Upgrade.Release(version: "4.1", notes: "- a\n- b", asset: "Bulle-4.1.zip", repo: "a/b", tag: "v4.1", size: 7), "version publiée")
+        same([release("v4.1", "Bulle-4.0.zip"), release("--help", "Bulle-help.zip"), release("v4.1-beta", "Bulle-4.1.zip")].map { $0 == nil }, [true, true, true], "version publiée refusée")
+        same(Versions.refusal(URL(fileURLWithPath: "/System/Applications/Calculator.app"))?.hasPrefix("Refusé"), true, "app d'une autre signature refusée")
+
         same(SelfCheck.run().filter { !$0.1 }.map(\.0), [], "tout ce dont Bulle dépend existe"); 
         same(["bulle.1", "CADefaultDeviceAggregate-46939-0", "BuiltInSpeakerDevice"].map(Sound.hidden), [true, true, false], "les sorties internes sont cachées")
         // Le certificat de signature ne quitte jamais le Mac de l'utilisateur : GitHub ne l'a pas.
-        if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" { print("Sauté sur GitHub : date du certificat local") } else { same(Versions.expiry.map { $0 > Date() }, true, "date du certificat local") }
+        if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" { print("Sauté sur GitHub : date du certificat local") } else { same(Versions.expiry.map { $0 > Date() }, true, "date du certificat local"); same(Versions.refusal(Bundle.main.bundleURL, wanted: "99.0")?.contains("99.0"), true, "version annoncée différente refusée") }
         same(Opts.groups.flatMap(\.list).filter { !$0.accepts($0.standard) }.map(\.id), [], "type des réglages d'origine"); same(tog("x", "x").accepts("oui"), false, "réglage abîmé repéré")
         same(Set(Opts.groups.flatMap(\.list).map(\.id)).count, Opts.groups.flatMap(\.list).count, "aucun réglage en double")
         let lab = FileManager.default.temporaryDirectory.appending(path: "bulle-essai-\(UUID().uuidString)"); for p in ["Library/Caches/com.essai.app", "Library/Caches/com.essai.autre", "Library/Preferences"] { try? FileManager.default.createDirectory(at: lab.appending(path: p), withIntermediateDirectories: true) }
