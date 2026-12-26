@@ -274,9 +274,19 @@ enum Tests {
 
         // Captures
         let page = Shots.draw(120, 400) { g in for y in 0..<400 { let v = Double((y * 7919 + y * y) % 251) / 251; g.setFillColor(CGColor(gray: v, alpha: 1)); g.fill(CGRect(x: 0, y: y, width: 120, height: 1)) } }!
-        let top = page.cropping(to: CGRect(x: 0, y: 0, width: 120, height: 200))!, under = page.cropping(to: CGRect(x: 0, y: 70, width: 120, height: 200))!
-        same(Shots.shift(Shots.rows(top), Shots.rows(under)), 70, "longue page : décalage"); same(Shots.shift(Shots.rows(top), Shots.rows(top)), 0, "longue page : fin")
-        let glued = Shots.stitch(top, under, 70)!; same(glued.height, 270, "longue page : hauteur"); same(Shots.rows(glued).enumerated().allSatisfy { i, r in abs(Int(r[5]) - Int(Shots.rows(page)[i][5])) < 3 }, true, "longue page : image identique")
+        do {
+            // Une page de 1500 lignes vue par une fenêtre de 300, avec un bandeau fixe de 30 en haut et de 20 en bas.
+            func ink(_ y: Int) -> CGFloat { CGFloat((y &* 2_654_435_761 >> 7 ^ y &* y &* 97) % 251) / 251 }
+            func paint(_ g: CGContext, _ h: Int, _ f: (Int) -> CGFloat) { for y in 0..<h { g.setFillColor(CGColor(gray: f(y), alpha: 1)); g.fill(CGRect(x: 0, y: h - 1 - y, width: 120, height: 1)) } }
+            func seen(_ at: Int, bars: Bool) -> CGImage { Shots.draw(120, 300) { g in paint(g, 300) { y in bars && y < 30 ? 0.2 + CGFloat(y % 5) / 10 : bars && y >= 280 ? 0.7 - CGFloat(y % 4) / 10 : ink(at + y) } }! }
+            let a = LongShot(seen(0, bars: true)); var fine = true
+            for y in [170, 340, 480] { fine = a.add(seen(y, bars: true), hint: 180) && fine }
+            same(fine, true, "longue page : les vues se recouvrent"); same(a.height, 780, "longue page : hauteur")
+            let want = Shots.rows(Shots.draw(120, 780) { g in paint(g, 780) { y in y < 30 ? 0.2 + CGFloat(y % 5) / 10 : y >= 760 ? 0.7 - CGFloat((y - 480) % 4) / 10 : ink(y) } }!, 64), got = Shots.rows(a.image()!, 64)
+            same(zip(want, got).filter { abs(Int($0[5]) - Int($1[5])) > 3 }.count, 0, "longue page : bandeaux une seule fois, aucune ligne perdue ni doublée")
+            _ = a.add(seen(480, bars: true), hint: 180); same([a.still ? 1 : 0, a.height], [1, 780], "longue page : fin reconnue")
+            let b = LongShot(seen(0, bars: false)); same(b.add(seen(1100, bars: false), hint: 180), false, "longue page : vues sans rapport refusées")
+        }
         same(Shots.size("1200x800"), CGSize(width: 1200, height: 800), "taille fixe"); same(Shots.size("grand"), nil, "taille illisible")
         let white = Shots.draw(200, 100) { g in g.setFillColor(CGColor(gray: 1, alpha: 1)); g.fill(CGRect(x: 0, y: 0, width: 200, height: 100)) }!
         func px(_ i: CGImage, _ x: Int, _ y: Int) -> [Int] { var b = [UInt8](repeating: 0, count: 4); b.withUnsafeMutableBytes { p in let g = CGContext(data: p.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!; g.draw(i, in: CGRect(x: -x, y: y - i.height + 1, width: i.width, height: i.height)) }; return b[0..<3].map(Int.init) }
@@ -482,6 +492,38 @@ enum Tests {
         try? FileManager.default.removeItem(at: place)
         same(TabGroup.pages([.init(window: 1, index: 1, title: "A", url: "https://a.fr"), .init(window: 1, index: 2, title: "A", url: "https://a.fr"), .init(window: 1, index: 3, title: "", url: "chrome://settings")]).map(\.url), ["https://a.fr"], "groupe d'onglets")
         }
+
+        // Son par app, bibliothèque de captures, réseau, énergie, coffre
+        do {
+            same(Sound.sum([1, 2], [3] + [Double](repeating: 0, count: 8) + [15]), [4, 2, 0, 0, 0, 0, 0, 0, 0, 15] as [Double], "égaliseur : sortie et app additionnées"); same(Sound.sum([12], [12]).first, 18 as Double?, "égaliseur : somme bornée")
+            same(Loose.list(Data(#"[{"app":"Musique","gain":0.5,"output":""}]"#.utf8), like: AppSound()).first?.eq, [Double]() as [Double]?, "anciens réglages de son relus")
+            same([ShotBook.app("Safari - Bulle - GitHub 2026-12-26 10.20.30"), ShotBook.app("Capture 2026-12-26 10.20.30")], ["Safari", ""], "app d'une capture")
+            let shots = [ShotInfo(path: "/a/Safari - Cours 2026.png", app: "Safari", words: "Rendement du panneau photovoltaïque"), ShotInfo(path: "/a/Notes.png", app: "Notes", words: "Courses : pain")]
+            same([ShotBook.match(shots, "photovoltaique panneau", "").count, ShotBook.match(shots, "pain", "Safari").count, ShotBook.match(shots, "", "Notes").count, ShotBook.match(shots, "cours", "").count], [1, 0, 1, 2], "recherche dans les captures")
+            let drawn = Shots.draw(700, 120) { g in g.setFillColor(CGColor(gray: 1, alpha: 1)); g.fill(CGRect(x: 0, y: 0, width: 700, height: 120)); NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: g, flipped: false); ("Facture numero 4821" as NSString).draw(at: CGPoint(x: 30, y: 35), withAttributes: [.font: NSFont.systemFont(ofSize: 48), .foregroundColor: NSColor.black]); NSGraphicsContext.restoreGraphicsState() }!
+            same(ShotBook.words(drawn).contains("4821"), true, "texte lu dans une capture")
+
+            let ping = Quality.parse("8 packets transmitted, 7 packets received, 12.5% packet loss\nround-trip min/avg/max/stddev = 9.1/14.5/30.2/6.25 ms"); same([ping.ms, ping.jitter, ping.loss], [14.5, 6.25, 12.5], "latence, gigue et pertes")
+            same(Quality.parse("ping: cannot resolve").loss, 100, "réseau coupé"); same([Quality.score(LinkPoint(ms: 20)), Quality.score(LinkPoint(ms: 20, loss: 100))], [100, 0], "note de la connexion")
+            var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
+            let links = (0..<24).flatMap { h in (0..<4).map { LinkPoint(t: Double(h * 3600 + $0 * 300), ms: [18, 19, 22].contains(h) ? 260 : 25, box: 4) } }, bad = Quality.hard(links, cal: utc)
+            same(bad.map { [$0.from, $0.to] }, [[18, 20], [22, 23]], "heures difficiles réunies"); same(Quality.cause(links)?.contains("opérateur"), true, "gêne qui vient de l'opérateur")
+            same(Quality.cause(links.map { var x = $0; x.box = 90; return x })?.contains("Wi-Fi est en cause"), true, "gêne qui vient du Wi-Fi")
+
+            let m = Hungry.Mark(pid: 5, start: 1), again = Hungry.Mark(pid: 5, start: 9)
+            same(Hungry.spent([m: 1_000_000_000], [m: 4_000_000_000, again: 9_000_000_000]), [5: 3.0] as [pid_t: Double], "énergie : numéro de programme réutilisé ignoré")
+            let t0 = Date(timeIntervalSince1970: 0), t1 = t0.addingTimeInterval(700), hot = [Hungry.Row(app: "A", watts: 9, wh: 0, battery: 0), Hungry.Row(app: "B", watts: 1, wh: 0, battery: 0)]
+            same(Hungry.track(["A": t0, "B": t0], hot, 5, t1), ["A": t0], "app gourmande suivie, l'autre oubliée"); same([Hungry.gain(120, 10, 5), Hungry.gain(120, 5, 5)], [120, 0], "autonomie gagnée")
+            let c0 = Hungry.counters(); var x = 0.0; for k in 0..<3_000_000 { x += Double(k).squareRoot() }; let c1 = Hungry.counters(), mine = Hungry.spent(c0, c1)[getpid()] ?? 0
+            same(x > 0 && mine > 0 && mine < 100, true, "énergie de Bulle mesurée pour de vrai"); same(Hungry.name(getpid()).isEmpty, false, "nom d'un programme")
+
+            var (safe, key) = try VaultFile.make("une phrase de secours", touch: false); let secret = [VaultNote(title: "Wi-Fi", text: "mot-tres-secret")]
+            try safe.put(secret, key); let stored = try JSONEncoder().encode(safe), back = try JSONDecoder().decode(VaultFile.self, from: stored)
+            same(String(decoding: stored, as: UTF8.self).contains("mot-tres-secret") || safe.notes.range(of: Data("mot-tres-secret".utf8)) != nil, false, "coffre : rien en clair")
+            same(try back.get(back.by("une phrase de secours")).first?.text, "mot-tres-secret" as String?, "coffre rouvert par la phrase"); same((try? back.by("une autre phrase")) == nil, true, "coffre : mauvaise phrase refusée")
+            if SecureEnclave.isAvailable { same(try back.get(back.byTouch("essai")).count, 1, "coffre rouvert par la puce") }
+            var bent = back; bent.notes[bent.notes.count - 1] ^= 1; same((try? bent.get(key)) == nil, true, "coffre modifié refusé"); same([Vault.strong("court"), Vault.strong("aaaaaaaaaaaaaaa"), Vault.strong("trois petits chats")], [false, false, true], "phrase assez solide")
+        } catch { same("\(error)", "", "coffre et réseau") }
 
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {

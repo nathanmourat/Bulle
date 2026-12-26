@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Rules.shared.start(); ProfileExtras.shared.start(); Leader.register()
         Hooks.everyMinute.append(Rules.shared.minute)
         Hooks.onQuit.append { Leader.caps(false) }
-        Desk.start(); Session2.start(); Hooks.everyMinute.append(Session2.minute); Hooks.everyMinute.append(Seen.minute); Hooks.everyMinute.append(TidyRules.minute)
+        Desk.start(); Session2.start(); Hooks.everyMinute.append(Session2.minute); Hooks.everyMinute.append(Seen.minute); Hooks.everyMinute.append(TidyRules.minute); Hooks.everyMinute.append(Quality.minute); Hooks.everyMinute.append(Hungry.minute)
         Welcome.first()
         Placer.start()
         Hooks.onActivate.append(Recall.note)

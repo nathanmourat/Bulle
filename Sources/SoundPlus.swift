@@ -65,6 +65,28 @@ final class EQ: Stored<EQSet> {
         set { if let i = list.firstIndex(where: { $0.uid == newValue.uid }) { list[i] = newValue } else { list.append(newValue) }; Sound.shared.applyEQ() }
     }
 }
+struct EQSliders: View {
+    @Binding var gains: [Double]
+    var body: some View {
+        HStack(spacing: 10) { ForEach(0..<10, id: \.self) { i in VStack {
+            Text("\(Int(gains[safe: i] ?? 0))").font(.caption).monospacedDigit()
+            Slider(value: Binding(get: { gains[safe: i] ?? 0 }, set: { v in var x = gains; if x.count < 10 { x = [Double](repeating: 0, count: 10) }; x[i] = v.rounded(); gains = x }), in: -12...12).frame(width: 150).rotationEffect(.degrees(-90)).frame(width: 34, height: 150).accessibilityLabel("\(Int(Mix.bands[i])) hertz")
+            Text(Mix.bands[i] >= 1000 ? "\(Int(Mix.bands[i] / 1000)) k" : "\(Int(Mix.bands[i]))").font(.caption)
+        } } }
+    }
+}
+struct AppEQView: View {
+    let id: AudioObjectID, name: String
+    @StateObject var g: Box<[Double]>
+    static func show(_ id: AudioObjectID, _ n: String) { ToolWindow.show("Égaliseur de \(n)", CGSize(width: 560, height: 340)) { AppEQView(id: id, name: n, g: Box(Sound.shared.curves[id] ?? [])) } }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Seulement pour \(name). S'ajoute à l'égaliseur de la sortie, et revient à chaque lancement de l'app.").foregroundStyle(.secondary)
+            EQSliders(gains: Binding(get: { g.v }, set: { g.v = $0; Sound.shared.setCurve(id, $0) }))
+            HStack { Menu("Réglages prêts") { ForEach(Mix.presets, id: \.0) { p in Button(p.0) { g.v = p.1; Sound.shared.setCurve(id, p.1) } } }.fixedSize(); Button("Remettre à plat") { g.v = []; Sound.shared.setCurve(id, []) } }
+        }
+    }
+}
 struct EQView: View {
     @ObservedObject private var e = EQ.shared
     @ObservedObject private var s = Sound.shared
@@ -73,7 +95,7 @@ struct EQView: View {
         let n = e.now
         VStack(alignment: .leading, spacing: 12) {
             HStack { Text(n.name).font(.headline); Spacer(); Toggle("Activé", isOn: Binding(get: { n.on }, set: { v in var x = n; x.on = v; e.now = x })) }
-            HStack(spacing: 10) { ForEach(0..<10, id: \.self) { i in VStack { Text("\(Int(n.gains[safe: i] ?? 0))").font(.caption).monospacedDigit(); Slider(value: Binding(get: { n.gains[safe: i] ?? 0 }, set: { v in var x = n; if x.gains.count < 10 { x.gains = [Double](repeating: 0, count: 10) }; x.gains[i] = v.rounded(); e.now = x }), in: -12...12).frame(width: 150).rotationEffect(.degrees(-90)).frame(width: 34, height: 155); Text(Mix.bands[i] >= 1000 ? "\(Int(Mix.bands[i] / 1000))k" : "\(Int(Mix.bands[i]))").font(.caption) } } }.disabled(!n.on)
+            EQSliders(gains: Binding(get: { n.gains }, set: { v in var x = n; x.gains = v; e.now = x })).disabled(!n.on)
             HStack { Text("Renfort"); Slider(value: Binding(get: { n.boost }, set: { v in var x = n; x.boost = v; e.now = x }), in: 1...3); Text("\(Int(n.boost * 100)) %").monospacedDigit() }.disabled(!n.on)
             HStack { Menu("Réglages prêts") { ForEach(Mix.presets, id: \.0) { p in Button(p.0) { var x = n; x.gains = p.1; x.on = true; e.now = x } } }.fixedSize(); Text("Chaque sortie garde son propre réglage. macOS demande l'accès au son la première fois.").font(.caption).foregroundStyle(.secondary) }
         }
@@ -82,15 +104,20 @@ struct EQView: View {
 
 // MARK: - Réglages de chaque app
 
-struct AppSound: Codable, Equatable { var app = "", gain = 1.0, output = "" }
+struct AppSound: Codable, Equatable { var app = "", gain = 1.0, output = "", eq: [Double] = [] }
 enum AppSounds {
     static let book = Stored<AppSound>("sonsParApp", like: AppSound())
     static func get(_ n: String) -> AppSound { book.list.first { $0.app == n } ?? AppSound(app: n) }
-    static func set(_ s: AppSound) { book.list.removeAll { $0.app == s.app }; if s.gain != 1 || !s.output.isEmpty { book.list.append(s) } }
+    static func set(_ s: AppSound) { book.list.removeAll { $0.app == s.app }; if s.gain != 1 || !s.output.isEmpty || !s.eq.isEmpty { book.list.append(s) } }
     static func menu(_ id: AudioObjectID, _ name: String) {
         let s = Sound.shared, m = Pop()
         for g in [Float(0), 0.25, 0.5, 1, 1.25, 1.5, 2] { m.add(g == 0 ? "Couper" : "Volume \(Int(g * 100)) %", abs((s.gains[id] ?? 1) - g) < 0.01) { s.setGain(id, g) } }
         m.line()
+        m.sub("Égaliseur de cette app") { x in
+            let now = s.curves[id] ?? []
+            for p in Mix.presets { x.add(p.0, p.1 == now || now.isEmpty && !p.1.contains { $0 != 0 }) { s.setCurve(id, p.1) } }
+            x.line(); x.add("Régler…") { AppEQView.show(id, name) }
+        }
         m.sub("Sortie de cette app") { x in
             x.add("Celle du Mac", s.routes[id] == nil) { s.route(id, nil) }
             for o in s.outputs { x.add(o.name, s.routes[id] == o.uid) { s.route(id, o.uid) } }
@@ -270,6 +297,7 @@ enum SoundRules {
     static func changed() {
         let s = Sound.shared
         s.readApps()
+        for a in s.apps where s.curves[a.id] == nil { let c = AppSounds.get(a.name).eq; if !c.isEmpty { s.setCurve(a.id, c, save: false) } }
         if opt("sound.remember") { for a in s.apps { let m = AppSounds.get(a.name); if s.gains[a.id] == nil, m.gain != 1 { s.setGain(a.id, Float(m.gain), save: false) }; if s.routes[a.id] == nil, !m.output.isEmpty, s.outputs.contains(where: { $0.uid == m.output }) { s.route(a.id, m.output, save: false) } } }
         for (x, y) in optPairs("sound.duck") {
             let loud = s.apps.contains { LauncherModel.fold($0.name) == LauncherModel.fold(x) && $0.playing }

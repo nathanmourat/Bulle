@@ -29,7 +29,7 @@ let safetyOptions = OptGroup(name: "Fiabilité et vie privée", symbol: "lock.sh
 
 enum Backups {
     static let folder = Store.folder.appending(path: "Sauvegardes")
-    private static let skip: Set<String> = ["energie.json", "autre-mac.json"]
+    private static let skip: Set<String> = ["energie.json", "autre-mac.json", "images-vues.json", "captures-texte.json", "energie-apps.json", "qualite-reseau.json"]
     /// Réglages et listes ; ni images, ni signature, ni copies chiffrées.
     static func files(_ d: URL = Store.folder) -> [URL] { ((try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []).filter { ["json", "txt"].contains($0.pathExtension) && !skip.contains($0.lastPathComponent) } }
     static var list: [URL] { ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []).filter(\.hasDirectoryPath).sorted { $0.lastPathComponent > $1.lastPathComponent } }

@@ -26,6 +26,9 @@ let powerOptions = OptGroup(name: "Batterie", symbol: "battery.75percent", list:
     tog("power.plugAnim", "Message discret au branchement", "", true),
     tog("power.plugSound", "Son au branchement"),
     tog("power.week", "Bilan de batterie le dimanche soir"),
+    tog("power.greedy", "Prévenir quand une app consomme beaucoup en arrière-plan", "Après dix minutes de suite, une fois toutes les trois heures par app.", true),
+    num("power.greedyW", "Beaucoup, à partir de", "", 5, 1...40, 1, "W"),
+    rows("power.greedySkip", "Apps à ne pas signaler", "Un nom d'app par ligne."),
     rows("power.freeze", "Suspendre ces apps sur batterie", "Un nom d'app par ligne. Suspendues dès qu'elles passent en arrière-plan, réveillées quand tu y reviens. N'y mets ni musique, ni messagerie, ni app en train d'enregistrer.", "", then: { Freeze.update() }),
 ])
 
@@ -194,6 +197,7 @@ struct BatteryMore: View {
             row("display", "Écran allumé depuis la dernière charge", Fmt.hm(e.screenSinceCharge))
             Text("Puissance en direct").font(.bulle(size: 12, weight: .semibold)).opacity(0.75)
             Chart(Array(live.v.enumerated()), id: \.offset) { LineMark(x: .value("t", $0.element.0), y: .value("W", $0.element.1)) }.frame(height: 80).chartXAxis(.hidden)
+            Button("Quelle app vide la batterie ?") { HungryView.show() }.buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(14)
             Button("Bilan complet sur 30 jours") { BatteryReport.show() }.buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(14)
         }.onReceive(tick) { d in live.v = Array((live.v + [(d, Hardware.load ?? abs(p.watts))]).suffix(60)) }
     }

@@ -17,6 +17,7 @@ let captureOptions = OptGroup(name: "Captures", symbol: "camera.viewfinder", lis
     field("cap.size", "Taille fixe", "Largeur x hauteur, en points.", "1200x800"),
     num("cap.margin", "Marge autour d'une fenêtre", "", 48, 0...200, 8, "pt"), hue("cap.back", "Fond autour d'une fenêtre", "", RGB(r: 0.45, g: 0.55, b: 0.95)),
     num("cap.keep", "Captures gardées dans l'historique", "", 40, 0...200, 10),
+    tog("cap.read", "Lire le texte des captures pour les retrouver", "Sur ce Mac, quand tu ouvres la bibliothèque.", true),
     num("cap.gifWidth", "GIF : largeur maximale", "", 720, 200...1600, 40, "px"), num("cap.gifRate", "GIF : images par seconde", "", 12, 4...30, 1), num("cap.gifMax", "GIF : taille maximale", "Bulle réduit l'image jusqu'à passer dessous.", 15, 1...100, 1, "Mo"),
     tog("cap.sound", "Vidéo : enregistrer le son du Mac", "", true), tog("cap.face", "Vidéo : ma caméra en médaillon"), tog("cap.pointer", "Montrer le pointeur dans les vidéos", "", true),
     tog("ocr.lines", "Texte lu : garder tous les retours à la ligne", "Sinon, les lignes d'un même paragraphe se rejoignent."),
@@ -33,7 +34,8 @@ struct Mark: Identifiable, Equatable { enum Kind: String, CaseIterable { case ar
 enum Shots {
     static let ci = CIContext()
     static var last: CGRect?          // en points, origine en haut à gauche
-    static var folder: URL { var u = URL(fileURLWithPath: NSString(string: optS("cap.folder").nilIfEmpty ?? "~/Pictures/Captures Bulle").expandingTildeInPath); if opt("cap.profile") { u.append(path: Notebook.clean(Profiles.shared.list[Profiles.shared.index(nil)].name)) }; return u }
+    static var root: URL { URL(fileURLWithPath: NSString(string: optS("cap.folder").nilIfEmpty ?? "~/Pictures/Captures Bulle").expandingTildeInPath) }
+    static var folder: URL { var u = root; if opt("cap.profile") { u.append(path: Notebook.clean(Profiles.shared.list[Profiles.shared.index(nil)].name)) }; return u }
     static let history = Store.folder.appending(path: "Captures")
     static var allowed: Bool { if CGPreflightScreenCaptureAccess() { return true }; CGRequestScreenCaptureAccess(); Toast.show("hand.raised", "Autorise l'enregistrement de l'écran pour capturer"); return false }
     static var front: String { let a = NSWorkspace.shared.frontmostApplication; let t = a.flatMap { a in WinList.get().first { $0[kCGWindowOwnerPID as String] as? pid_t == a.processIdentifier && $0[kCGWindowLayer as String] as? Int == 0 }?[kCGWindowName as String] as? String }?.nilIfEmpty; return [a?.localizedName, t].compactMap { $0 }.joined(separator: " - ") }
@@ -94,18 +96,11 @@ enum Shots {
     static func load(_ u: URL) -> CGImage? { CGImageSourceCreateWithURL(u as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) } }
 
     // Longue page : on défile et on recolle les images
-    /// Décalage vertical entre deux images de même taille, en lignes ; nil si rien ne se recouvre.
-    static func shift(_ a: [[UInt8]], _ b: [[UInt8]]) -> Int? {
-        let h = a.count; guard h == b.count, h > 20 else { return nil }
-        func cost(_ d: Int) -> Double { var t = 0.0, n = 0; for y in stride(from: 0, to: h - d, by: 2) { let p = a[y + d], q = b[y]; for x in p.indices { t += Double(abs(Int(p[x]) - Int(q[x]))) }; n += p.count }; return n > 0 ? t / Double(n) : .infinity }
-        let best = (0..<(h * 9 / 10)).map { ($0, cost($0)) }.min { $0.1 < $1.1 }; return best.flatMap { $0.1 < 6 ? $0.0 : nil }
-    }
     static func rows(_ i: CGImage, _ cols: Int = 48) -> [[UInt8]] {
         var px = [UInt8](repeating: 0, count: cols * i.height)
         px.withUnsafeMutableBytes { p in if let g = CGContext(data: p.baseAddress, width: cols, height: i.height, bitsPerComponent: 8, bytesPerRow: cols, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0) { g.interpolationQuality = .medium; g.draw(i, in: CGRect(x: 0, y: 0, width: cols, height: i.height)) } }
         return (0..<i.height).map { Array(px[$0 * cols..<($0 + 1) * cols]) }
     }
-    static func stitch(_ a: CGImage, _ b: CGImage, _ add: Int) -> CGImage? { draw(max(a.width, b.width), a.height + add) { g in g.draw(b, in: CGRect(x: 0, y: 0, width: b.width, height: b.height)); g.saveGState(); g.clip(to: CGRect(x: 0, y: Double(b.height), width: Double(a.width), height: Double(a.height + add - b.height))); g.restoreGState(); g.draw(a, in: CGRect(x: 0, y: add, width: a.width, height: a.height)) } }
     private static var rolling = false
     static func long() {
         guard allowed, AXIsProcessTrusted() else { Toast.show("hand.raised", "Il faut aussi l'autorisation Accessibilité pour faire défiler"); return }
@@ -113,17 +108,8 @@ enum Shots {
         Pick.ask { r in
             rolling = true; Toast.show("arrow.down.doc", "Capture de la page…", seconds: 90, button: "Terminer") { rolling = false }
             Task { @MainActor in
-                func shot() async -> CGImage? { await withCheckedContinuation { c in SCScreenshotManager.captureImage(in: r) { i, _ in c.resume(returning: i) } } }
-                guard var all = await shot() else { rolling = false; return }; var prev = all, still = 0
-                CGWarpMouseCursorPosition(CGPoint(x: r.midX, y: r.midY))
-                for _ in 0..<80 where rolling && all.height < 60_000 {
-                    CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -Int32(r.height * 0.6), wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap)
-                    try? await Task.sleep(for: .milliseconds(650)); guard let i = await shot() else { break }
-                    let p = prev, d = await Task.detached { shift(rows(p), rows(i)) }.value
-                    guard let d else { break }; if d < 3 { still += 1; if still > 1 { break }; continue }; still = 0
-                    guard let s = stitch(all, i, d) else { break }; all = s; prev = i
-                }
-                rolling = false; Toast.dismiss(); done(all, n)
+                let i = await LongShot.run(r) { rolling }
+                rolling = false; Toast.dismiss(); if let i { done(i, n) } else { Toast.show("xmark.octagon", "Capture impossible") }
             }
         }
     }
@@ -240,16 +226,6 @@ struct EditorView: View {
         m.sub("Redimensionner") { s in for (n, w) in [("Largeur 800, rapport Word", 800), ("Largeur 1200, site web", 1200), ("Largeur 1920", 1920), ("Moitié", e.image.width / 2)] { s.add(n) { e.resize(w) } }; s.add("Autre…") { if let t = Ask.text("Largeur en pixels", "", "\(e.image.width)"), let w = Int(t), w < 20_000 { e.resize(w) } } }
         m.add("Lire le texte", symbol: "text.viewfinder") { Reader.read(e.image) }; m.add("Palette de couleurs", symbol: "paintpalette") { Swatches.show(e.image) }; m.add("Points d'un graphique…", symbol: "chart.xyaxis.line") { Trace.show(e.image) }; m.line()
         m.add("Épingler au-dessus des fenêtres", symbol: "pin") { Shots.pin(e.result) }; m.add("En faire un widget", symbol: "photo.stack") { Shots.widget(e.result) }; m.add("Ajouter à la note « Captures »", symbol: "note.text") { Shots.note(e.result) }; m.popUp() }
-}
-struct ShotHistory: View {
-    @StateObject private var l = Box(Shots.recent())
-    @StateObject private var two = Box<[URL]>([])
-    static func show() { ToolWindow.show("Captures récentes", CGSize(width: 720, height: 540)) { ShotHistory() } }
-    var body: some View { VStack(alignment: .leading) {
-        ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 160))]) { ForEach(l.v, id: \.path) { u in VStack { AsyncImage(url: u) { $0.resizable().scaledToFit() } placeholder: { ProgressView() }.frame(height: 100); Text(u.deletingPathExtension().lastPathComponent).font(.caption2).lineLimit(1) }.padding(6).background(two.v.contains(u) ? Color.accentColor.opacity(0.35) : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
-            .onTapGesture(count: opt("access.single") ? 1 : 2) { if let i = Shots.load(u) { Editor.open(i, u.deletingPathExtension().lastPathComponent) } }.onTapGesture { if two.v.contains(u) { two.v.removeAll { $0 == u } } else { two.v = two.v.suffix(1) + [u] } }.onDrag { NSItemProvider(contentsOf: u) ?? NSItemProvider() } } } }
-        HStack { Text("Double clic pour ouvrir, choisis-en deux pour comparer.").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Comparer") { if let a = Shots.load(two.v[0]), let b = Shots.load(two.v[1]) { Compare.show(a, b) } }.disabled(two.v.count < 2); Button("Vider…") { if AskMore.confirm("Mettre les captures de l'historique à la corbeille ?", "", ok: "Corbeille", danger: true) { for u in l.v { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }; l.v = Shots.recent() } } }
-    } }
 }
 struct Compare: View { let a, b, diff: CGImage
     @StateObject private var x = Box(0.5)
@@ -425,7 +401,7 @@ struct Trim: View {
 }
 var captureCommands: [Command] {
     [cmd("Capturer une zone", "camera.viewfinder", "capture ecran annoter") { Shots.zone() }, cmd("Capturer la fenêtre avec un fond", "macwindow", "capture marge") { Shots.window() }, cmd("Capturer tout l'écran", "display", "capture") { Shots.screen() }, cmd("Capturer une longue page", "arrow.down.doc", "capture defilement") { Shots.long() }, cmd("Capturer après un délai", "timer", "capture retard") { Shots.later() },
-     cmd("Refaire la dernière capture", "arrow.clockwise", "capture meme zone") { Shots.again() }, cmd("Capturer à taille fixe", "ruler", "capture dimension") { Shots.fixed() }, cmd("Captures récentes", "photo.on.rectangle", "historique comparer") { ShotHistory.show() },
+     cmd("Refaire la dernière capture", "arrow.clockwise", "capture meme zone") { Shots.again() }, cmd("Capturer à taille fixe", "ruler", "capture dimension") { Shots.fixed() }, cmd("Bibliothèque de captures", "photo.on.rectangle", "captures recentes historique comparer chercher texte app") { ShotLibrary.show() },
      cmd("Annoter une image…", "pencil.tip.crop.circle", "editeur fleche flou") { if let u = AskMore.files("Quelle image ?", many: false).first, let i = Shots.load(u) { Editor.open(i, u.deletingPathExtension().lastPathComponent) } }, cmd("Annoter l'image copiée", "doc.on.clipboard", "editeur presse-papiers") { if let i = NSImage(pasteboard: .general)?.cgImage(forProposedRect: nil, context: nil, hints: nil) { Editor.open(i, "Image copiée") } else { Toast.show("photo", "Aucune image copiée") } },
      cmd("Filmer une zone", "record.circle", "video enregistrer ecran") { Film.shared.toggle(gif: false) }, cmd("Zone de l'écran en GIF", "photo.stack", "enregistrer anime") { Film.shared.toggle(gif: true) }, cmd("Vidéo en GIF…", "film", "convertir") { Gif.choose() }, cmd("Couper une vidéo…", "scissors", "debut fin") { if let u = AskMore.files("Quelle vidéo ?", many: false).first { Trim.show(u) } },
      cmd("Tableau à l'écran vers Excel", "tablecells", "ocr texte colonnes") { Reader.ask { l in let t = Reader.table(l.map { ($0.0.string, $0.1) }); Clipboard.shared.copy(t); Reader.keep(t); Toast.show("tablecells", "Tableau copié, à coller dans Excel", seconds: 3) } },

@@ -46,6 +46,7 @@ final class Sound: ObservableObject {
     @Published var micMuted = false
     @Published var apps: [(id: AudioObjectID, name: String, icon: NSImage?, playing: Bool)] = []       // apps qui jouent du son
     @Published var gains: [AudioObjectID: Float] = [:]
+    private(set) var curves: [AudioObjectID: [Double]] = [:]     // égaliseur choisi pour une app
     private(set) var routes: [AudioObjectID: String] = [:]      // sortie choisie pour une app
     private var taps: [AudioObjectID: AppTap] = [:]
     private var whole: AppTap?                                  // égaliseur de tout le Mac
@@ -113,7 +114,7 @@ final class Sound: ObservableObject {
     func readApps() {
         apps = CA.ids(CA.system, kAudioHardwarePropertyProcessObjectList).compactMap { o in
             let on = CA.get(o, kAudioProcessPropertyIsRunningOutput, kAudioObjectPropertyScopeGlobal, UInt32(0)) == 1
-            guard on || gains[o] != nil || routes[o] != nil,
+            guard on || gains[o] != nil || routes[o] != nil || curves[o] != nil,
                   let pid = CA.get(o, kAudioProcessPropertyPID, kAudioObjectPropertyScopeGlobal, pid_t(0)), pid != getpid() else { return nil }
             let bundle = CA.string(o, kAudioProcessPropertyBundleID) ?? ""
             let running = NSWorkspace.shared.runningApplications
@@ -122,7 +123,7 @@ final class Sound: ObservableObject {
             guard let app else { return nil }
             return (o, app.localizedName ?? bundle, app.icon, on)
         }
-        for id in taps.keys where !apps.contains(where: { $0.id == id }) { taps[id] = nil; gains[id] = nil; routes[id] = nil }
+        for id in taps.keys where !apps.contains(where: { $0.id == id }) { taps[id] = nil; gains[id] = nil; routes[id] = nil; curves[id] = nil }
     }
 
     /// Objets audio de Bulle elle-même, toujours laissés de côté.
@@ -130,20 +131,29 @@ final class Sound: ObservableObject {
 
     func setGain(_ id: AudioObjectID, _ g: Float, save: Bool = true) {
         if save, opt("sound.remember"), let a = apps.first(where: { $0.id == id }) { var m = AppSounds.get(a.name); m.gain = g > 0.99 && g < 1.01 ? 1 : Double(g); AppSounds.set(m) }
-        if g > 0.99, g < 1.01, routes[id] == nil { taps[id] = nil; gains[id] = nil; applyEQ(); return }
+        if g > 0.99, g < 1.01, routes[id] == nil, curves[id] == nil { taps[id] = nil; gains[id] = nil; applyEQ(); return }
         gains[id] = g
         if let t = taps[id] { t.mix.gain.pointee = g } else { open(id) }
     }
     func route(_ id: AudioObjectID, _ uid: String?, save: Bool = true) {
         if save, opt("sound.remember"), let a = apps.first(where: { $0.id == id }) { var m = AppSounds.get(a.name); m.output = uid ?? ""; AppSounds.set(m) }
         routes[id] = uid; taps[id] = nil
-        if uid == nil, gains[id] == nil { applyEQ() } else { open(id) }
+        if uid == nil, gains[id] == nil, curves[id] == nil { applyEQ() } else { open(id) }
     }
+    func setCurve(_ id: AudioObjectID, _ g: [Double], save: Bool = true) {
+        let c = g.contains { $0 != 0 } ? g : []
+        if save, let a = apps.first(where: { $0.id == id }) { var m = AppSounds.get(a.name); m.eq = c; AppSounds.set(m) }
+        curves[id] = c.isEmpty ? nil : c
+        if c.isEmpty, gains[id] == nil, routes[id] == nil { taps[id] = nil; applyEQ() } else if let t = taps[id], let uid = routes[id] ?? outputs.first(where: { $0.id == output })?.uid { t.equalize(EQSet(gains: curve(id, uid))) } else { open(id) }
+    }
+    /// Réglage de la sortie et réglage de l'app, additionnés bande par bande.
+    static func sum(_ a: [Double], _ b: [Double]) -> [Double] { (0..<10).map { min(max((a[safe: $0] ?? 0) + (b[safe: $0] ?? 0), -18), 18) } }
+    private func curve(_ id: AudioObjectID, _ uid: String) -> [Double] { Self.sum(EQ.shared.list.first { $0.uid == uid && $0.on }?.gains ?? [], curves[id] ?? []) }
     private func open(_ id: AudioObjectID) {
         Private.audioCapture { ok in
             let main = self.outputs.first { $0.id == self.output }?.uid
-            guard ok, let uid = self.routes[id] ?? main, let t = AppTap(process: id, output: uid, gain: self.gains[id] ?? 1, eq: EQ.shared.list.first { $0.uid == uid && $0.on }) else {
-                self.gains[id] = nil; self.routes[id] = nil
+            guard ok, let uid = self.routes[id] ?? main, let t = AppTap(process: id, output: uid, gain: self.gains[id] ?? 1, eq: EQSet(gains: self.curve(id, uid))) else {
+                self.gains[id] = nil; self.routes[id] = nil; self.curves[id] = nil
                 Toast.show("speaker.slash", "Autorise Bulle à capter le son dans Réglages Système > Confidentialité")
                 return
             }
@@ -154,14 +164,14 @@ final class Sound: ObservableObject {
     /// Égaliseur de la sortie en cours. Les apps déjà captées à part gardent leur propre circuit.
     func applyEQ() {
         whole = nil
-        guard let uid = outputs.first(where: { $0.id == output })?.uid, let e = EQ.shared.list.first(where: { $0.uid == uid && $0.on }) else { for (id, t) in taps where routes[id] == nil { t.mix.count.pointee = 0 }; return }
-        for (id, t) in taps where routes[id] == nil { t.equalize(e) }
+        guard let uid = outputs.first(where: { $0.id == output })?.uid, let e = EQ.shared.list.first(where: { $0.uid == uid && $0.on }) else { for (id, t) in taps where routes[id] == nil { t.equalize(EQSet(gains: curves[id] ?? [])) }; return }
+        for (id, t) in taps where routes[id] == nil { t.equalize(EQSet(gains: curve(id, uid))) }
         Private.audioCapture { ok in if ok { self.whole = AppTap(process: nil, excluding: Self.me + Array(self.taps.keys), output: uid, gain: Float(e.boost), eq: e) } }
     }
 
     private func rebuildTaps() {
         taps = [:]
-        for id in Set(gains.keys).union(routes.keys) { open(id) }
+        for id in Set(gains.keys).union(routes.keys).union(curves.keys) { open(id) }
         applyEQ()
         Visual.shared.update()
         Mic.listen()

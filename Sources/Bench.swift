@@ -93,7 +93,7 @@ enum Bench {
         // Écrites après coup, sans retoucher le code ensuite.
         ("je voudrais voir toutes mes notes", ["Notes"]), ("lance un chronomètre", ["Chronomètre"]), ("transforme mon texte copié en fiches de révision", ["Créer des fiches depuis le texte copié"]),
         ("pose une question à mon cours en pdf", ["Poser une question à un document…"]), ("éteins l'ordinateur", ["Éteindre…"]), ("affiche les constantes physiques", ["Constantes physiques"]),
-        ("je veux changer de fond d'écran depuis les réglages", ["Ouvrir le réglage « Fond d'écran »"]), ("montre mes captures récentes", ["Captures récentes"]),
+        ("je veux changer de fond d'écran depuis les réglages", ["Ouvrir le réglage « Fond d'écran »"]), ("montre mes captures récentes", ["Bibliothèque de captures"]),
         ("commande une pizza à la livraison", []), ("quelle est la capitale du pérou", []),
     ]
     private static func assistant() {

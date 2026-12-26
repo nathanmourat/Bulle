@@ -21,6 +21,7 @@ let netOptions = OptGroup(name: "Réseau", symbol: "wifi", list: [
     rows("net.shares", "Partages de fichiers", "Nom = smb://serveur/dossier"),
     rows("net.ssh", "Serveurs SSH", "Nom = utilisateur@serveur"),
     rows("net.wake", "Ordinateurs à réveiller", "Nom = adresse MAC"),
+    tog("net.quality", "Suivre la qualité de la connexion", "Toutes les cinq minutes, quelques petits paquets vers ta box et vers 1.1.1.1 (Cloudflare)."),
     rows("net.sites", "Sites à surveiller", "Une adresse par ligne. Vérifiés toutes les 5 minutes, avec un message quand l'un tombe ou revient."),
     tog("net.portal", "Ouvrir les portails de connexion dans une petite fenêtre"),
 ])

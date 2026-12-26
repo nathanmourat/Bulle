@@ -159,6 +159,7 @@
 "Animer seulement au survol" = "Only animate during flight";
 "Anneau" = "Ring";
 "Annexes" = "Annexes";
+"Annoter" = "Annotate";
 "Annoter l'image copiée" = "Annotate the copied image";
 "Annoter une image…" = "Annotate an image…";
 "Annuler" = "Cancel";
@@ -179,6 +180,7 @@
 "Aperçus et sélecteur" = "Previews and switcher";
 "Aperçus floutés" = "Blurred previews";
 "Aperçus nets" = "Clear previews";
+"App" = "App";
 "App = Nom > action. Exemple : Safari = Fenêtre privée > touche:⇧⌘N" = "App = Name > action. Example: Safari = Private window > key:⇧⌘N.";
 "App = appareil." = "App = device.";
 "App = nom de la disposition." = "App = name of the configuration.";
@@ -212,15 +214,18 @@
 "Apps du dock jamais ouvertes ce mois-ci" = "Dock apps never opened this month";
 "Apps importantes" = "Important apps";
 "Apps ouvertes non gardées, au plus" = "Open apps not kept, at most";
+"Apps qui vident la batterie" = "Apps that drain the battery";
 "Apps retirées du dock" = "Apps removed from the dock";
 "Apps sans pastille" = "Apps without a badge";
 "Apps sensibles" = "Sensitive apps";
 "Apps à déverrouiller par Touch ID" = "Apps to unlock with Touch ID";
 "Apps à lancer après le démarrage du Mac" = "Apps to launch after starting the Mac";
+"Apps à ne pas signaler" = "Apps not to report";
 "Apps, fichiers, calculs, conversions, commandes : tout part de là." = "Apps, files, calculations, conversions, commands: everything starts from there.";
 "Appui long" = "Long press";
 "Appuyés : " = "Pressed: ";
 "Après 30 commandes dans l'app." = "After 30 orders in the app.";
+"Après dix minutes de suite, une fois toutes les trois heures par app." = "After ten minutes later, once every three hours by app.";
 "Après un redémarrage, il se pose sur le bureau affiché à ce moment-là." = "After a restart, it lands on the desk displayed at that time.";
 "Après une capture" = "After a capture";
 "Après … minutes sans rien toucher. 0 : jamais." = "After … minutes without touching anything. 0: never.";
@@ -303,6 +308,8 @@
 "Aucune app hors de ce profil" = "No apps outside this profile";
 "Aucune box trouvée" = "No box found";
 "Aucune caméra" = "No camera";
+"Aucune capture ne correspond." = "No capture matches.";
+"Aucune capture pour l'instant. Celles que tu feras avec Bulle arriveront ici." = "No captures for now. The ones you will take with Bulle will arrive here.";
 "Aucune commande enregistrée" = "No orders recorded";
 "Aucune commande ne correspond exactement." = "No order matches exactly.";
 "Aucune commande ne correspond." = "No order matches.";
@@ -319,12 +326,15 @@
 "Aucune fenêtre perdue" = "No lost window";
 "Aucune fenêtre à enregistrer" = "No window to save";
 "Aucune fenêtre à placer" = "No window to place";
+"Aucune heure difficile relevée." = "No difficult hours recorded.";
 "Aucune image copiée" = "No copied image";
 "Aucune image dans le presse-papiers" = "No image in the clipboard";
 "Aucune imprimante réglée sur ce Mac." = "No printer set up on this Mac.";
 "Aucune manette. Branche-la ou jumelle-la, puis appuie sur un bouton." = "No controller. Connect it or pair it, then press a button.";
+"Aucune mesure pour l'instant." = "No measures at the moment.";
 "Aucune parole reconnue." = "No recognized word.";
 "Aucune pastille en attente" = "No badges waiting";
+"Aucune réponse." = "No response.";
 "Aucune sauvegarde" = "No backup";
 "Aucune sauvegarde Time Machine trouvée" = "No Time Machine backup found";
 "Aucune session gardée d'avant le dernier redémarrage" = "No session saved before the last restart";
@@ -398,8 +408,10 @@
 "Batterie faible à partir de" = "Battery is low from";
 "Batterie, heure et réglages passent à gauche du dock" = "Battery, time and settings are located to the left of the dock.";
 "Batteries en anneaux" = "Battery rings";
+"Beaucoup, à partir de" = "A lot, starting from";
 "Bernoulli" = "Bernoulli";
 "Bibliographie" = "Bibliography";
+"Bibliothèque de captures" = "Capture library";
 "Bibliothèque de thèmes" = "Theme library";
 "Bibliothèque…" = "Library…";
 "Bienvenue dans Bulle" = "Welcome to Bulle";
@@ -529,6 +541,7 @@
 "Ce clavier n'a pas de lumière réglable" = "This keyboard does not have adjustable lighting";
 "Ce dock s'affiche seulement sur ce bureau. Ailleurs, le précédent revient." = "This dock is only displayed on this desktop. Elsewhere, the previous one returns.";
 "Ce dossier est vide." = "This file is empty.";
+"Ce fichier n'est pas un coffre de Bulle" = "This file is not a Bulle box";
 "Ce fichier n'est pas un export de Bulle" = "This file is not a Bulle export";
 "Ce fichier n'est pas un export de widgets" = "This file is not a widget export";
 "Ce fichier n'est pas un profil de Bulle" = "This file is not a Bulle profile";
@@ -551,6 +564,7 @@
 "Celle de macOS" = "The one for macOS";
 "Celle du Mac" = "Same as the Mac";
 "Celles que macOS laisse lire. Un clic ouvre leur menu à leur place d'origine." = "Those that macOS allows to read. A click opens their menu in their original place.";
+"Celles que tu as enregistrées dans ton dossier restent." = "The ones you have saved in your file remain.";
 "Celui du curseur" = "The one from the slider";
 "Celui-ci" = "This one";
 "Centre = zone:centre\nCapture = Capturer une zone\nNotes = Notes\nTexte = Copier le texte d'une zone de l'écran\nSemaine = Semaine" = "Center = zone:center\n\nCapture = Capture a zone\n\nNotes = Notes\n\nText = Copy the text from a section of the screen\n\nWeek = Week";
@@ -561,7 +575,9 @@
 "Cette app n'a pas de menus" = "This app doesn't have menus";
 "Cette app ne peut pas être désinstallée d'ici" = "This app cannot be uninstalled by then";
 "Cette fonction n'a pas de valeur sur l'intervalle." = "This function has no value in the interval.";
+"Cette note chiffrée ne passe pas par la corbeille : elle ne pourra pas être reprise." = "This numbered note does not go through the trash can: it will not be able to be taken back.";
 "Cette note est illisible : rien n'est changé" = "This note is illegible: nothing has changed";
+"Cette phrase n'ouvre pas le coffre." = "This phrase does not open the box.";
 "Cette police n'est pas installée sur ce Mac" = "This font is not installed on this Mac";
 "Cette sauvegarde est illisible" = "This backup is unreadable";
 "Cette semaine" = "This week";
@@ -629,12 +645,14 @@
 "Choisis un texte, ou ajoutes-en un." = "Choose a text, or add one.";
 "Choisis un thème de Bulle" = "Choose a Bulle theme";
 "Choisis un widget de Bulle (.bullewidget)" = "Choose a Bulle widget (.bullewidget)";
+"Choisis une copie du coffre (.bulle)" = "Choose a copy of the box (.bubble)";
 "Choisis une disposition de Bulle" = "Choose a Bulle configuration";
 "Choisis une extension (fichier .js)" = "Choose an extension (.js file)";
 "Choisis une image" = "Choose an image";
 "Choisis une image, ou une app dont reprendre l'icône. Seul le dock de Bulle change." = "Choose an image, or an app whose icon to reuse. Only the Bulle dock changes.";
 "Choisis une image, un GIF ou une vidéo. Bulle en garde une copie." = "Choose an image, a GIF, or a video. Save a copy in Bulle.";
 "Choisis une note ou crées-en une." = "Choose a note or create one.";
+"Choisis une note, ou crées-en une." = "Choose a note, or create one.";
 "Chrome" = "Chromium";
 "Chronomètre" = "Stopwatch";
 "Chute de tension en triphasé" = "Voltage drop in three-phase";
@@ -674,6 +692,9 @@
 "Code à deux lettres (energy-charts.info)." = "Two-letter code (energy-charts.info).";
 "Code à trois lettres. Taux du jour de la Banque centrale européenne." = "Three-letter code. Current interest rate of the European Central Bank.";
 "Codes séparés par des virgules." = "Codes separated by commas.";
+"Coffre de notes" = "Note box";
+"Coffre de notes.bulle" = "Note box. bubble";
+"Coffre fermé" = "Closed trunk";
 "Coins actifs" = "Hot corners";
 "Coins actifs seulement avec" = "Hot corners only with";
 "Colis suivis" = "Tracked parcels";
@@ -770,8 +791,10 @@
 "Convertir en" = "Convert to";
 "Convertir le tableau en CSV" = "Convert the table to CSV";
 "Convertir une image : convertir png" = "Convert an image: convert png";
+"Copie chiffrée enregistrée. Elle s'ouvre avec la phrase de secours" = "Encrypted copy saved. It opens with the emergency message";
 "Copie d'abord un texte" = "Copy a text first";
 "Copie de la clé en cours…" = "Copy of the key in progress…";
+"Copie impossible" = "Impossible copy";
 "Copier" = "Copy";
 "Copier (F5)" = "Copy (F5)";
 "Copier ce message" = "Copy this message";
@@ -790,6 +813,7 @@
 "Copier le rapport" = "Copy the report";
 "Copier le résultat" = "Copy the result";
 "Copier le texte d'une zone de l'écran" = "Copy the text from a section of the screen";
+"Copier le texte lu" = "Copy the text read";
 "Copier le titre et l'artiste" = "Copy the title and the artist";
 "Copier les adresses" = "Copy the addresses";
 "Copier les tours" = "Copy the tours";
@@ -801,6 +825,7 @@
 "Copier vers l'app Notes" = "Copy to the Notes app";
 "Copies gardées" = "Copies kept";
 "Copié" = "Copied";
+"Copié pour 60 secondes, hors de l'historique" = "Copied for 60 seconds, out of the history";
 "Copiée dans Notes" = "Copied in Notes";
 "Corbeille" = "Trash";
 "Correction" = "Correction";
@@ -842,6 +867,7 @@
 "Coût de chaque fonction" = "Cost of each function";
 "Cp ≤ 16/27 (limite de Betz)" = "Cp ≤ 16/27 (Betz limit)";
 "Création du GIF…" = "Creation of the GIF…";
+"Création…" = "Creation…";
 "Crédits" = "Credits";
 "Crée un nouveau fichier sous un autre nom." = "Create a new file under a different name.";
 "Crée une copie et laisse l'original intact." = "Create a copy and leave the original intact.";
@@ -850,6 +876,8 @@
 "Créer des fiches depuis le texte copié" = "Create flashcards from the copied text";
 "Créer des fiches depuis un document…" = "Create sheets from a document…";
 "Créer des fiches…" = "Create sheets…";
+"Créer le coffre" = "Create the box";
+"Créer ton coffre" = "Create your vault";
 "Créer un code" = "Create a code";
 "Créer un raccourci clavier…" = "Create a keyboard shortcut…";
 "Créer un widget" = "Create a widget";
@@ -929,6 +957,7 @@
 "Device Speed" = "Device Speed";
 "Devise" = "Currency";
 "Diagnostic" = "Diagnostics";
+"Diagnostic complet" = "Complete diagnosis";
 "Diagnostic copié" = "Diagnostics copied";
 "Diagnostic du réseau" = "Network diagnosis";
 "Diaporama" = "Slide show";
@@ -991,7 +1020,6 @@
 "Dossiers suivis" = "Watched folders";
 "Dossiers à ignorer" = "Folders to ignore";
 "Dossier…" = "Folder…";
-"Double clic pour ouvrir, choisis-en deux pour comparer." = "Double click to open, choose two to compare.";
 "Double-clic" = "Double click";
 "Double-clic : aller à la fenêtre" = "Double click: go to the window";
 "Doublons dans Téléchargements" = "Duplicates in Downloads";
@@ -1002,6 +1030,7 @@
 "Dupliquer" = "Duplicate";
 "Durée de conservation" = "How long copies are kept";
 "Durée des messages" = "Message duration";
+"Dès qu'elle passe en arrière-plan, elle s'arrête net et reprend quand tu y reviens. À éviter pour la musique, les messages ou un téléchargement." = "As soon as it goes into the background, it stops abruptly and resumes when you come back. Avoid this for music, messages, or downloads.";
 "Dès trois mots. Le modèle d'Apple tourne sur ce Mac : rien n'est envoyé." = "Just three words. The Apple model runs on this Mac: nothing is sent.";
 "Débit" = "Flow rate";
 "Débit affiché en" = "Speed shown in";
@@ -1022,6 +1051,7 @@
 "Décor" = "Decor";
 "Découpe impossible" = "Could not cut";
 "Dégradé dans le verre" = "Gradient in the glass";
+"Délai aujourd'hui, en ms" = "Deadline today, in ms";
 "Délai avant l'aperçu" = "Time before preview";
 "Délai avant l'apparition" = "Delay before appearance";
 "Délai avant la disparition" = "Time before disappearance";
@@ -1092,6 +1122,7 @@
 "Enceinte" = "Speaker";
 "Enchaîner des actions" = "Chain actions";
 "Enchaîner…" = "Chain…";
+"Encore trop courte ou trop simple." = "Still too short or too simple.";
 "English" = "English";
 "Enregistre dans un autre format, sans toucher au document." = "Save in another format, without touching the document.";
 "Enregistrement de l'écran" = "Screen recording";
@@ -1115,6 +1146,7 @@
 "Enregistrer mes onglets en groupe…" = "Save my tabs in groups…";
 "Enregistrer mes onglets…" = "Save my tabs…";
 "Enregistrer sous…" = "Save as…";
+"Enregistrer une copie chiffrée…" = "Save a encrypted copy…";
 "Enregistrer une suite de commandes de menu" = "Save a sequence of menu commands";
 "Enregistrer…" = "Save…";
 "Enregistrée toute seule, sur ce Mac." = "Saved on its own, on this Mac.";
@@ -1189,6 +1221,7 @@
 "Fermer" = "Close";
 "Fermer la pile de copies" = "Close the copy stack";
 "Fermer le capot met le Mac en veille." = "Closing the hood puts the Mac into standby mode.";
+"Fermer le coffre" = "Close the trunk";
 "Fermer toutes les autres" = "Close all the others";
 "Fermer toutes les fenêtres de l'app" = "Close all the windows of the app";
 "Fiabilité et vie privée" = "Reliability and privacy";
@@ -1334,6 +1367,7 @@
 "Heure de cette sauvegarde" = "Time of this backup";
 "Heure et état au début du dock" = "Time and status at the start of the dock";
 "Heures" = "Hours";
+"Heures difficiles : " = "Difficult times:";
 "Heures du monde" = "Times of the world";
 "Hexagone" = "Hexagon";
 "Hier" = "Yesterday";
@@ -1348,6 +1382,7 @@
 "Horaire de la teinte chaude" = "Warm tint schedule";
 "Horloge" = "Clock";
 "Huit au plus, une par ligne. Nom = action, ou l'action seule." = "Eight at most, one per line. Name = action, or the action itself.";
+"Huit petits paquets vers ta box et vers 1.1.1.1, un serveur de Cloudflare. Rien sur un partage de connexion. Les mesures restent sept jours sur ce Mac." = "Eight small packets to your box and to 1.1.1.1, a Cloudflare server. Nothing on a connection sharing. The measurements remain for seven days on this Mac.";
 "IP publique" = "Public IP";
 "Icône" = "Icon";
 "Icône d'origine" = "Original icon";
@@ -1458,6 +1493,7 @@
 "Kréol rényoné" = "Kréol rényoné";
 "L'activer quand" = "Activate it when";
 "L'activer à certaines heures" = "Activate it at certain times";
+"L'actuel est gardé dans le dossier de Bulle, sous un autre nom." = "The current one is kept in Bulle's file, under another name.";
 "L'apparence actuelle du dock." = "The current appearance of the dock.";
 "L'enregistrement s'est arrêté" = "The registration has stopped";
 "L'extrait est vérifié mot pour mot dans la page. La réponse, elle, peut se tromper." = "The extract is verified word for word on the page. The answer, however, may be wrong.";
@@ -1469,6 +1505,8 @@
 "La Poste" = "La Poste";
 "La batterie baisse alors que le Mac est branché." = "The battery drains while the Mac is plugged in.";
 "La batterie est descendue sous 10 % plusieurs fois cette semaine. La recharger plus tôt l'use moins." = "The battery has dropped below 10% several times this week. Charging it earlier reduces wear.";
+"La box répond bien à ces moments : la gêne vient de l'opérateur ou du site, pas de ton Wi-Fi." = "The box responds well to these situations: the inconvenience comes from the operator or the site, not your Wi-Fi signal.";
+"La box répond mal elle aussi à ces moments : le Wi-Fi est en cause. Rapproche-toi, passe en 5 GHz, ou branche un câble." = "The box is also having trouble responding to these moments: the Wi-Fi is the issue. Get closer, switch to 5 GHz, or connect a cable.";
 "La caméra est allumée" = "The camera is turned on";
 "La clé de signature n'est pas sur ce Mac" = "The signature key is not on this Mac";
 "La commande a dépassé deux minutes ou n'a pas pu démarrer." = "The order has exceeded two minutes or could not start.";
@@ -1484,6 +1522,7 @@
 "La définition vient du dictionnaire de macOS." = "The definition comes from the macOS dictionary.";
 "La largeur se règle par clic droit sur chacun." = "The width is adjusted by right-clicking on each one.";
 "La luminosité d'un écran externe passe par le câble. Certains moniteurs et adaptateurs l'ignorent." = "The brightness of an external screen passes through the cable. Some monitors and adapters ignore it.";
+"La même, une deuxième fois" = "The same, a second time";
 "La note n'a pas pu être enregistrée" = "The note could not be saved";
 "La note sera chiffrée et ne s'ouvrira qu'avec Touch ID ou ton mot de passe, sur ce Mac seulement. Ses anciennes versions vont à la corbeille." = "The note will be encrypted and will only open with Touch ID or your password, on this Mac only. Its older versions will go to the trash.";
 "La nouvelle version ne démarrait pas : Bulle est revenue à la précédente" = "The new version wasn't starting: Bulle returned to the previous one";
@@ -1570,11 +1609,14 @@
 "Les commandes rares peuvent manquer." = "Rare orders may be missing.";
 "Les connexions de Bulle sont coupées dans les réglages." = "Bulle's connections are turned off in the settings.";
 "Les deux mots de passe sont différents : rien n'est copié" = "The two passwords are different: nothing is copied";
+"Les deux sont différentes." = "The two are different.";
+"Les deux sont identiques." = "The two are identical.";
 "Les documents non enregistrés poseront leur question." = "Unregistered documents will raise their questions.";
 "Les fichiers restent à leur place d'origine : seule la liste est vidée." = "The files remain in their original place: only the list is cleared.";
 "Les menus de l'app" = "The app menus";
 "Les messages vont dans l'historique. Les réponses à tes propres gestes restent affichées." = "The messages go into the history. The responses to your own actions remain displayed.";
 "Les mesures commencent aujourd'hui. Reviens demain pour comparer." = "The measures start today. Come back tomorrow to compare.";
+"Les mesures commencent maintenant. Reviens plus tard." = "The measures are starting now. See you later.";
 "Les panneaux n'apparaissent plus dans la plupart des captures et des partages d'écran." = "The panels no longer appear in most screenshots and screen captures.";
 "Les profils" = "The profiles";
 "Les reprendre" = "Take them back";
@@ -1609,6 +1651,7 @@
 "Lire le film" = "Read the movie";
 "Lire le texte" = "Read the text";
 "Lire le texte de l'image" = "Read the text of the image";
+"Lire le texte des captures pour les retrouver" = "Read the text of the screenshots to find them again";
 "Lire le texte du document" = "Read the text of the document";
 "Lire les vidéos au survol, sans le son" = "Play videos on hover, muted";
 "Lire mes images maintenant" = "Read my images now";
@@ -1643,6 +1686,7 @@
 "Ma semaine de travail" = "My work week";
 "Mac inactif depuis" = "Mac inactive since";
 "Machine à écrire" = "Writing machine";
+"Maintenant" = "Today";
 "Majuscules déverrouillées" = "Caps Lock off";
 "Majuscules verrouillées" = "Caps Lock on";
 "Manette" = "Game controller";
@@ -1693,11 +1737,14 @@
 "Mesure en cours…" = "Measurement in progress…";
 "Mesure impossible" = "Could not measure";
 "Mesure impossible, ou dossier vide." = "Impossible measurement, or empty file.";
+"Mesurer maintenant" = "Measure now";
 "Mesurer quel dossier ?" = "Which file should I measure?";
+"Mesurer toutes les cinq minutes" = "Measure every five minutes";
 "Mesurer à l'écran" = "Measure on the screen";
 "Mesures" = "Measurements";
 "Mesures et essais" = "Measurements and tests";
 "Mesure…" = "Measure…";
+"Mesuré par le compteur d'énergie du processeur. L'écran, le Wi-Fi et les programmes de macOS n'y sont pas." = "Measured by the processor's energy meter. The screen, Wi-Fi, and macOS programs are not included.";
 "Met la sélection en majuscules ou en minuscules." = "Put the selection in uppercase or lowercase.";
 "Mets l'appareil en mode jumelage. Recherche…" = "Put the device in pairing mode. Search…";
 "Mettre dans un groupe" = "Put in a group";
@@ -1843,6 +1890,7 @@
 "Ne plus garder" = "No longer keep";
 "Ne plus garder l'aperçu ouvert" = "No longer keep the overview open";
 "Ne plus garder ouvert" = "No longer keep open";
+"Ne plus me prévenir pour elle" = "Stop warning me about her";
 "Ne plus rejoindre automatiquement…" = "No longer automatically join…";
 "Ne rien faire" = "Do nothing";
 "Ne répond pas (certaines box l'interdisent)" = "Don't reply (some boxes prohibit it)";
@@ -1952,6 +2000,7 @@
 "Nouvelle fenêtre" = "New window";
 "Nouvelle lune" = "New moon";
 "Nouvelle matière" = "New subject";
+"Nouvelle note" = "New note";
 "Nouvelle note…" = "New note…";
 "Nouvelle étagère…" = "New shelf…";
 "Numérisation " = "Scan ";
@@ -1989,6 +2038,7 @@
 "Ordre près de l'heure (glisse les lignes)" = "Order close to the hour (scroll the lines)";
 "Orthographe proposée" = "Proposed spelling";
 "Ou en haut de l'écran s'il n'y a pas d'encoche." = "Or at the top of the screen if there is no notch.";
+"Ou ta phrase de secours" = "Or your emergency phrase";
 "Oublier" = "Forget";
 "Oublier ce choix dans le classement" = "Forget this choice in the ranking";
 "Oublier l'appareil…" = "Forget the device…";
@@ -1999,6 +2049,7 @@
 "Outils de macOS" = "MacOS tools";
 "Ouverture" = "Opening";
 "Ouverture dans les réglages de macOS" = "Opening in macOS settings";
+"Ouverture…" = "Opening…";
 "Ouvre d'abord Safari, Chrome, Brave, Edge, Vivaldi ou Arc" = "First open Safari, Chrome, Brave, Edge, Vivaldi or Arc.";
 "Ouvre l'app Notes" = "Open the Notes app";
 "Ouvre le Wiktionnaire" = "Open the Wiktionary";
@@ -2006,6 +2057,7 @@
 "Ouvrir Calendrier" = "Open Calendar";
 "Ouvrir au survol du bouton" = "Open by hovering over the button";
 "Ouvrir avec" = "Open with";
+"Ouvrir avec Touch ID" = "Open with Touch ID";
 "Ouvrir ce lien ?" = "Open this link?";
 "Ouvrir dans Plans" = "Open in Plans";
 "Ouvrir dans le Finder" = "Open in the Finder";
@@ -2015,6 +2067,7 @@
 "Ouvrir l'éditeur" = "Open the editor";
 "Ouvrir la corbeille" = "Open the basket";
 "Ouvrir la recherche" = "Open search";
+"Ouvrir le Moniteur d'activité" = "Open the Activity Monitor";
 "Ouvrir le dossier" = "Open the folder";
 "Ouvrir le dossier de la matière au début du cours" = "Open the subject folder when class starts";
 "Ouvrir le lien" = "Open the link";
@@ -2114,6 +2167,7 @@
 "Phase de la lune" = "Moon phase";
 "Phi" = "Phi";
 "Photos n'a pas répondu" = "Photos did not respond";
+"Phrase de secours" = "Emergency phrase";
 "Phrase du jour" = "Today's sentence";
 "Pile ouverte : chaque copie s'ajoute. « Coller la suivante » les rend dans l'ordre." = "Open stack: each copy is added. \"Paste the next one\" brings them back in order.";
 "Ping" = "Ping";
@@ -2192,6 +2246,7 @@
 "Première alerte de batterie" = "First battery alert";
 "Première couleur" = "First color";
 "Première ligne d'un fichier" = "First line of a file";
+"Première mesure, encore quelques secondes…" = "First measurement, just a few more seconds…";
 "Prendre le chemin" = "Take the path";
 "Prendre une couleur" = "Take a color";
 "Presse-papiers" = "Clipboard";
@@ -2247,14 +2302,18 @@
 "Prévenir avant un événement" = "Notify before an event";
 "Prévenir de l'heure de départ" = "Notify about the departure time";
 "Prévenir quand le micro ou la caméra s'allume" = "Notify when the microphone or camera turns on";
+"Prévenir quand une app consomme beaucoup en arrière-plan" = "Notify when an app consumes a lot of background data";
 "Psi" = "Psi";
 "Puis celle du fond" = "Then the one at the bottom";
 "Puissance" = "Power";
 "Puissance d'une éolienne" = "Power of an wind turbine";
 "Puissance en direct" = "Live power";
 "Puissance triphasée" = "Three-phase power";
+"Période" = "Period";
 "Q = m · c · ΔT" = "Q = m · c · ΔT";
 "Qualité" = "Quality";
+"Qualité de ma connexion" = "Quality of my connection";
+"Qualité selon l'heure, sur sept jours" = "Quality according to the hour, over seven days";
 "Quand" = "When";
 "Quand deux fenêtres se touchent, tirer leur bord commun règle les deux." = "When two windows touch each other, pulling their common edge fixes both of them.";
 "Quand je copie" = "When I copy";
@@ -2266,6 +2325,7 @@
 "Quart bas gauche" = "Lower left corner";
 "Quart haut droit" = "Square top quarter";
 "Quart haut gauche" = "Top left corner";
+"Que faire ?" = "What to do?";
 "Que veux-tu faire ?" = "What do you want to do?";
 "Quel canal choisir ?" = "Which channel to choose?";
 "Quel dossier ouvrir ?" = "Which file to open?";
@@ -2274,6 +2334,7 @@
 "Quel rappel ?" = "What reminder?";
 "Quel script ?" = "Which script?";
 "Quelle app désinstaller ?" = "Which app to uninstall?";
+"Quelle app vide la batterie ?" = "Which app drains the battery?";
 "Quelle image ?" = "What image?";
 "Quelle vidéo ?" = "Which video?";
 "Quelle vidéo convertir ?" = "Which video to convert?";
@@ -2399,11 +2460,13 @@
 "Remarque" = "Comment";
 "Remerciements" = "Thanks";
 "Remettre l'icône d'origine" = "Restore the original icon";
+"Remettre à plat" = "Put back flat";
 "Remettre à zéro" = "Reset to zero";
 "Reminders" = "Reminders";
 "Remplace le thème choisi dans Apparence." = "Replace the theme selected in Appearance.";
 "Remplace seul les guillemets, tirets et abréviations." = "Replace only the quotation marks, dashes and abbreviations.";
 "Remplacer" = "Replace";
+"Remplacer le coffre de ce Mac ?" = "Replace the case of this Mac?";
 "Remplacer les abréviations pendant la frappe" = "Expand abbreviations while typing";
 "Remplacer par les onglets ouverts" = "Replace with the open tabs";
 "Remplacer tes réglages et tes profils par ceux du fichier ?" = "Replace your settings and profiles with those from the file?";
@@ -2430,6 +2493,7 @@
 "Reprendre un fichier" = "Take back a file";
 "Reprendre un fichier dans la corbeille…" = "Take back a file from the trash…";
 "Reprendre un fichier…" = "Take back a file…";
+"Reprendre une copie…" = "Take a copy again…";
 "Reprendre…" = "Resume…";
 "Ressort" = "Spring";
 "Rester visible pendant qu'on glisse un fichier" = "Stay visible while dragging a file";
@@ -2600,6 +2664,7 @@
 "Sans groupe" = "Without group";
 "Sans image de nuit" = "No night image";
 "Sans nom" = "Without a name";
+"Sans titre" = "Without title";
 "Sans verre, le dock coûte aussi un peu moins de batterie." = "Without glass, the dock also uses a little less battery.";
 "Santé de Bulle" = "Bulle's Health";
 "Sauvegarde" = "Back-up";
@@ -2614,6 +2679,7 @@
 "Script" = "Script";
 "Se connecter" = "Log in";
 "Se lancera au prochain démarrage" = "It will launch at the next startup";
+"Se referme seul après cinq minutes ou avec l'écran." = "It closes on its own after five minutes or with the screen.";
 "Se souvenir de la session" = "Remember the session";
 "Se souvenir des documents fermés" = "Remember the closed documents";
 "Selon l'horaire" = "According to the schedule";
@@ -2643,6 +2709,7 @@
 "Severe" = "Severe";
 "Si Bulle a déjà accès au calendrier." = "If Bulle already has access to the calendar.";
 "Si la batterie est sous 50 %. 0 : jamais." = "If the battery is below 50%. 0: never.";
+"Si tu perds Touch ID et la phrase, personne ne pourra lire ces notes, pas même Bulle." = "If you lose Touch ID and the password, no one will be able to read these notes, not even Bulle.";
 "Sigma" = "Sigma";
 "Signal" = "Signal";
 "Signal Wi-Fi" = "Wi-Fi signal";
@@ -2713,16 +2780,21 @@
 "Suivant" = "Next";
 "Suivi d'habitudes" = "Habit tracking";
 "Suivi des modifications" = "Tracking changes";
+"Suivre la qualité de la connexion" = "Monitor the quality of the connection";
 "Suivre la taille de texte de macOS" = "Follow macOS text size";
 "Sujet détouré" = "Subject cut out";
 "Supprimer" = "Delete";
 "Supprimer définitivement l'élément de la corbeille ?" = "Delete the item from the basket permanently?";
+"Supprimer…" = "Delete…";
 "Sur batterie" = "On battery";
+"Sur ce Mac, quand tu ouvres la bibliothèque." = "On this Mac, when you open the library.";
 "Sur le même réseau, avec Bulle et le même code." = "On the same network, with Bulle and the same code.";
 "Surligneur" = "Highlighter";
 "Surveiller cette fenêtre" = "Monitor this window";
 "Surveiller la santé du disque" = "Monitor the disk health";
+"Suspendre" = "Suspend";
 "Suspendre ces apps sur batterie" = "Suspend these apps on battery";
+"Suspendre en arrière-plan sur batterie" = "Suspend in the background on battery";
 "Suspendre ou reprendre les règles" = "Suspend or resume the rules";
 "Suspendre toutes les règles" = "Suspend all the rules";
 "Symbole" = "Symbol";
@@ -2793,6 +2865,7 @@
 "Tes apps, tes dossiers, l'heure et la batterie. Clic droit sur une icône pour tout ce qu'elle sait faire." = "Your apps, your files, the time and battery. Right-click on an icon for everything it can do.";
 "Tes habitudes, séparées par des virgules" = "Your habits, separated by commas";
 "Tes mots, séparés par des virgules" = "Your words, separated by commas";
+"Tes notes sont chiffrées sur ce Mac et s'ouvrent avec Touch ID. Choisis aussi une phrase de secours, d'au moins 12 caractères : elle rouvre le coffre sur un autre Mac ou si la puce change." = "Your notes are encrypted on this Mac and open with Touch ID. Also choose a backup password, at least 12 characters long: it will unlock the case on another Mac or if the chip changes.";
 "Tes phrases, une par ligne" = "Your sentences, one per line";
 "Tes sites" = "Your sites";
 "Test G / D" = "Test G / D";
@@ -2842,6 +2915,7 @@
 "Ton proposé en premier pour reformuler" = "You proposed it first to rephrase";
 "Tortue" = "Turtle";
 "Touch ID et mot de passe" = "Touch ID and password";
+"Touch ID n'a pas ouvert le coffre. Sur un autre Mac, utilise la phrase de secours." = "Touch ID didn't open the lockbox. On another Mac, use the recovery phrase.";
 "Touch ID pour ouvrir les réglages" = "Touch ID to open the settings";
 "Touche = touche, par exemple « Verr. maj = Échap ». Le clavier du Mac ne change pas." = "Touch = touch, for example \"Verr. maj = Escape\". The Mac keyboard does not change.";
 "Toucher pour connecter" = "Touch to connect";
@@ -2874,7 +2948,9 @@
 "Tout âge" = "Any age";
 "Toute la journée" = "All day";
 "Toutes les actions…" = "All actions…";
+"Toutes les apps" = "All the apps";
 "Toutes les apps du dock ont servi ce mois-ci" = "All the dock apps have been useful this month";
+"Toutes les cinq minutes, quelques petits paquets vers ta box et vers 1.1.1.1 (Cloudflare)." = "Every five minutes, a few small packets sent to your box and to 1.1.1.1 (Cloudflare).";
 "Toutes les fenêtres" = "All the windows";
 "Toutes les … heures. Chaque test télécharge plusieurs dizaines de Mo. 0 : jamais." = "Every … hour. Each test downloads several dozens of MB. 0: never.";
 "Toutes les … minutes, regarder au loin pendant 20 secondes. 0 : jamais." = "Every … minute, look away for 20 seconds. 0: never.";
@@ -2961,6 +3037,8 @@
 "Un instant…" = "One moment…";
 "Un lien demande une action à Bulle" = "A link requires action from Bulle";
 "Un minuteur s'écrit en toutes lettres dans la recherche : « 12 min pâtes »." = "A timer is written in full letters in the search: \"12 min pasta\".";
+"Un mot écrit dans la capture, une app, une date" = "A word written in the screenshot, an app, a date";
+"Un nom d'app par ligne." = "An app name per line.";
 "Un nom d'app par ligne. Les gestionnaires de mots de passe sont déjà ignorés." = "A username per line. Password managers are already ignored.";
 "Un nom d'app par ligne. Suspendues dès qu'elles passent en arrière-plan, réveillées quand tu y reviens. N'y mets ni musique, ni messagerie, ni app en train d'enregistrer." = "A name per line. Suspended as soon as they go into the background, awakened when you come back to them. Don't put any music, messages, or apps that are recording on it.";
 "Un nom d'app par ligne. Vide : toutes." = "An app name per line. Empty: all.";
@@ -2974,6 +3052,7 @@
 "Un par ligne." = "One per line.";
 "Un petit animal se promène sur le dessus du dock." = "A small animal is walking on top of the dock.";
 "Un point par fenêtre ouverte" = "One dot per open window";
+"Un point rouge : des paquets perdus." = "A red dot: lost packages.";
 "Un profil est choisi" = "A profile is chosen";
 "Un profil peut changer tout seul selon le Wi-Fi, l'heure ou l'écran branché." = "A profile can change on its own depending on the Wi-Fi, time, or connected screen.";
 "Un seul clic au lieu du double-clic" = "One click instead of double-clicking";
@@ -3051,6 +3130,7 @@
 "Vide : la ville des réglages. Le nom est envoyé à open-meteo.com." = "Empty: the city of settings. The name is sent to open-meteo.com.";
 "Vider" = "Empty";
 "Vider l'historique des recherches" = "Empty the search history";
+"Vider l'historique…" = "Empty the history…";
 "Vider l'étagère" = "Empty the shelf";
 "Vider l'étagère chaque soir à 23 h" = "Empty the shelf every evening at 11 pm";
 "Vider la corbeille" = "Empty the basket";
@@ -3194,6 +3274,7 @@
 "Éditeur…" = "Editor…";
 "Édition" = "Edit";
 "Égaliseur" = "Equalizer";
+"Égaliseur de cette app" = "Equalizer of this app";
 "Éjecter" = "Eject";
 "Éjecter les disques avant la veille" = "Eject disks before sleep";
 "Éjecter tous les disques" = "Eject all disks";
