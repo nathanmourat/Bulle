@@ -496,6 +496,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
+- **4.3** (26 décembre 2026) : batterie et nom des écouteurs corrigés.
 - **4.2** (26 décembre 2026) : mises à jour sans compte ni outil à installer.
 - **4.1** (26 décembre 2026) : mises à jour depuis Bulle, sorties de son inutilisables masquées.
 - **4.0** (26 décembre 2026) : les 1000 idées de [IDEES.md](IDEES.md), avec leur état réel.
