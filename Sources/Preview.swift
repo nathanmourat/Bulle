@@ -179,7 +179,7 @@ private struct PreviewCard: View {
                 if let image { Image(decorative: image, scale: 1).resizable().scaledToFit().clipShape(.rect(cornerRadius: 7)) }
                 else if let icon { Image(nsImage: icon).resizable().frame(width: 62, height: 62) }
             }
-            .blur(radius: Private2.hidden(model.app?.name ?? "") ? 9 : 0)
+            .blur(radius: opt("safety.blur") || Private2.hidden(model.app?.name ?? "") ? 9 : 0)
             .scaleEffect(lens.v == nil ? 1 : 2.6, anchor: lens.v ?? .center)
             .frame(width: PreviewView.card.width - 16, height: opt("prev.titles") ? 0 : PreviewView.card.height - 48).clipped()
             // ⌥ tenue : grossit l'endroit survolé.

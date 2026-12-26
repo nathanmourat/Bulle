@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Une autre Bulle tourne déjà : deux docks se superposeraient.
         let mine = NSRunningApplication.current
         if NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").contains(where: { $0 != mine && !$0.isTerminated && ($0.launchDate ?? .distantPast) < (mine.launchDate ?? .now) }) { exit(0) }
+        Guardian.repair()
         Profiles.shared.start()
         Power.shared.start()
         Net.shared.start()
@@ -47,8 +48,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             guard Prefs.shared.edge == .bottom, let d = self?.docks.first, d.hover.visible else { return nil }
             var r = d.restRect; r.size.height -= 2; return r
         }
-        Widgets.shared.start()
-        Shelves.shared.start()
+        if Safe.mode { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Toast.show("bandage", "Mode sans échec : ni widgets, ni thème. Relance Bulle pour en sortir.", seconds: 15, button: "Relancer") { Prefs.restart() } } }
+        else { Widgets.shared.start(); Shelves.shared.start() }
+        Guardian.start()
+        Welcome.first()
         Placer.start()
         Hooks.onActivate.append(Recall.note)
         Hooks.onActivate.append { _ in FrontDoc.shared.refresh(); InlineMenus.Box2.shared.refresh() }
@@ -64,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Hooks.everyMinute += [Agenda.shared.watch, TimerMore.minute, Notebook.shared.minute]
         Hooks.onActivate.append { Notebook.shared.activated($0); TimerMore.block() }
         Hooks.onQuit.append(Notebook.shared.flush)
+        Hooks.onQuit.append(Film.shared.stop)
         NotificationCenter.default.addObserver(forName: .init("bulle.visibilite"), object: nil, queue: .main) { [weak self] _ in self?.updateVisibility() }
         SoundRules.start()
         Hooks.onActivate.append(Freeze.activated)
@@ -487,6 +491,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // MARK: Réglages
 
     @objc private func openSettings() {
+        if opt("safety.lockSettings"), settings?.isVisible != true { Safe.unlock("ouvrir les réglages de Bulle") { if $0 { self.showSettings() } } } else { showSettings() }
+    }
+    private func showSettings() {
         if settings == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 660), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Réglages de Bulle"

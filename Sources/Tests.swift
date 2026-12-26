@@ -233,6 +233,34 @@ enum Tests {
         same([TimerMore.blocked("https://www.youtube.com/watch", ["youtube.com"]), TimerMore.blocked("https://notyoutube.com", ["youtube.com"])], [true, false], "sites bloqués"); same(Stopwatch.text(75.25), "01:15,25", "chronomètre")
         same(Notebook.compute("prix 12*3 =\nTotal : 2+2 =\nrien"), "prix 12*3 =\nTotal : 2+2 = 4\nrien", "calcul dans une note"); same(Notebook.toggle("a\n- [ ] b", line: 1), "a\n- [x] b", "case cochée"); same(Notebook.clean("a/b: c?"), "a-b- c-", "nom de note")
 
+        // Fiabilité
+        same(Versions.newer("v4.10", than: "4.9"), true, "version plus récente"); same(Versions.newer("4.0", than: "4.0"), false, "même version")
+        same(SelfCheck.run().filter { !$0.1 }.map(\.0), [], "tout ce dont Bulle dépend existe"); same(Versions.expiry.map { $0 > Date() }, true, "date du certificat local")
+        same(Opts.groups.flatMap(\.list).filter { !$0.accepts($0.standard) }.map(\.id), [], "type des réglages d'origine"); same(tog("x", "x").accepts("oui"), false, "réglage abîmé repéré")
+        same(Set(Opts.groups.flatMap(\.list).map(\.id)).count, Opts.groups.flatMap(\.list).count, "aucun réglage en double")
+        let lab = FileManager.default.temporaryDirectory.appending(path: "bulle-essai-\(UUID().uuidString)"); for p in ["Library/Caches/com.essai.app", "Library/Caches/com.essai.autre", "Library/Preferences"] { try? FileManager.default.createDirectory(at: lab.appending(path: p), withIntermediateDirectories: true) }
+        try? Data().write(to: lab.appending(path: "Library/Preferences/com.essai.app.plist")); same(Uninstall.related("com.essai.app", "Essai", home: lab.path).map(\.lastPathComponent), ["com.essai.app", "com.essai.app.plist"], "désinstallation : seulement les fichiers de l'app"); same(Uninstall.related("com", "Essai", home: lab.path).count, 0, "identifiant trop court refusé"); try? FileManager.default.removeItem(at: lab)
+        same(Manual.parts("intro\n## Un\na\n## Deux\nb").map { $0.0 }, ["Présentation", "Un", "Deux"], "chapitres du mode d'emploi"); same(Guardian.boot > 1.6e9, true, "heure de démarrage")
+
+        // Captures
+        let page = Shots.draw(120, 400) { g in for y in 0..<400 { let v = Double((y * 7919 + y * y) % 251) / 251; g.setFillColor(CGColor(gray: v, alpha: 1)); g.fill(CGRect(x: 0, y: y, width: 120, height: 1)) } }!
+        let top = page.cropping(to: CGRect(x: 0, y: 0, width: 120, height: 200))!, under = page.cropping(to: CGRect(x: 0, y: 70, width: 120, height: 200))!
+        same(Shots.shift(Shots.rows(top), Shots.rows(under)), 70, "longue page : décalage"); same(Shots.shift(Shots.rows(top), Shots.rows(top)), 0, "longue page : fin")
+        let glued = Shots.stitch(top, under, 70)!; same(glued.height, 270, "longue page : hauteur"); same(Shots.rows(glued).enumerated().allSatisfy { i, r in abs(Int(r[5]) - Int(Shots.rows(page)[i][5])) < 3 }, true, "longue page : image identique")
+        same(Shots.size("1200x800"), CGSize(width: 1200, height: 800), "taille fixe"); same(Shots.size("grand"), nil, "taille illisible")
+        let white = Shots.draw(200, 100) { g in g.setFillColor(CGColor(gray: 1, alpha: 1)); g.fill(CGRect(x: 0, y: 0, width: 200, height: 100)) }!
+        func px(_ i: CGImage, _ x: Int, _ y: Int) -> [Int] { var b = [UInt8](repeating: 0, count: 4); b.withUnsafeMutableBytes { p in let g = CGContext(data: p.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!; g.draw(i, in: CGRect(x: -x, y: y - i.height + 1, width: i.width, height: i.height)) }; return b[0..<3].map(Int.init) }
+        let boxed = Editor.render(white, [Mark(kind: .box, points: [CGPoint(x: 20, y: 10), CGPoint(x: 60, y: 40)], color: RGB(r: 0, g: 0, b: 1), width: 4)])!; same([px(boxed, 20, 25), px(boxed, 40, 25), px(boxed, 20, 80)], [[0, 0, 255], [255, 255, 255], [255, 255, 255]], "cadre dessiné au bon endroit")
+        let framed = Shots.frame(white, 10, RGB(r: 1, g: 0, b: 0))!; same([framed.width, framed.height], [220, 120], "marge autour d'une fenêtre"); same(px(framed, 110, 60), [255, 255, 255], "fenêtre au centre")
+        same(["ecris à lea@exemple.fr", "06 12 34 56 78", "ip 192.168.1.20", "il fait 25 degrés"].map { Editor.secret($0).isEmpty }, [false, false, false, true], "zones à flouter")
+        same(Reader.join(["Une phrase assez longue pour", "continuer ici.", "- un point", "fin de mo-", "t"]), "Une phrase assez longue pour continuer ici.\n- un point\nfin de mot", "paragraphes rejoints")
+        same(Reader.table([("A", CGRect(x: 0.1, y: 0.8, width: 0.1, height: 0.05)), ("B", CGRect(x: 0.5, y: 0.81, width: 0.1, height: 0.05)), ("2", CGRect(x: 0.5, y: 0.6, width: 0.1, height: 0.05))]), "A\tB\n\t2", "tableau lu"); same(Reader.link("voir www.exemple.fr")?.host(), "www.exemple.fr", "lien lu")
+        same(Swatches.colors(framed).count >= 2, true, "palette"); same(Compare.difference(white, white) != nil, true, "comparaison")
+        let ax = [CGPoint(x: 10, y: 90), CGPoint(x: 110, y: 90), CGPoint(x: 10, y: 90), CGPoint(x: 10, y: 10)]; same(Trace.map(CGPoint(x: 60, y: 50), ax, [0, 10, 0, 100]), CGPoint(x: 5, y: 50), "point d'un graphique"); same(Trace.map(.zero, [], [0, 1, 0, 1]), nil, "graphique sans repère")
+        let curve = Shots.draw(120, 100) { g in g.setFillColor(CGColor(gray: 1, alpha: 1)); g.fill(CGRect(x: 0, y: 0, width: 120, height: 100)); g.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)); for x in 10..<110 { g.fill(CGRect(x: x, y: x / 2 + 10, width: 1, height: 2)) } }!
+        let tr1 = Trace.follow(curve, CGPoint(x: 50, y: 64), ax); same(tr1.count > 20 && tr1.allSatisfy { abs((100 - $0.y) - ($0.x / 2 + 10)) < 2 }, true, "courbe suivie par sa couleur")
+        same(Gif.next(720, bytes: 60e6, limit: 15e6).map { Int($0) }, 342, "GIF réduit"); same(Gif.next(720, bytes: 10e6, limit: 15e6), nil, "GIF assez petit"); same(Film.pixels(CGRect(x: 0, y: 0, width: 101, height: 51), 1) == (100, 50), true, "vidéo de taille paire")
+
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)
     }

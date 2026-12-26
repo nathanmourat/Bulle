@@ -123,6 +123,7 @@ final class LauncherModel: ObservableObject {
         process = nil
         let raw = query.trimmingCharacters(in: .whitespaces), q = Self.fold(raw), board = Clipboard.shared
         if clips {
+            if Safe.sharing { results = []; return }        // écran partagé : rien de copié à montrer
             let pinned = Set(board.pins.compactMap(\.text))
             results = (board.pins + board.items.filter { !($0.text.map(pinned.contains) ?? false) }).filter { c in (kind == nil || ClipKind.of(c) == kind) && (q.isEmpty || Self.fold((c.text ?? c.title) + " " + (c.title2 ?? "") + " " + c.app).contains(q)) }.map(Self.clip)
             return

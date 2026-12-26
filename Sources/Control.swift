@@ -596,7 +596,7 @@ private struct TimersPage: View {
 private struct NotePage: View {
     @ObservedObject var note = Note.shared
     var body: some View {
-        TextEditor(text: $note.text).font(.system(size: 14)).scrollContentBackground(.hidden).frame(height: 420).padding(10).tile(18)
+        TextEditor(text: $note.text).font(.system(size: 14)).scrollContentBackground(.hidden).blur(radius: Safe.sharing ? 14 : 0).frame(height: 420).padding(10).tile(18)
         HStack {
             info("Enregistrée toute seule, sur ce Mac.")
             Spacer()

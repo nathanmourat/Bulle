@@ -57,6 +57,7 @@ final class Clipboard: ObservableObject {
         let p = NSPasteboard.general
         guard p.changeCount != count else { return }
         count = p.changeCount
+        if optN("safety.wipe") > 0 { let n = count; DispatchQueue.main.asyncAfter(deadline: .now() + optN("safety.wipe")) { [weak self] in if p.changeCount == n { p.clearContents(); self?.count = p.changeCount } } }
         guard Prefs.shared.clipboard, Self.allowed else { return }
         if let u = pausedUntil { if u > Date() { return }; pausedUntil = nil }
         source = NSWorkspace.shared.frontmostApplication?.localizedName ?? ""

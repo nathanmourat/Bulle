@@ -44,7 +44,8 @@ enum Look {
     static let panel = 0.6                       // panneaux pleins de texte : plus opaques que le dock, pour rester lisibles
     /// Thème réel : celui choisi, ou clair et sombre selon l'heure ou macOS.
     static var theme: Theme {
-        switch optI("look.auto") {
+        if Safe.mode { return .dark }
+        return         switch optI("look.auto") {
         case 1: (7..<19).contains(Calendar.current.component(.hour, from: Status.shared.now)) ? .light : .dark
         case 2: UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" ? .dark : .light
         default: Prefs.shared.theme
@@ -135,6 +136,7 @@ final class GlassPanel: NSPanel {
         let host = FirstMouseHostingView(rootView: root)
         host.sizingOptions = []
         contentView = host
+        if opt("safety.hideCapture") { sharingType = .none }
         setFrame(frame, display: false)
     }
 }

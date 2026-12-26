@@ -107,7 +107,7 @@ final class Currency {
 // MARK: - Texte d'une zone de l'écran
 
 enum ScreenText {
-    static func copy() { grab(read) }
+    static func copy() { grab(Reader.read) }
     /// Zone choisie à la souris. Rien si on annule.
     static func grab(_ then: @escaping (CGImage) -> Void) {
         let file = FileManager.default.temporaryDirectory.appending(path: "bulle-\(UUID().uuidString).png")
@@ -181,7 +181,7 @@ struct Command {
 
     static var settings: () -> Void = {}
     /// Commandes ajoutées par chaque thème.
-    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }, { classCommands }, { planCommands }]
+    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }, { classCommands }, { planCommands }, { safetyCommands }, { captureCommands }]
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },

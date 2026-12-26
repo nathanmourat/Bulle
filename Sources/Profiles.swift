@@ -82,7 +82,7 @@ final class Profiles: ObservableObject {
     }
 
     /// Premier lancement : reprend les apps du Dock macOS (lecture seule).
-    private static func systemDockApps() -> [String] {
+    static func systemDockApps() -> [String] {
         let tiles = CFPreferencesCopyAppValue("persistent-apps" as CFString, "com.apple.dock" as CFString) as? [[String: Any]] ?? []
         let paths = tiles.compactMap { tile -> String? in
             guard let data = tile["tile-data"] as? [String: Any], data["bundle-identifier"] as? String != "com.apple.apps.launcher",

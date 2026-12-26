@@ -18,6 +18,7 @@ else
   swiftc $flags $common Sources/*.swift -o build/Bulle.app/Contents/MacOS/Bulle
 fi
 cp Info.plist build/Bulle.app/Contents/
+cp README.md build/Bulle.app/Contents/Resources/
 if [[ -n "$1" ]]; then plutil -remove LSUIElement build/Bulle.app/Contents/Info.plist; fi
 if [[ -f AppIcon.icns ]]; then cp AppIcon.icns build/Bulle.app/Contents/Resources/; fi
 # Signature fixe : macOS garde les autorisations d'une version à l'autre. Sans le trousseau, signature ad hoc.

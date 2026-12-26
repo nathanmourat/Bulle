@@ -693,10 +693,18 @@ final class Widgets: NSObject, ObservableObject {
         Pet.shared.update()
     }
 
+    /// Fichier lu en entier : autant d'éléments sur le disque que dans la liste.
+    private static func whole(_ u: URL, _ n: Int) -> Bool { guard let d = try? Data(contentsOf: u) else { return n == 0 && u != file }; return ((try? JSONSerialization.jsonObject(with: d)) as? [Any])?.count == n }
+    /// Widgets dont une image manque ou ne se lit plus.
+    var damaged: [ImageWidget] { list.filter { w in w.files.contains { f in guard !f.isEmpty else { return false }; let u = Self.folder.appending(path: f); return ((try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) == 0 } } }
     /// Copies que plus rien n'utilise. Seul le dossier de Bulle est concerné.
     private func clean() {
+        // Après une réparation, la liste peut être incomplète : on garde toutes les images.
+        let all = (try? FileManager.default.contentsOfDirectory(atPath: Store.folder.path)) ?? []
+        guard !Safe.mode, !all.contains(where: { $0.contains(".abime") }), Self.whole(Self.file, list.count), Self.whole(Store.folder.appending(path: "compositions.json"), scenes.list.count) else { return }
+        let backups = Backups.list.compactMap { try? String(contentsOf: $0.appending(path: "widgets.json"), encoding: .utf8) }.joined()
         let used = Set((list + scenes.list.flatMap(\.list)).flatMap(\.files))
-        for f in (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [] where !used.contains(f.lastPathComponent) { try? FileManager.default.removeItem(at: f) }
+        for f in (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil)) ?? [] where !used.contains(f.lastPathComponent) && !backups.contains(f.lastPathComponent) { try? FileManager.default.removeItem(at: f) }
     }
 
     private(set) var sharing = false

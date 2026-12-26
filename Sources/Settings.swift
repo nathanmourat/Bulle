@@ -11,6 +11,7 @@ struct GroupExtras: View {
         case placeOptions.name: LayoutsSection()
         case menuOptions.name: MenuListsSection()
         case controlOptions.name: CtlSection()
+        case safetyOptions.name: SafetySection()
         default: EmptyView()
         }
     }

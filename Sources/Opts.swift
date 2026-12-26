@@ -9,6 +9,10 @@ struct Opt: Identifiable {
     let kind: Kind
     let standard: Any
     var then: () -> Void = {}
+    /// Vrai si la valeur enregistrée a bien le type attendu.
+    func accepts(_ v: Any) -> Bool {
+        switch kind { case .toggle, .number, .choice: v is NSNumber; case .text, .lines, .color: v is String }
+    }
 }
 struct OptGroup: Identifiable { let name: String; let symbol: String; let list: [Opt]; var id: String { name } }
 
