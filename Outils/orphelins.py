@@ -13,6 +13,6 @@ for f, v in F.items():
         if not (re.search(r"\b" + t[-1] + r"(?:\.shared)?\." + n + r"\b", code) or re.search(r"\bSelf\." + n + r"\b", v)
                 or len(re.findall(r"(?<![\w.])" + n + r"\b", v)) > 1 or re.search(r"(?<![\w)\]])\." + n + r"\b", code)):
             mal.append(f"jamais appelé : {t[-1]}.{n} ({f})")
-for i in sorted(set(re.findall(r'\b(?:tog|num|pick|field|rows|hue)\("([a-zA-Z.]+)"', code))):
+for i in sorted(set(re.findall(r'\b(?:tog|num|pick|field|rows|hue)\("([a-zA-Z]+\.[a-zA-Z.]+)"', code))):
     if code.count(f'"{i}"') < 2 and not i.startswith(LUS_PAR_MORCEAUX): mal.append(f"réglage sans effet : {i}")
 print("\n".join(mal)); sys.exit(bool(mal))

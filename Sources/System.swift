@@ -122,9 +122,11 @@ enum Private {
     static func showDesktop() { dockNotify?("com.apple.showdesktop.awake" as CFString, 0) }
 
     /// Une fenêtre fantôme (fermée mais gardée par son app) n'est sur aucun bureau.
-    static func onSomeSpace(_ id: CGWindowID) -> Bool {
-        guard let connection, let spaces else { return false }
-        return ((spaces(connection(), 7, [id] as CFArray)?.takeRetainedValue() as? [Any])?.count ?? 0) > 0
+    static func onSomeSpace(_ id: CGWindowID) -> Bool { !spaceIDs(id).isEmpty }
+    /// Bureaux où se trouve une fenêtre.
+    static func spaceIDs(_ id: CGWindowID) -> [Int] {
+        guard let connection, let spaces else { return [] }
+        return (spaces(connection(), 7, [id] as CFArray)?.takeRetainedValue() as? [NSNumber])?.map(\.intValue) ?? []
     }
 
     /// Met devant une fenêtre précise, même sur un autre bureau.

@@ -422,7 +422,8 @@
 "Avec ⌃ enfoncé" = "Con ⌃ presionado";
 "Avec ⌥ seul, tu ne peux plus taper { « ¶ sur un clavier français." = "Con ⌥ solo, ya no puedes escribir { « ¶ en un teclado francés.";
 "Avertir quand un GIF est très lourd" = "Avisar cuando un GIF es muy pesado";
-"Axes droits et linéaires." = "Ejes rectos y lineales.";
+"Axe horizontal logarithmique" = "Eje horizontal logarítmico";
+"Axe vertical logarithmique" = "Eje vertical logarítmico";
 "Baisser la luminosité sous" = "Bajar el brillo por debajo de";
 "Balayage à deux doigts sur une icône" = "Deslizado con dos dedos sobre un icono";
 "Barre" = "Barra";
@@ -535,7 +536,7 @@
 "Cachés" = "Escondidos";
 "Cadre" = "Marco";
 "Cadre Polaroid" = "Marco Polaroid";
-"Calcul avec PVGIS…" = "Cálculo con PVGIS…";
+"Calcul de la production solaire…" = "Cálculo de la producción solar…";
 "Calcule le trajet avec Plans quand l'événement a une adresse. Envoie ta position et cette adresse à Apple." = "Calcula el trayecto con Planes cuando el evento tenga una dirección. Envía tu posición y esta dirección a Apple.";
 "Calculer" = "Calcular";
 "Calculs" = "Cálculos";
@@ -628,7 +629,6 @@
 "Cette police n'est pas installée sur ce Mac" = "Esta política no está instalada en este Mac";
 "Cette sauvegarde est illisible" = "Esta copia de seguridad es ilegible";
 "Cette semaine" = "Esta semana";
-"Ceux de Safari demandent l'accès complet au disque." = "Los de Safari exigen el acceso completo al disco.";
 "Ceux de macOS aussi" = "Los de macOS también";
 "Ceux dont moins d'un cinquième se voit." = "Aquellos de los que menos de un quinto se ve.";
 "Changer de DNS" = "Cambiar de DNS";
@@ -673,6 +673,7 @@
 "Chien, plage, facture, ou un mot écrit dans l'image" = "Perro, playa, factura, o una palabra escrita en la imagen";
 "Chiffres significatifs" = "Cifras significativas";
 "Chiffres sur les icônes tant que ⌃⌥ est enfoncé" = "Números en los iconos siempre que ⌃⌥ esté pulsado";
+"Children" = "Niños";
 "Choisir l'endroit…" = "Elegir el lugar…";
 "Choisir la sortie du son" = "Seleccionar la salida del sonido";
 "Choisir le SVG de la forme…" = "Seleccionar el SVG de la forma…";
@@ -708,6 +709,7 @@
 "Choisis une note ou crées-en une." = "Elige una nota o crea una.";
 "Choisis une note, ou crées-en une." = "Elige una nota, o crea una.";
 "Chrome" = "Chrome";
+"Chrome, Brave, Edge, Vivaldi et Arc. Ceux de Safari demandent l'accès complet au disque." = "Chrome, Brave, Edge, Vivaldi y Arc. Los de Safari solicitan el acceso completo al disco.";
 "Chronomètre" = "Cronómetro";
 "Chute de tension en triphasé" = "Caída de tensión en trifásico";
 "Citer" = "Citar";
@@ -968,7 +970,7 @@
 "Dans les 5 minutes avant un événement qui a un lien de visio." = "En los 5 minutos antes de un evento que tiene un enlace de vídeo.";
 "Dans les 7 prochains jours, hors week-end" = "En los próximos 7 días, fuera de los fines de semana.";
 "Dans macOS : « Masquer et afficher automatiquement la barre des menus » > Toujours" = "En macOS: «Ocultar y mostrar automáticamente la barra de menús» > Siempre";
-"Dans ta ville, avec PVGIS" = "En tu ciudad, con PVGIS";
+"Dans ta ville, sur un an" = "En tu ciudad, en un año";
 "Dans une heure" = "En una hora";
 "Dark" = "Oscuro";
 "Date" = "Fecha";
@@ -1281,6 +1283,7 @@
 "Faire" = "Hacer";
 "Faire clignoter l'écran à la fin d'un minuteur" = "Hacer parpadear la pantalla al final de un temporizador";
 "Favoris de Chrome et Brave" = "Favoritos de Chrome y Brave";
+"Favoris des navigateurs" = "Favoritos de los navegadores";
 "Fenêtre" = "Ventana";
 "Fenêtre introuvable" = "Ventana no encontrada";
 "Fenêtre marquée" = "Ventana marcada";
@@ -1717,6 +1720,7 @@
 "Les appareils connectés avant la veille." = "Los dispositivos conectados antes de la víspera.";
 "Les appareils à basse énergie (certaines souris, balises) n'apparaissent que dans les réglages de macOS." = "Los dispositivos de bajo consumo de energía (algunos ratones, controles remotos) solo aparecen en la configuración de macOS.";
 "Les apps qui jouent du son apparaissent ici." = "Las aplicaciones que reproducen sonido aparecen aquí.";
+"Les axes doivent être droits." = "Los ejes deben ser rectos.";
 "Les calculs copiés depuis la recherche apparaissent ici." = "Los cálculos copiados desde la búsqueda aparecen aquí.";
 "Les commandes rares peuvent manquer." = "Los comandos raros pueden faltar.";
 "Les connexions de Bulle sont coupées" = "Las conexiones de Bulle están cortadas";
@@ -2255,6 +2259,7 @@
 "Par app" = "Por aplicación";
 "Par app, depuis son lancement" = "Por aplicación, desde su lanzamiento";
 "Par app. 0 : aucune." = "Por app. 0: ninguna.";
+"Par bureau" = "Por oficina";
 "Par contenu : chien, plage, reçu…" = "Por contenido: perro, playa, recibo…";
 "Par exemple 1280 × 720." = "Por ejemplo 1280 × 720.";
 "Par exemple « Rhône ». La liste vient de meteoalarm.org ; ton département reste sur ce Mac." = "Por ejemplo «Rhône ». La lista proviene de meteoalarm.org; tu departamento sigue estando en este Mac.";
@@ -2541,6 +2546,7 @@
 "Ranger dans mes textes…" = "Guardar en mis textos…";
 "Ranger le bureau par type…" = "Organizar la oficina por tipo…";
 "Ranger les menus jamais utilisés dans « Autres »" = "Guardar en «Otros» los menús que nunca usas";
+"Ranger par" = "Ordenar por";
 "Ranger par type" = "Ordenar por tipo";
 "Ranger par type…" = "Ordenar por tipo…";
 "Ranger tout seul : regarde d'abord l'aperçu" = "Guardar solo: mira primero la vista previa";
@@ -2765,6 +2771,7 @@
 "Réduire un peu la fenêtre" = "Reducir un poco la ventana";
 "Réduit la fenêtre." = "Reducir la ventana.";
 "Réduite" = "Minimizada";
+"Réduites ou masquées" = "Reducidas o enmascaradas";
 "Référence" = "Referencia";
 "Réglage : " = "Ajuste: ";
 "Réglage de macOS" = "Configuración de macOS";
@@ -2952,6 +2959,7 @@
 "Sortie selon l'écran branché" = "Salida de audio según la pantalla conectada";
 "Sortie, muet et micro" = "Salida, mudo y micro";
 "Sortir du groupe" = "Salir del grupo";
+"Source : NASA POWER, moyenne sur 25 ans. PVGIS ne répondait pas." = "Fuente: NASA POWER, promedio durante 25 años. PVGIS no respondía.";
 "Source : PVGIS 5.3, Commission européenne." = "Fuente: PVGIS 5.3, Comisión Europea.";
 "Souris" = "Ratón";
 "Sous la forme propriétaire/nom." = "En la forma de propietario/nombre.";
@@ -2989,6 +2997,7 @@
 "Sur ce bureau" = "En este escritorio";
 "Sur ce réseau Wi-Fi" = "En esta red Wi-Fi";
 "Sur le même réseau, avec Bulle et le même code." = "En la misma red, con Bulle y el mismo código.";
+"Sur plusieurs bureaux" = "En varias oficinas";
 "Sur secteur" = "En sector";
 "Surligneur" = "Subrayador";
 "Surveiller cette fenêtre" = "Vigilar esta ventana";
@@ -3240,6 +3249,7 @@
 "Un appareil Bluetooth se connecte" = "Un dispositivo Bluetooth se conecta";
 "Un appui change le volume de 1 % au lieu de 6 %." = "Un botón de apoyo cambia el volumen del 1 % en lugar del 6 %.";
 "Un autre Mac a changé les réglages de Bulle" = "Otro Mac ha cambiado la configuración de la Bulle";
+"Un axe logarithmique demande des repères plus grands que zéro." = "Un eje logarítmico requiere referencias más grandes que cero.";
 "Un bouton permet de passer la pause." = "Un botón permite pasar la pausa.";
 "Un chemin ou un nom de dossier par ligne." = "Un camino o un nombre de expediente por línea.";
 "Un chemin par ligne, affichés en haut du panneau." = "Un camino por línea, mostrados en la parte superior del cartel.";

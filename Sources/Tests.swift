@@ -601,6 +601,30 @@ enum Tests {
             same(Server.parse("p9\ncnode\nLmoi\nn*:3000\nn[::1]:3000\np10\ncvide\nLmoi\n"), [Server(pid: 9, name: "node", user: "moi", ports: [3000], open: true)], "serveur ouvert sur le réseau")
         } catch { same("\(error)", "", "Anki, tâches, Git") }
 
+        // Axes logarithmiques, soleil, favoris, bureaux, trackpad
+        do {
+            let a = [CGPoint(x: 0, y: 100), CGPoint(x: 100, y: 100), CGPoint(x: 0, y: 100), CGPoint(x: 0, y: 0)]
+            let p = Trace.map(CGPoint(x: 50, y: 50), a, [1, 10_000, 0.01, 100], [true, true]); same(p.map { [Fmt.n($0.x, 6), Fmt.n($0.y, 6)] }, ["100", "1"], "point sur deux axes logarithmiques")
+            same(Trace.map(CGPoint(x: 50, y: 50), a, [1, 100, 0, 10], [true, false]).map { [Fmt.n($0.x, 6), Fmt.n($0.y, 6)] }, ["10", "5"], "un seul axe logarithmique"); same(Trace.map(.zero, a, [0, 100, 0, 10], [true, false]) == nil, true, "zéro refusé sur un axe logarithmique")
+            let m = ["JAN": 1.7618, "FEB": 2.773, "MAR": 3.7097, "APR": 4.7568, "MAY": 4.831, "JUN": 5.0674, "JUL": 5.0028, "AUG": 4.6838, "SEP": 4.4628, "OCT": 3.1865, "NOV": 2.0347, "DEC": 1.6435]
+            let sun: [String: Any] = ["properties": ["parameter": ["SI_TILTED_AVG_OPTIMAL": ["ANN": 3.7416], "SI_TILTED_AVG_OPTIMAL_ANG": ["ANN": 34.0], "SI_TILTED_AVG_LATITUDE": m]]], y = Solar.nasa(sun, 3, lat: 48.85)
+            same(y.map { Int($0.year.rounded()) }, 3198, "production solaire de secours : 3 × 3,7416 × 365,25 × 0,78"); same(y.map { abs($0.months.reduce(0, +) - $0.year) < 0.01 && $0.months.count == 12 && $0.months[5] > $0.months[11] * 2 }, true, "mois et année d'accord")
+            same(y?.note.contains("face au sud"), true, "orientation au nord de l'équateur"); same(Solar.nasa(sun, 1, lat: -21)?.note.contains("face au nord"), true, "orientation au sud de l'équateur"); same(Solar.nasa(["properties": ["parameter": ["SI_TILTED_AVG_OPTIMAL": ["ANN": -999.0]]]], 1, lat: 0) == nil, true, "mesure absente refusée")
+            same(Solar.pvgis(["outputs": ["totals": ["fixed": ["E_y": 1100.5]], "monthly": ["fixed": [["E_m": 50.0]]]]], 1).map { [$0.year, $0.months[0]] }, [1100.5, 50], "réponse de PVGIS")
+            let chrome = Data(#"{"roots":{"bookmark_bar":{"children":[{"name":"Un","url":"https://un.fr"},{"name":"D","children":[{"name":"","url":"https://deux.fr"},{"name":"js","url":"javascript:x"}]}]}}}"#.utf8)
+            same(Bookmarks.read(chrome).map(\.name), ["Un", "https://deux.fr"], "favoris de Chrome")
+            let safari = try PropertyListSerialization.data(fromPropertyList: ["Children": [["Title": "Barre", "Children": [["URLString": "https://trois.fr", "URIDictionary": ["title": "Trois"]]]], ["WebBookmarkType": "WebBookmarkTypeProxy"]]], format: .binary, options: 0)
+            same(Bookmarks.read(safari), [.init(name: "Trois", url: "https://trois.fr")], "favoris de Safari"); same(Bookmarks.read(Data([1, 2])), [], "favoris illisibles")
+            let desks: [[String: Any]] = [["Current Space": ["ManagedSpaceID": 7], "Spaces": [["ManagedSpaceID": 3, "type": 0], ["ManagedSpaceID": 9, "type": 4], ["ManagedSpaceID": 7, "type": 0]]]], rooms = Desk.rooms(desks)
+            same(rooms.map(\.name), ["Bureau 1", "Plein écran 1", "Bureau 2"], "bureaux nommés"); func w(_ i: CGWindowID) -> WindowItem { WindowItem(id: i, pid: 1, app: "A", title: "\(i)", icon: nil) }
+            same(Overview.sort([w(1), w(2), w(3), w(4)], rooms, [1: [3], 2: [7], 3: [3, 7, 9]]).map { "\($0.0) \($0.1.map(\.title).joined())" }, ["Bureau 2 (affiché) 2", "Bureau 1 1", "Sur plusieurs bureaux 3", "Réduites ou masquées 4"], "fenêtres par bureau")
+            var hand = [Float](repeating: 0, count: 24 * 4); hand[8] = 0.5; hand[9] = 0.5
+            hand.withUnsafeMutableBytes { b in let d = b.baseAddress!
+                _ = Trackpad.touch(d, 1, 0); _ = Trackpad.touch(d, 3, 0.05); same(Trackpad.touch(nil, 0, 0.12), 3, "tape à trois doigts"); _ = Trackpad.touch(d, 4, 1); same(Trackpad.touch(nil, 0, 1.6), nil, "appui long ignoré")
+                _ = Trackpad.touch(d, 3, 2); d.storeBytes(of: Float(0.8), toByteOffset: 32, as: Float.self); _ = Trackpad.touch(d, 3, 2.05); same(Trackpad.touch(nil, 0, 2.1), nil, "glissement ignoré") }
+            if !Trackpad.ready { print("Remarque : pas de trackpad lisible sur ce Mac") }
+        } catch { same("\(error)", "", "axes, soleil, favoris") }
+
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
             guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet

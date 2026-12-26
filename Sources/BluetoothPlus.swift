@@ -255,7 +255,7 @@ enum Trackpad {
     private typealias Frame = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Double, Int32) -> Int32
     private static let lib = dlopen("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_LAZY)
     private static func f<T>(_ n: String, _ t: T.Type) -> T? { dlsym(lib, n).map { unsafeBitCast($0, to: t) } }
-    private static let frame: Frame = { _, data, n, time, _ in Trackpad.touch(data, Int(n), time); return 0 }
+    private static let frame: Frame = { _, data, n, time, _ in if let k = Trackpad.touch(data, Int(n), time), let d = Trackpad.deeds[k] { DispatchQueue.main.async { Deed.run(d) } }; return 0 }
     static func update() {
         deeds = Dictionary(optPairs("bt.taps").compactMap { k, v in Int(k.prefix(1)).map { ($0, v) } }, uniquingKeysWith: { $1 })
         if deeds.isEmpty { if let d = device { _ = f("MTDeviceStop", (@convention(c) (UnsafeMutableRawPointer) -> Int32).self)?(d); device = nil }; return }
@@ -265,16 +265,20 @@ enum Trackpad {
         device = d
     }
     /// Chaque doigt occupe 96 octets ; sa position (0 à 1) commence à l'octet 32.
-    private static func touch(_ data: UnsafeMutableRawPointer?, _ n: Int, _ t: Double) {
+    /// Rend le nombre de doigts quand une tape brève et immobile se termine.
+    static func touch(_ data: UnsafeMutableRawPointer?, _ n: Int, _ t: Double) -> Int? {
         if n == 0 {
-            if let s = start, let d = deeds[most], t - s < 0.25, moved < 0.03 { DispatchQueue.main.async { Deed.run(d) } }
-            start = nil; most = 0; moved = 0; return
+            defer { start = nil; most = 0; moved = 0 }
+            return start.map { t - $0 < 0.25 && moved < 0.03 } == true ? most : nil
         }
-        guard let data else { return }
+        guard let data else { return nil }
         let p = CGPoint(x: Double(data.load(fromByteOffset: 32, as: Float.self)), y: Double(data.load(fromByteOffset: 36, as: Float.self)))
         if start == nil { start = t; from = p }
         if n > most { most = n; from = p } else if n == most { moved = max(moved, hypot(p.x - from.x, p.y - from.y)) }
+        return nil
     }
+    /// La bibliothèque répond et ce Mac a un trackpad.
+    static var ready: Bool { ["MTRegisterContactFrameCallback", "MTDeviceStart", "MTDeviceStop"].allSatisfy { (n: String) in dlsym(lib, n) != nil } && f("MTDeviceCreateDefault", (@convention(c) () -> UnsafeMutableRawPointer?).self)?() != nil }
 }
 
 enum Keyboards {

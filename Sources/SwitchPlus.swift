@@ -205,7 +205,8 @@ final class Overview: ObservableObject {
     @Published var texts: [CGWindowID: String] = [:]
     @Published var query = ""
     @Published var reading = false
-    var away: Set<CGWindowID> = []
+    @Published var byDesk = UserDefaults.standard.bool(forKey: "vue.parBureau") { didSet { UserDefaults.standard.set(byDesk, forKey: "vue.parBureau") } }
+    var away: Set<CGWindowID> = [], rooms: [Desk.Room] = [], homes: [CGWindowID: [Int]] = [:]
 
     func load() {
         let here = SwitcherModel.windows(), ids = Set(here.map(\.id))
@@ -217,6 +218,7 @@ final class Overview: ObservableObject {
             all.append(WindowItem(id: id, pid: pid, app: r.localizedName ?? "", title: title, icon: r.icon)); away.insert(id)
         }
         items = all.filter { $0.pid != ProcessInfo.processInfo.processIdentifier }
+        rooms = Desk.rooms(Private.displays()); homes = Dictionary(items.map { ($0.id, Private.spaceIDs($0.id)) }, uniquingKeysWith: { a, _ in a })
         Thumbs.capture(items.filter { !Private2.hidden($0.app) }.map(\.id), onScreenOnly: false, width: 640) { [weak self] in self?.thumbs[$0] = $1 }
     }
     /// Texte des fenêtres, lu sur le Mac à partir d'images prises pour l'occasion, jamais enregistrées.
@@ -238,7 +240,17 @@ final class Overview: ObservableObject {
     }
     var groups: [(String, [WindowItem])] {
         let q = LauncherModel.fold(query), l = q.isEmpty ? items : items.filter { LauncherModel.fold($0.app + " " + $0.title + " " + (texts[$0.id] ?? "")).contains(q) }
+        if byDesk { return Self.sort(l, rooms, homes) }
         return Dictionary(grouping: l, by: \.app).sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }.map { ($0.key, $0.value) }
+    }
+    /// Bureau affiché d'abord, puis les autres dans l'ordre. Une fenêtre présente partout n'apparaît qu'une fois, à part.
+    static func sort(_ l: [WindowItem], _ rooms: [Desk.Room], _ at: [CGWindowID: [Int]]) -> [(String, [WindowItem])] {
+        var out: [(String, [WindowItem])] = [], seen = Set<CGWindowID>()
+        let all = rooms.count > 1 ? l.filter { (at[$0.id]?.count ?? 0) > 1 } : []; seen.formUnion(all.map(\.id))
+        for r in rooms.filter(\.here) + rooms.filter({ !$0.here }) { let x = l.filter { !seen.contains($0.id) && at[$0.id]?.contains(r.id) == true }; seen.formUnion(x.map(\.id)); if !x.isEmpty { out.append((r.here ? r.name + " (affiché)" : r.name, x)) } }
+        if !all.isEmpty { out.append(("Sur plusieurs bureaux", all)) }
+        let rest = l.filter { !seen.contains($0.id) }; if !rest.isEmpty { out.append(("Réduites ou masquées", rest)) }
+        return out
     }
     static func show() { let m = Overview(); m.load(); ToolWindow.show("Toutes les fenêtres", CGSize(width: 980, height: 660)) { OverviewView(m: m) } }
 }
@@ -246,9 +258,9 @@ private struct OverviewView: View {
     @ObservedObject var m: Overview
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { TextField(tr("Chercher un titre, une app ou un texte affiché"), text: $m.query).textFieldStyle(.roundedBorder); Button(m.reading ? tr("Lecture…") : tr("Lire aussi le contenu")) { m.read() }.disabled(m.reading) }
+            HStack { TextField(tr("Chercher un titre, une app ou un texte affiché"), text: $m.query).textFieldStyle(.roundedBorder); Picker("Ranger par", selection: $m.byDesk) { Text("Par app").tag(false); Text("Par bureau").tag(true) }.pickerStyle(.segmented).labelsHidden().fixedSize(); Button(m.reading ? tr("Lecture…") : tr("Lire aussi le contenu")) { m.read() }.disabled(m.reading) }
             ScrollView { LazyVStack(alignment: .leading, spacing: 16) { ForEach(m.groups, id: \.0) { name, l in
-                HStack { if let i = l[0].icon { Image(nsImage: i).resizable().frame(width: 20, height: 20) }; Text(name).font(.headline); Text("\(l.count)").foregroundStyle(.secondary) }
+                HStack { if m.byDesk { Image(systemName: "rectangle.on.rectangle") } else if let i = l[0].icon { Image(nsImage: i).resizable().frame(width: 20, height: 20) }; Text(name).font(.headline); Text("\(l.count)").foregroundStyle(.secondary) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 12)], spacing: 12) { ForEach(l) { w in
                     Button { ToolWindow.close("Toutes les fenêtres"); if m.away.contains(w.id) { if !Private.bringForward(w.pid, w.id) { AppWindows.activate(w.pid) } } else { SwitcherModel.focus(w) } } label: {
                         VStack(spacing: 6) {

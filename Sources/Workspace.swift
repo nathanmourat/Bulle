@@ -23,6 +23,19 @@ enum Desk {
         let desks = l.filter { ($0["type"] as? Int ?? 0) == 0 }
         return ((desks.firstIndex { id($0) == id(c) } ?? -1) + 1, desks.count)
     }
+    struct Room: Equatable { let id: Int, name: String, here: Bool }
+    /// Tous les bureaux, dans l'ordre de Mission Control, plein écran compris.
+    static func rooms(_ displays: [[String: Any]]) -> [Room] {
+        displays.enumerated().flatMap { k, d -> [Room] in
+            func id(_ s: [String: Any]?) -> Int? { s?["ManagedSpaceID"] as? Int ?? s?["id64"] as? Int }
+            let now = id(d["Current Space"] as? [String: Any]), more = displays.count > 1 ? ", écran \(k + 1)" : ""; var n = 0, full = 0
+            return (d["Spaces"] as? [[String: Any]] ?? []).compactMap { s in
+                guard let i = id(s) else { return nil }
+                if (s["type"] as? Int ?? 0) == 0 { n += 1; return Room(id: i, name: "Bureau \(n)\(more)", here: i == now) }
+                full += 1; return Room(id: i, name: "Plein écran \(full)\(more)", here: i == now)
+            }
+        }
+    }
     private static var cache: (at: Double, v: (now: Int, count: Int)?) = (0, nil)
     static var state: (now: Int, count: Int)? {
         let t = CACurrentMediaTime()

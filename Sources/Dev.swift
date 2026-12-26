@@ -35,7 +35,6 @@ final class Repos: ObservableObject {
     static let shared = Repos()
     @Published private(set) var list: [Repo] = []
     @Published private(set) var busy = false
-    private static let work = DispatchQueue(label: "bulle.git", qos: .utility, attributes: .concurrent)
     /// Sans les outils d'Apple, /usr/bin/git ouvrirait une fenêtre d'installation.
     static var git: String? { ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/Library/Developer/CommandLineTools/usr/bin/git", "/Applications/Xcode.app/Contents/Developer/usr/bin/git"].first { FileManager.default.isExecutableFile(atPath: $0) } }
 

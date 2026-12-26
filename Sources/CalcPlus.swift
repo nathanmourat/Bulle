@@ -189,7 +189,7 @@ enum Plot {
     }
 }
 
-// MARK: - Production solaire (PVGIS, Commission européenne)
+// MARK: - Production solaire (PVGIS, Commission européenne ; NASA POWER en secours)
 
 enum Solar {
     /// « solaire 3 kWc Marseille »
@@ -198,22 +198,39 @@ enum Solar {
         let city = String(m.2).trimmingCharacters(in: .whitespaces)
         return city.count > 1 || m.1 != nil ? (m.1.flatMap { Double(fr: String($0)) } ?? 1, city) : nil
     }
+    struct Yield: Equatable { var year = 0.0, months: [Double] = [], note = "", source = "" }
+    static func pvgis(_ r: [String: Any], _ kwc: Double) -> Yield? {
+        guard let o = r["outputs"] as? [String: Any], let t = (o["totals"] as? [String: Any])?["fixed"] as? [String: Any], let y = t["E_y"] as? Double else { return nil }
+        let months = ((o["monthly"] as? [String: Any])?["fixed"] as? [[String: Any]] ?? []).compactMap { $0["E_m"] as? Double }
+        let m = ((r["inputs"] as? [String: Any])?["mounting_system"] as? [String: Any])?["fixed"] as? [String: Any]
+        func v(_ k: String) -> String { ((m?[k] as? [String: Any])?["value"] as? Double).map { Fmt.n($0) } ?? "?" }
+        return Yield(year: y, months: months, note: "Inclinaison \(v("slope"))°, orientation \(v("azimuth"))° (0 = sud, 90 = ouest, 180 = nord), 14 % de pertes.", source: "Source : PVGIS 5.3, Commission européenne.")
+    }
+    /// Énergie = puissance × soleil reçu sur le plan des panneaux × rendement global. La NASA donne le soleil, pas les pertes : 0,78 en tient compte (chaleur, onduleur, câbles).
+    static let ratio = 0.78
+    static func nasa(_ r: [String: Any], _ kwc: Double, lat: Double) -> Yield? {
+        guard let p = (r["properties"] as? [String: Any])?["parameter"] as? [String: [String: Double]], let best = p["SI_TILTED_AVG_OPTIMAL"]?["ANN"], best > 0, let angle = p["SI_TILTED_AVG_OPTIMAL_ANG"]?["ANN"], let l = p["SI_TILTED_AVG_LATITUDE"] else { return nil }
+        // Les mois viennent d'une inclinaison fixe, remise à l'échelle du total annuel de la meilleure inclinaison.
+        let raw = zip(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], [31.0, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]).map { (l[$0] ?? -1) * $1 }
+        guard raw.allSatisfy({ $0 >= 0 }), raw.reduce(0, +) > 0 else { return nil }
+        let year = kwc * best * 365.25 * ratio, k = year / raw.reduce(0, +)
+        return Yield(year: year, months: raw.map { $0 * k }, note: "Inclinaison \(Fmt.n(angle, 2))°, face au \(lat < 0 ? "nord" : "sud"), rendement global de 78 %. Ordre de grandeur : le relief et les ombres ne comptent pas.", source: "Source : NASA POWER, moyenne sur 25 ans. PVGIS ne répondait pas.")
+    }
     static func show(_ kwc: Double, _ city: String) {
-        Toast.show("sun.max", "Calcul avec PVGIS…", seconds: 30)
+        Toast.show("sun.max", "Calcul de la production solaire…", seconds: 40)
         Task { @MainActor in
             guard let p = await Forecast.place(city) else { Toast.show("sun.max", "Ville introuvable"); return }
-            guard let u = Web.url("https://re.jrc.ec.europa.eu/api/v5_3/PVcalc", ["lat": "\(p.lat)", "lon": "\(p.lon)", "peakpower": "\(kwc)", "loss": "14", "optimalangles": "1", "outputformat": "json"]), let r = await Web.json(u, "production solaire") as? [String: Any], let o = r["outputs"] as? [String: Any],
-                  let t = (o["totals"] as? [String: Any])?["fixed"] as? [String: Any], let y = t["E_y"] as? Double else { Toast.show("sun.max", "PVGIS n'a pas répondu pour \(p.name)"); return }
-            let months = ((o["monthly"] as? [String: Any])?["fixed"] as? [[String: Any]] ?? []).compactMap { $0["E_m"] as? Double }
-            let m = ((r["inputs"] as? [String: Any])?["mounting_system"] as? [String: Any])?["fixed"] as? [String: Any]
-            func v(_ k: String) -> Double? { (m?[k] as? [String: Any])?["value"] as? Double }
+            var got: Yield?
+            if let u = Web.url("https://re.jrc.ec.europa.eu/api/v5_3/PVcalc", ["lat": "\(p.lat)", "lon": "\(p.lon)", "peakpower": "\(kwc)", "loss": "14", "optimalangles": "1", "outputformat": "json"]), let r = await Web.json(u, "production solaire") as? [String: Any] { got = pvgis(r, kwc) }
+            if got == nil, let u = Web.url("https://power.larc.nasa.gov/api/temporal/climatology/point", ["parameters": "SI_TILTED_AVG_OPTIMAL,SI_TILTED_AVG_OPTIMAL_ANG,SI_TILTED_AVG_LATITUDE", "community": "RE", "latitude": "\(p.lat)", "longitude": "\(p.lon)", "format": "JSON"]), let r = await Web.json(u, "ensoleillement") as? [String: Any] { got = nasa(r, kwc, lat: p.lat) }
+            guard let y = got else { Toast.show("sun.max", "Aucune source n'a répondu pour \(p.name)"); return }
             Toast.dismiss()
             let names = ["jan", "fév", "mar", "avr", "mai", "juin", "juil", "août", "sep", "oct", "nov", "déc"]
             ToolWindow.show("Production solaire à \(p.name)", CGSize(width: 560, height: 420)) { VStack(alignment: .leading, spacing: 8) {
-                Text("\(Fmt.n(y)) kWh par an").font(.title2.bold())
-                Text("\(Fmt.n(kwc)) kWc, soit \(Fmt.n(y / kwc)) kWh/kWc. Inclinaison \(v("slope").map { Fmt.n($0) } ?? "?")°, orientation \(v("azimuth").map { Fmt.n($0) } ?? "?")° (0 = sud, 90 = ouest, 180 = nord), 14 % de pertes.").font(.caption)
-                Chart(Array(months.enumerated()), id: \.offset) { BarMark(x: .value("Mois", names[safe: $0.offset] ?? ""), y: .value("kWh", $0.element)).foregroundStyle(.orange) }
-                Text("Source : PVGIS 5.3, Commission européenne.").font(.caption).foregroundStyle(.secondary)
+                Text("\(Fmt.n(y.year, 4)) kWh par an").font(.title2.bold())
+                Text("\(Fmt.n(kwc)) kWc, soit \(Fmt.n(y.year / kwc, 4)) kWh/kWc. \(y.note)").font(.caption)
+                Chart(Array(y.months.enumerated()), id: \.offset) { BarMark(x: .value("Mois", names[safe: $0.offset] ?? ""), y: .value("kWh", $0.element)).foregroundStyle(.orange) }
+                Text(y.source).font(.caption).foregroundStyle(.secondary)
             } }
         }
     }
@@ -223,7 +240,7 @@ extension Science {
     static func tools(_ s: String) -> [Found] {
         var out: [Found] = []
         if let p = Plot.parse(s) { out.append(Found(name: "Tracer \(p.0)", copy: "", detail: "De \(Fmt.n(p.1)) à \(Fmt.n(p.2))", symbol: "chart.xyaxis.line") { Plot.show(p.0, p.1, p.2) }) }
-        if let p = Solar.parse(s) { out.append(Found(name: "Production solaire de \(Fmt.n(p.0)) kWc", copy: "", detail: p.1.isEmpty ? "Dans ta ville, avec PVGIS" : "À \(p.1), avec PVGIS", symbol: "sun.max") { Solar.show(p.0, p.1) }) }
+        if let p = Solar.parse(s) { out.append(Found(name: "Production solaire de \(Fmt.n(p.0)) kWc", copy: "", detail: p.1.isEmpty ? "Dans ta ville, sur un an" : "À \(p.1), sur un an", symbol: "sun.max") { Solar.show(p.0, p.1) }) }
         if let m = s.wholeMatch(of: /(?i)latex\s+(.+)/) { let x = String(m.1); if MathML.looksLike(x) { out.append(Found(name: "Afficher la formule", copy: "", detail: x, symbol: "function") { MathML.show(x) }) } else if let t = Latex.of(x) { out.append(Found(name: t, copy: t, detail: "LaTeX · Entrée pour copier", symbol: "function")) } }
         if let m = s.wholeMatch(of: /(?i)(?:étapes|etapes|détail|detail)\s+(.+)/) { var p = Calc.Parser(String(m.1)); if let v = p.parse(), !p.trace.isEmpty { let t = p.trace; out.append(Found(name: t.joined(separator: "  →  "), copy: (["\(m.1)"] + t + ["Résultat : " + Calc.format(v, grouping: true)]).joined(separator: "\n"), detail: "Étapes du calcul · Entrée pour copier", symbol: "list.number")) } }
         return out

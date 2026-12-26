@@ -24,7 +24,7 @@ let searchOptions = OptGroup(name: "Recherche", symbol: "magnifyingglass", list:
     tog("search.suggest", "Suggestions du web pendant la frappe", "Envoie à Google ce que tu tapes, lettre après lettre.", then: again),
     tog("search.windows", "Fenêtres ouvertes", "", true, then: again),
     tog("search.tabs", "Onglets de Safari, Chrome et Brave", "macOS demande l'accord une fois par navigateur.", then: again),
-    tog("search.bookmarks", "Favoris de Chrome et Brave", "Ceux de Safari demandent l'accès complet au disque.", then: again),
+    tog("search.bookmarks", "Favoris des navigateurs", "Chrome, Brave, Edge, Vivaldi et Arc. Ceux de Safari demandent l'accès complet au disque.", then: again),
     tog("search.past", "Historique des navigateurs", "Pages déjà vues dans Chrome, Brave, Edge, Vivaldi, Arc et Firefox, lues sur ce Mac seulement. Safari demande l'accès complet au disque.", then: again),
     tog("see.on", "Images retrouvées par ce qu'on y voit", "Bulle lit tes images sur ce Mac, sur secteur, par petits lots. Rien n'est envoyé.", then: { if opt("see.on") { Seen.shared.scan(80) } else { Seen.shared.forget() } }),
     rows("see.folders", "Dossiers d'images à lire", "Un dossier par ligne. macOS peut demander ton accord pour chacun.", "~/Pictures\n~/Desktop\n~/Downloads"),
@@ -240,18 +240,28 @@ enum Translate {
 }
 
 enum Bookmarks {
-    struct Item { let name, url: String }
-    static func all() -> [Item] {
+    struct Item: Equatable { let name, url: String }
+    static func files() -> [URL] {
+        let h = FileManager.default.homeDirectoryForCurrentUser, s = h.appending(path: "Library/Application Support")
+        return ["Google/Chrome", "BraveSoftware/Brave-Browser", "Microsoft Edge", "Vivaldi", "Arc/User Data"].flatMap { p -> [URL] in
+            let u = s.appending(path: p); return ((try? FileManager.default.contentsOfDirectory(atPath: u.path)) ?? []).filter { $0 == "Default" || $0.hasPrefix("Profile ") }.map { u.appending(path: $0 + "/Bookmarks") }
+        } + [h.appending(path: "Library/Safari/Bookmarks.plist")]          // refusé sans l'accès complet au disque, sans message
+    }
+    static func read(_ d: Data) -> [Item] {
         var out: [Item] = []
-        func walk(_ d: [String: Any]) {
-            if let u = d["url"] as? String { out.append(Item(name: d["name"] as? String ?? u, url: u)) }
-            (d["children"] as? [[String: Any]])?.forEach(walk)
-        }
-        for p in ["Google/Chrome", "BraveSoftware/Brave-Browser"] {
-            let f = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/\(p)/Default/Bookmarks")
-            if let d = try? Data(contentsOf: f), let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { (j["roots"] as? [String: Any])?.values.compactMap { $0 as? [String: Any] }.forEach(walk) }
-        }
+        func web(_ u: String, _ n: String?) { if u.hasPrefix("http") { out.append(Item(name: n.flatMap { $0.isEmpty ? nil : $0 } ?? u, url: u)) } }
+        func chrome(_ d: [String: Any]) { if let u = d["url"] as? String { web(u, d["name"] as? String) }; (d["children"] as? [[String: Any]])?.forEach(chrome) }
+        func safari(_ d: [String: Any]) { if let u = d["URLString"] as? String { web(u, (d["URIDictionary"] as? [String: Any])?["title"] as? String) }; (d["Children"] as? [[String: Any]])?.forEach(safari) }
+        if d.starts(with: Data("bplist".utf8)) { if let p = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any] { safari(p) } }
+        else if let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let r = j["roots"] as? [String: Any] { r.keys.sorted().compactMap { r[$0] as? [String: Any] }.forEach(chrome) }
         return out
+    }
+    private static var cache: (at: Date, list: [Item]) = (.distantPast, []); private static let lock = NSLock()
+    /// Gardés une minute : une frappe ne relit pas tous les fichiers.
+    static func all() -> [Item] {
+        lock.lock(); defer { lock.unlock() }
+        if Date().timeIntervalSince(cache.at) > 60 { var seen = Set<String>(); cache = (Date(), files().compactMap { try? Data(contentsOf: $0) }.flatMap(read).filter { seen.insert($0.url).inserted }) }
+        return cache.list
     }
 }
 

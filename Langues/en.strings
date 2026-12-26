@@ -422,7 +422,8 @@
 "Avec ⌃ enfoncé" = "With ⌃ pressed down";
 "Avec ⌥ seul, tu ne peux plus taper { « ¶ sur un clavier français." = "With ⌥ alone, you can no longer type { « ¶ on a French keyboard.";
 "Avertir quand un GIF est très lourd" = "Notify when a GIF is very heavy";
-"Axes droits et linéaires." = "Right and linear axes.";
+"Axe horizontal logarithmique" = "Logarithmic horizontal axis";
+"Axe vertical logarithmique" = "Logarithmic vertical axis";
 "Baisser la luminosité sous" = "Lower the brightness below";
 "Balayage à deux doigts sur une icône" = "Two-finger swipe on an icon";
 "Barre" = "Bar";
@@ -535,7 +536,7 @@
 "Cachés" = "Hidden";
 "Cadre" = "Frame";
 "Cadre Polaroid" = "Polaroid frame";
-"Calcul avec PVGIS…" = "Calculation with PVGIS…";
+"Calcul de la production solaire…" = "Calculation of solar production…";
 "Calcule le trajet avec Plans quand l'événement a une adresse. Envoie ta position et cette adresse à Apple." = "Calculate the route with Maps when the event has an address. Send your location and that address to Apple.";
 "Calculer" = "Calculate";
 "Calculs" = "Calculations";
@@ -628,7 +629,6 @@
 "Cette police n'est pas installée sur ce Mac" = "This font is not installed on this Mac";
 "Cette sauvegarde est illisible" = "This backup is unreadable";
 "Cette semaine" = "This week";
-"Ceux de Safari demandent l'accès complet au disque." = "Those in Safari request full disk access.";
 "Ceux de macOS aussi" = "Those of macOS too";
 "Ceux dont moins d'un cinquième se voit." = "Those for whom less than a fifth can be seen.";
 "Changer de DNS" = "Change DNS";
@@ -673,6 +673,7 @@
 "Chien, plage, facture, ou un mot écrit dans l'image" = "Dog, beach, invoice, or a word written in the image";
 "Chiffres significatifs" = "Significant figures";
 "Chiffres sur les icônes tant que ⌃⌥ est enfoncé" = "Numbers on the icons as long as ⌃⌥ is pressed";
+"Children" = "Children";
 "Choisir l'endroit…" = "Choose the place…";
 "Choisir la sortie du son" = "Choose the sound output";
 "Choisir le SVG de la forme…" = "Choose the SVG of the shape…";
@@ -708,6 +709,7 @@
 "Choisis une note ou crées-en une." = "Choose a note or create one.";
 "Choisis une note, ou crées-en une." = "Choose a note, or create one.";
 "Chrome" = "Chromium";
+"Chrome, Brave, Edge, Vivaldi et Arc. Ceux de Safari demandent l'accès complet au disque." = "Chrome, Brave, Edge, Vivaldi and Arc. Those of Safari require full disk access.";
 "Chronomètre" = "Stopwatch";
 "Chute de tension en triphasé" = "Voltage drop in three-phase";
 "Citer" = "Cite";
@@ -968,7 +970,7 @@
 "Dans les 5 minutes avant un événement qui a un lien de visio." = "Within 5 minutes before an event that has a video link.";
 "Dans les 7 prochains jours, hors week-end" = "Within the next 7 days, excluding weekends";
 "Dans macOS : « Masquer et afficher automatiquement la barre des menus » > Toujours" = "In macOS: \"Automatically hide and show the menu bar\" > Always";
-"Dans ta ville, avec PVGIS" = "In your city, with PVGIS";
+"Dans ta ville, sur un an" = "In your city, over a year";
 "Dans une heure" = "In an hour";
 "Dark" = "Dark";
 "Date" = "Date";
@@ -1281,6 +1283,7 @@
 "Faire" = "Do";
 "Faire clignoter l'écran à la fin d'un minuteur" = "Make the screen blink at the end of a timer";
 "Favoris de Chrome et Brave" = "Chrome and Brave bookmarks";
+"Favoris des navigateurs" = "Browser favorites";
 "Fenêtre" = "Window";
 "Fenêtre introuvable" = "Window not found";
 "Fenêtre marquée" = "Marked window";
@@ -1717,6 +1720,7 @@
 "Les appareils connectés avant la veille." = "Connected devices the day before.";
 "Les appareils à basse énergie (certaines souris, balises) n'apparaissent que dans les réglages de macOS." = "Low-energy devices (some mice, beacons) only appear in macOS settings.";
 "Les apps qui jouent du son apparaissent ici." = "The apps that play sound appear here.";
+"Les axes doivent être droits." = "The axes must be straight.";
 "Les calculs copiés depuis la recherche apparaissent ici." = "The calculations copied from the search appear here.";
 "Les commandes rares peuvent manquer." = "Rare orders may be missing.";
 "Les connexions de Bulle sont coupées" = "Bulle connections are cut off";
@@ -2255,6 +2259,7 @@
 "Par app" = "By app";
 "Par app, depuis son lancement" = "By app, since its launch";
 "Par app. 0 : aucune." = "By app. 0: none.";
+"Par bureau" = "By office";
 "Par contenu : chien, plage, reçu…" = "By content: dog, beach, receipt…";
 "Par exemple 1280 × 720." = "For example 1280 × 720.";
 "Par exemple « Rhône ». La liste vient de meteoalarm.org ; ton département reste sur ce Mac." = "For example \"Rhone\". The list comes from meteoalarm.org; your department remains on this Mac.";
@@ -2541,6 +2546,7 @@
 "Ranger dans mes textes…" = "Put in my texts…";
 "Ranger le bureau par type…" = "Organize the office by type…";
 "Ranger les menus jamais utilisés dans « Autres »" = "Move menus you never use to \"Other\"";
+"Ranger par" = "Sort by";
 "Ranger par type" = "Sort by type";
 "Ranger par type…" = "Sort by type…";
 "Ranger tout seul : regarde d'abord l'aperçu" = "Clean up alone: first look at the overview";
@@ -2765,6 +2771,7 @@
 "Réduire un peu la fenêtre" = "Reduce the window a little";
 "Réduit la fenêtre." = "Reduce the window.";
 "Réduite" = "Minimized";
+"Réduites ou masquées" = "Reduced or masked";
 "Référence" = "Reference";
 "Réglage : " = "Setting: ";
 "Réglage de macOS" = "MacOS settings";
@@ -2952,6 +2959,7 @@
 "Sortie selon l'écran branché" = "Output by connected display";
 "Sortie, muet et micro" = "Outing, silent and micro";
 "Sortir du groupe" = "Leave the group";
+"Source : NASA POWER, moyenne sur 25 ans. PVGIS ne répondait pas." = "Source: NASA POWER, average over 25 years. PVGIS did not respond.";
 "Source : PVGIS 5.3, Commission européenne." = "Source: PVGIS 5.3, European Commission.";
 "Souris" = "Mouse";
 "Sous la forme propriétaire/nom." = "In the form of owner/name.";
@@ -2989,6 +2997,7 @@
 "Sur ce bureau" = "On this desk";
 "Sur ce réseau Wi-Fi" = "On this Wi-Fi network";
 "Sur le même réseau, avec Bulle et le même code." = "On the same network, with Bulle and the same code.";
+"Sur plusieurs bureaux" = "On several desks";
 "Sur secteur" = "On sector";
 "Surligneur" = "Highlighter";
 "Surveiller cette fenêtre" = "Monitor this window";
@@ -3240,6 +3249,7 @@
 "Un appareil Bluetooth se connecte" = "A Bluetooth device connects";
 "Un appui change le volume de 1 % au lieu de 6 %." = "A press changes the volume from 1% to 6%.";
 "Un autre Mac a changé les réglages de Bulle" = "Another Mac changed the Bulle settings";
+"Un axe logarithmique demande des repères plus grands que zéro." = "A logarithmic axis requires references larger than zero.";
 "Un bouton permet de passer la pause." = "A button allows you to skip the break.";
 "Un chemin ou un nom de dossier par ligne." = "A path or a file name per line.";
 "Un chemin par ligne, affichés en haut du panneau." = "A path per line, displayed at the top of the sign.";

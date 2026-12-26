@@ -302,9 +302,19 @@ struct Trace: View {
     @StateObject private var axis = Box<[CGPoint]>([])
     @StateObject private var points = Box<[CGPoint]>([])
     @StateObject private var v = Box([0.0, 1, 0, 1])
+    @StateObject private var log = Box([false, false])
     static func show(_ i: CGImage) { ToolWindow.show("Points d'un graphique", CGSize(width: 860, height: 660)) { Trace(image: i) } }
     /// x1, x2 sur l'axe horizontal, y1, y2 sur l'axe vertical.
-    static func map(_ p: CGPoint, _ a: [CGPoint], _ v: [Double]) -> CGPoint? { guard a.count == 4, a[1].x != a[0].x, a[3].y != a[2].y else { return nil }; return CGPoint(x: v[0] + (p.x - a[0].x) / (a[1].x - a[0].x) * (v[1] - v[0]), y: v[2] + (p.y - a[2].y) / (a[3].y - a[2].y) * (v[3] - v[2])) }
+    static func map(_ p: CGPoint, _ a: [CGPoint], _ v: [Double], _ log: [Bool] = [false, false]) -> CGPoint? {
+        guard a.count == 4, a[1].x != a[0].x, a[3].y != a[2].y, let x = value((p.x - a[0].x) / (a[1].x - a[0].x), v[0], v[1], log[0]), let y = value((p.y - a[2].y) / (a[3].y - a[2].y), v[2], v[3], log[1]) else { return nil }
+        return CGPoint(x: x, y: y)
+    }
+    /// Sur un axe logarithmique, une même distance multiplie au lieu d'ajouter ; zéro et les valeurs négatives n'y existent pas.
+    private static func value(_ t: Double, _ a: Double, _ b: Double, _ log: Bool) -> Double? {
+        guard log else { return a + t * (b - a) }
+        return a > 0 && b > 0 ? a * pow(b / a, t) : nil
+    }
+    private var bad: Bool { log.v[0] && min(v.v[0], v.v[1]) <= 0 || log.v[1] && min(v.v[2], v.v[3]) <= 0 }
     /// Une colonne sur quatre : hauteur moyenne des pixels de cette couleur, entre les deux repères horizontaux.
     static func follow(_ i: CGImage, _ at: CGPoint, _ a: [CGPoint]) -> [CGPoint] {
         let w = i.width, h = i.height; var px = [UInt8](repeating: 0, count: w * h * 4)
@@ -315,11 +325,13 @@ struct Trace: View {
     }
     private var ask: String { ["Clique le premier repère de l'axe horizontal (x1)", "Clique le second repère horizontal (x2)", "Clique le premier repère de l'axe vertical (y1)", "Clique le second repère vertical (y2)"][safe: axis.v.count] ?? "Clique des points, ou ⌥ + clic sur la courbe pour la suivre par sa couleur" }
     var body: some View { VStack(alignment: .leading) {
-        Text(ask).font(.headline); HStack { ForEach(0..<4, id: \.self) { k in Text(["x1", "x2", "y1", "y2"][k]); TextField("", value: $v.v[k], format: .number).frame(width: 64) }; Spacer(); Button("Recommencer") { axis.v = []; points.v = [] }; Button("Copier \(points.v.count) points") { Clipboard.shared.copy("x\ty\n" + points.v.sorted { $0.x < $1.x }.compactMap { Self.map($0, axis.v, v.v) }.map { "\(Fmt.n($0.x, 5))\t\(Fmt.n($0.y, 5))" }.joined(separator: "\n")); Toast.show("doc.on.doc", "Points copiés, à coller dans Excel", seconds: 3) }.disabled(points.v.isEmpty) }
+        Text(ask).font(.headline); HStack { ForEach(0..<4, id: \.self) { k in Text(["x1", "x2", "y1", "y2"][k]); TextField("", value: $v.v[k], format: .number).frame(width: 64) }; Spacer(); Button("Recommencer") { axis.v = []; points.v = [] }; Button("Copier \(points.v.count) points") { Clipboard.shared.copy("x\ty\n" + points.v.sorted { $0.x < $1.x }.compactMap { Self.map($0, axis.v, v.v, log.v) }.map { "\(Fmt.n($0.x, 5))\t\(Fmt.n($0.y, 5))" }.joined(separator: "\n")); Toast.show("doc.on.doc", "Points copiés, à coller dans Excel", seconds: 3) }.disabled(points.v.isEmpty) }
         GeometryReader { g in let k = min(g.size.width / Double(image.width), g.size.height / Double(image.height))
             Image(decorative: image, scale: 1).resizable().frame(width: Double(image.width) * k, height: Double(image.height) * k).overlay { Canvas { c, _ in for p in axis.v { c.fill(Path(ellipseIn: CGRect(x: p.x * k - 4, y: p.y * k - 4, width: 8, height: 8)), with: .color(.orange)) }; for p in points.v { c.fill(Path(ellipseIn: CGRect(x: p.x * k - 2.5, y: p.y * k - 2.5, width: 5, height: 5)), with: .color(.bad)) } } }
                 .onTapGesture { p in let q = CGPoint(x: p.x / k, y: p.y / k); if axis.v.count < 4 { axis.v.append(q) } else if NSEvent.modifierFlags.contains(.option) { points.v = Self.follow(image, q, axis.v) } else { points.v.append(q) } } }
-        Text("Axes droits et linéaires.").font(.caption).foregroundStyle(.secondary)
+        HStack { Toggle("Axe horizontal logarithmique", isOn: $log.v[0]); Toggle("Axe vertical logarithmique", isOn: $log.v[1]); Spacer()
+            Text(bad ? "Un axe logarithmique demande des repères plus grands que zéro." : "Les axes doivent être droits.").font(.caption).foregroundStyle(bad ? Color.orange : .secondary)
+        }
     } }
 }
 
