@@ -172,6 +172,9 @@ final class ToolWindow: NSPanel, NSWindowDelegate {
     private var ended: (() -> Void)?
 
     @discardableResult static func show<V: View>(_ title: String, _ size: CGSize = CGSize(width: 460, height: 520), onClose: (() -> Void)? = nil, @ViewBuilder _ content: () -> V) -> ToolWindow {
+        #if DEBUG
+        if Album.folder != nil { Album.add(title, size, content().padding(16).padding(.top, 14).foregroundStyle(.white).environment(\.colorScheme, .dark)); return ToolWindow() }
+        #endif
         open[title]?.close()
         let w = ToolWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable, .nonactivatingPanel, .fullSizeContentView, .utilityWindow], backing: .buffered, defer: false)
         w.title = tr(title)

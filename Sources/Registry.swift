@@ -44,7 +44,7 @@ final class Shake {
     }
 }
 
-func cmd(_ name: String, _ symbol: String, _ words: String = "", _ run: @escaping () -> Void) -> Command { Command(name: name, symbol: symbol, words: words, run: run) }
+func cmd(_ name: String, _ symbol: String, _ words: String = "", _ run: @escaping () -> Void) -> Command { Command(name: name, symbol: symbol, words: words, action: run) }
 
 /// Une action écrite en texte : la même forme sert aux widgets, aux règles, aux raccourcis, aux tuiles et aux liens bulle://.
 enum Deed {
@@ -174,7 +174,7 @@ struct OptRow: View {
             LabeledContent {
                 HStack {
                     Slider(value: Binding(get: { min(max(optN(o.id), r.lowerBound), r.upperBound) }, set: { store.set(o.id, ($0 / step).rounded() * step) }), in: r).labelsHidden().frame(minWidth: 120).accessibilityLabel(tr(o.name))
-                    Text("\(Fmt.n(optN(o.id), 5)) \(unit)").monospacedDigit().foregroundStyle(.secondary).frame(width: 76, alignment: .trailing)
+                    Text("\(Fmt.n(optN(o.id), 5)) \(tr(unit))").monospacedDigit().foregroundStyle(.secondary).frame(width: 76, alignment: .trailing)
                 }
             } label: { label }
         case .choice(let l): Picker(selection: bind { optI(o.id) }) { ForEach(l.indices, id: \.self) { Text(tr(l[$0])).tag($0) } } label: { label }

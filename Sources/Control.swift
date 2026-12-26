@@ -161,7 +161,7 @@ struct ControlView: View {
         .padding(18)
         .frame(width: 370)
         .background { if opt("ctl.art") { CtlArt() } }
-        .overlay(alignment: .topTrailing) { Button { model.pinned.toggle() } label: { Image(systemName: model.pinned ? "pin.fill" : "pin").font(.bulle(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22) }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(3) }
+        .overlay(alignment: .topTrailing) { Button { model.pinned.toggle() } label: { Image(systemName: model.pinned ? "pin.fill" : "pin").font(.bulle(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22) }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(9) }
         .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomTrailing)
         .opacity(model.shown ? 1 : 0)

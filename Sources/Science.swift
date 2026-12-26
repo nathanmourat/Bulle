@@ -156,7 +156,7 @@ enum Science {
     }
     private static func cable(_ s: String) -> Found? {
         let t = low(s)
-        guard t.hasPrefix("cable "), let i = t.firstMatch(of: /([\d.,]+)\s*a\b/).flatMap({ Double(fr: String($0.1)) }), let l = t.firstMatch(of: /([\d.,]+)\s*m\b/).flatMap({ Double(fr: String($0.1)) }) else { return nil }
+        guard t.hasPrefix("cable ") || t.hasPrefix("section "), let i = t.firstMatch(of: /([\d.,]+)\s*a\b/).flatMap({ Double(fr: String($0.1)) }), let l = t.firstMatch(of: /([\d.,]+)\s*m\b/).flatMap({ Double(fr: String($0.1)) }) else { return nil }
         let tri = t.contains("tri"), u = t.firstMatch(of: /([\d.,]+)\s*v\b/).flatMap { Double(fr: String($0.1)) } ?? (tri ? 400 : 230), d = t.firstMatch(of: /([\d.,]+)\s*%/).flatMap { Double(fr: String($0.1)) } ?? 3
         guard d > 0, u > 0 else { return nil }
         let r = cableSection(current: i, length: l, drop: d, volts: u, three: tri, aluminium: t.contains("alu"))
@@ -771,37 +771,6 @@ enum When {
             d = c.date(byAdding: .day, value: 1, to: d)!
         }
         return n
-    }
-
-    struct Moment { var date: Date; var minutes: Int; var title: String; var timed: Bool }
-    /// « Réunion demain 14h30 à 16h », « dentiste mardi 9h », « rendre le rapport vendredi »
-    static func moment(_ raw: String, now: Date = Date()) -> Moment? {
-        var words = raw, date: Date?, start: Int?, end: Int?
-        func cut(_ r: Range<String.Index>) { words.replaceSubrange(r, with: " ") }
-        if let m = words.firstMatch(of: /(?i)(?:de\s+|à\s+)?\b(\d{1,2})\s*(?:h|:)\s*(\d{2})?\s*(?:à|-|a)\s*(\d{1,2})\s*(?:h|:)\s*(\d{2})?/) { start = Int(m.1)! * 60 + (m.2.flatMap { Int($0) } ?? 0); end = Int(m.3)! * 60 + (m.4.flatMap { Int($0) } ?? 0); cut(m.range) }
-        else if let m = words.firstMatch(of: /(?i)(?:à\s+)?\b(\d{1,2})\s*(?:h|:)\s*(\d{2})?\b/) { start = Int(m.1)! * 60 + (m.2.flatMap { Int($0) } ?? 0); cut(m.range) }
-        var length: Int?
-        if let m = words.firstMatch(of: /(?i)pendant\s+(\d+)\s*(min|h)/) { length = Int(m.1)! * (m.2.lowercased() == "h" ? 60 : 1); cut(m.range) }
-        let plain = words.split(separator: " ").map(String.init)
-        search: for n in stride(from: 3, through: 1, by: -1) where plain.count >= n {
-            for i in 0...(plain.count - n) {
-                if let d = day(plain[i..<(i + n)].joined(separator: " "), from: now) {
-                    date = d
-                    var rest = plain
-                    rest.removeSubrange(i..<(i + n))
-                    if i > 0, ["le", "ce", "pour"].contains(rest[i - 1].lowercased()) { rest.remove(at: i - 1) }
-                    words = rest.joined(separator: " ")
-                    break search
-                }
-            }
-        }
-        guard date != nil || start != nil, start.map({ $0 < 1440 }) ?? true else { return nil }
-        let c = Calendar.current, base = date ?? c.startOfDay(for: now)
-        var when = c.date(byAdding: .minute, value: start ?? 0, to: base) ?? base
-        if date == nil, when < now { when = c.date(byAdding: .day, value: 1, to: when)! }
-        let title = words.split(separator: " ").joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-"))
-        guard !title.isEmpty else { return nil }
-        return Moment(date: when, minutes: length ?? (start != nil && end != nil && end! > start! ? end! - start! : 60), title: title.prefix(1).uppercased() + title.dropFirst(), timed: start != nil)
     }
 }
 

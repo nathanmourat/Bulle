@@ -133,7 +133,10 @@ enum Shell {
 
 enum Store {
     static let folder: URL = {
-        let u = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/Bulle")
+        var u = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/Bulle")
+        #if DEBUG       // l'album d'essai ne lit ni n'écrit jamais les vraies données
+        if let i = CommandLine.arguments.firstIndex(where: { $0 == "--album" || $0 == "--donnees" }), let to = CommandLine.arguments[safe: i + 1] { u = URL(fileURLWithPath: to).appending(path: "donnees") }
+        #endif
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
     }()

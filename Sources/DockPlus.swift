@@ -169,7 +169,6 @@ extension DockModel {
 // MARK: - Dépôts sur le dock
 
 enum DockDrop {
-    static let types: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .string]
     /// Texte lâché sur une app : un fichier texte si elle sait en ouvrir, sinon un collage.
     static func text(_ s: String, on a: DockApp, _ m: DockModel) {
         let f = FileManager.default.temporaryDirectory.appending(path: "Texte.txt")

@@ -42,10 +42,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Wallpaper.shared.refresh()
         buildPanels()
         buildDocks()
+        DispatchQueue.main.async { Boot.ready() }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 60) { GifMovie.clean() }
         buildStatusItem()
         Agenda.shared.start()
         Pet.ground = { [weak self] in
-            guard Prefs.shared.edge == .bottom, let d = self?.docks.first, d.hover.visible else { return nil }
+            guard let d = self?.docks.first, d.edge == .bottom, d.hover.visible else { return nil }
             var r = d.restRect; r.size.height -= 2; return r
         }
         if Safe.mode { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Toast.show("bandage", "Mode sans échec : ni widgets, ni thème. Relance Bulle pour en sortir.", seconds: 15, button: "Relancer") { Prefs.restart() } } }
@@ -871,6 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 if CommandLine.arguments.contains("--extension") { Extensions.child() }
 #if DEBUG
 if CommandLine.arguments.contains("--catalogue") { print(Catalogue.text); exit(0) }
+if let i = CommandLine.arguments.firstIndex(of: "--album"), let to = CommandLine.arguments[safe: i + 1] { Album.run(to) }
 if CommandLine.arguments.contains("--evasion") { Extensions.tryOut() }
 if CommandLine.arguments.contains("--tests") { Tests.run() }
 #endif

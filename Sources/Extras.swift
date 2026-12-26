@@ -178,7 +178,8 @@ struct Command {
     let name: String
     let symbol: String
     let words: String
-    let run: () -> Void
+    let action: () -> Void
+    func run() { if opt("lab.dev") { Journal.note("Commande", name) }; action() }
 
     static var settings: () -> Void = {}
     /// Commandes ajoutées par chaque thème.
@@ -264,7 +265,7 @@ enum Doctor {
         return """
         Bulle \(Lab.version) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
         Écrans : \(NSScreen.screens.map { "\(Int($0.frame.width))×\(Int($0.frame.height)) à \($0.maximumFramesPerSecond) Hz" }.joined(separator: ", "))
-        Mémoire : \(Int(Usage.shared.memory)) Mo · mode léger : \(Pulse.shared.eco ? "oui" : "non") · plantages enregistrés : \(crashes)
+        Mémoire : \(Int(Usage.shared.memory)) Mo · mode léger : \(Pulse.shared.eco ? "oui" : "non") · plantages enregistrés : \(crashes) · ouverture : \(Fmt.n(Boot.length * 1000, 3)) ms
         Dock : \(p.edge.name.lowercased()), \(DockModel.shared.cells) cases, icônes \(Int(p.iconSize)) pt, loupe \(Int(p.magnify * 100)) %, thème \(p.theme.name.lowercased())
         Autorisations : \(perms.rows.map { "\($0.name) \($0.ok ? "oui" : Doctor.blocked($0.service, $0.ok) ? "BLOQUÉE" : "non")" }.joined(separator: ", "))
         """

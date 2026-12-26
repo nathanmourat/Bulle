@@ -507,7 +507,7 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Arrêter les aperçus en direct quand le Mac chauffe**
 - **Afficher les images par seconde**
 - **Noter les ralentissements et leur cause** : Dans le journal de Bulle.
-- **Mode développeur** : Journal en direct et commandes d'essai.
+- **Mode développeur** : Le journal note aussi chaque commande lancée et chaque travail de plus de 20 ms.
 - **Activer les extensions** : De petits programmes écrits par d'autres. Ils tournent à part, sans accès au réseau ni à tes fichiers.
 
 ## Commandes

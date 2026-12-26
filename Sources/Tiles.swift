@@ -354,7 +354,8 @@ struct TileView: View {
     }
 
     private var word: some View {
-        let l = list(text), w = l.isEmpty ? "énergie" : l[dayNumber % l.count]
+        // Le mot du jour, ou le suivant que le dictionnaire connaît.
+        let l = list(text), k = l.isEmpty ? 0 : dayNumber % l.count, w = (l[k...] + l[..<k]).first { Words.define($0) != nil } ?? l[safe: k] ?? "énergie"
         return VStack(alignment: .leading, spacing: 5) { Text(w).font(.bulle(size: 18, weight: .semibold, design: .serif)); ScrollView(showsIndicators: false) { Text(Words.define(w) ?? "Pas de définition dans le dictionnaire de macOS.").font(.bulle(size: 12)).frame(maxWidth: .infinity, alignment: .leading) } }
     }
     private var formula: some View {
@@ -465,8 +466,9 @@ struct MonthTile: View {
             Text(s.now.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "fr_FR"))).capitalized).font(.bulle(size: 13, weight: .semibold))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 3) {
                 ForEach(0..<7, id: \.self) { Text(["D", "L", "M", "M", "J", "V", "S"][($0 + c.firstWeekday - 1) % 7]).font(.bulle(size: 10)).opacity(0.6) }
-                ForEach(0..<lead, id: \.self) { Color.clear.frame(height: 22).id("v\($0)") }
-                ForEach(1...n, id: \.self) { d in Text("\(d)").font(.bulle(size: 11, weight: d == today ? .bold : .regular)).frame(width: 23, height: 23).background(d == today ? AnyShapeStyle(.bad) : AnyShapeStyle(Color.orange.opacity(min(0.75, Double(busy[d] ?? 0) * 0.18))), in: .circle).foregroundStyle(d == today ? .white : Look.ink) }
+                // Identifiants distincts de ceux des sept jours : sinon la première semaine disparaît.
+                ForEach(-lead..<0, id: \.self) { _ in Color.clear.frame(height: 22) }
+                ForEach((1...n).map { $0 + 100 }, id: \.self) { k in let d = k - 100; Text("\(d)").font(.bulle(size: 11, weight: d == today ? .bold : .regular)).frame(width: 23, height: 23).background(d == today ? AnyShapeStyle(.bad) : AnyShapeStyle(Color.orange.opacity(min(0.75, Double(busy[d] ?? 0) * 0.18))), in: .circle).foregroundStyle(d == today ? .white : Look.ink) }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }

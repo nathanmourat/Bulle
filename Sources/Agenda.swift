@@ -74,8 +74,13 @@ final class Agenda: ObservableObject {
             .reduce(into: [:]) { $0[Calendar.current.component(.day, from: $1.startDate), default: 0] += 1 }
     }
 
-    var eventsAllowed: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
-    var remindersAllowed: Bool { EKEventStore.authorizationStatus(for: .reminder) == .fullAccess }
+    #if DEBUG
+    private var hidden: Bool { Album.folder != nil }       // rien de personnel dans l'album d'essai
+    #else
+    private var hidden: Bool { false }
+    #endif
+    var eventsAllowed: Bool { !hidden && EKEventStore.authorizationStatus(for: .event) == .fullAccess }
+    var remindersAllowed: Bool { !hidden && EKEventStore.authorizationStatus(for: .reminder) == .fullAccess }
 
     func askReminders() {
         guard EKEventStore.authorizationStatus(for: .reminder) == .notDetermined else { Run.settings("com.apple.preference.security?Privacy_Reminders"); return }

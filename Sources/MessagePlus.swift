@@ -79,11 +79,11 @@ enum Msg {
         @StateObject private var q = Box("")
         var body: some View { VStack {
             HStack { TextField("Chercher", text: $q.v); Button("Vider") { b.list = [] } }
-            if b.list.isEmpty { ContentUnavailableView("Aucun message", systemImage: "bubble.left") }
-            List(b.list.filter { q.v.isEmpty || LauncherModel.fold($0.text).contains(LauncherModel.fold(q.v)) }) { p in HStack {
+            if b.list.isEmpty { ContentUnavailableView("Aucun message", systemImage: "bubble.left").frame(maxHeight: .infinity) }
+            else { List(b.list.filter { q.v.isEmpty || LauncherModel.fold($0.text).contains(LauncherModel.fold(q.v)) }) { p in HStack {
                 Image(systemName: p.symbol).foregroundStyle(kind(p.symbol).color).frame(width: 22); VStack(alignment: .leading) { Text(p.text).textSelection(.enabled); Text(p.at.formatted(date: .omitted, time: .shortened) + (p.count > 1 ? ", \(p.count) fois" : "")).font(.caption).foregroundStyle(.secondary) }
                 Spacer(); if let t = p.button { Button(tr(t)) { p.act() } }; Button { Clipboard.shared.copy(p.text) } label: { Image(systemName: "doc.on.doc") }.accessibilityLabel("Copier")
-            } }
+            } } }
         }.padding() }
     }
 

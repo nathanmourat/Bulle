@@ -51,11 +51,12 @@ PARTIEL = {
  973: "événements d'abord, vérification de sécurité toutes les 3 secondes",
  979: "une sauvegarde datée par jour, en plusieurs fichiers",
  980: "un fichier par thème, sans modules séparés",
+ 990: "se compile ; sous Rosetta, tous les essais passent sauf ceux des extensions ; aucun vrai Mac Intel essayé",
  993: "fichier prêt, utilisable seulement avec un accès au dépôt privé",
 }
 A_FAIRE = {}
 ESSAI = {   # écrits, jamais essayés pour de vrai : matériel, réseau, son ou autorisation
- 396: "source solaire indisponible pendant l'essai", 564: "aucun AirPods essayé", 583: "geste non essayé", 595: "aucune manette essayée", 597: "aucune imprimante essayée", 598: "aucun scanner essayé",
+ 985: "outil prêt ; contrôle de quelques secondes seulement, sans fuite", 396: "source solaire indisponible pendant l'essai", 564: "aucun AirPods essayé", 583: "geste non essayé", 595: "aucune manette essayée", 597: "aucune imprimante essayée", 598: "aucun scanner essayé",
  608: "son non écouté", 611: "son non écouté", 612: "son non écouté", 679: "aucun iPad essayé", 762: "aucune version publiée", 764: "aucune version publiée", 766: "un seul Mac", 919: "dépend de ton raccourci", 933: "Contrôle de sélection non essayé",
 }
 def note(n):

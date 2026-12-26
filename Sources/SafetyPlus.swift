@@ -337,7 +337,7 @@ struct Welcome: View {
 struct Manual: View {
     private static let text = Bundle.main.url(forResource: "README", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "Mode d'emploi absent de cette copie de Bulle."
     /// Un chapitre par titre « ## ».
-    static func parts(_ s: String) -> [(String, String)] { let p = s.components(separatedBy: "\n## "); return [("Présentation", p[0])] + p.dropFirst().map { x in let l = x.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false); return (String(l[0]), l.count > 1 ? String(l[1]) : "") } }
+    static func parts(_ s: String) -> [(String, String)] { let p = s.replacing(#/(?s)\n### En images\n.*?(?=\n## )/#, with: "").replacing(#/<\/?[a-z][^>\n]*>/#, with: "").replacingOccurrences(of: "\n---\n", with: "\n").components(separatedBy: "\n## ").filter { !$0.hasPrefix("Sommaire") }; return [("Présentation", p[0].trimmingCharacters(in: .whitespacesAndNewlines))] + p.dropFirst().map { x in let l = x.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false); return (String(l[0]), l.count > 1 ? String(l[1]) : "") } }
     static func show() { ToolWindow.show("Mode d'emploi", CGSize(width: 820, height: 620)) { Manual() } }
     @StateObject private var at = Box(0)
     @StateObject private var q = Box("")

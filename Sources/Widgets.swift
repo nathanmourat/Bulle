@@ -1270,7 +1270,7 @@ private struct WidgetRow: View {
             Button("Alléger") { store.lighten(w.id) }
             Button(w.nightFile.isEmpty ? "Image de nuit…" : "Sans image de nuit") { if w.nightFile.isEmpty { store.chooseExtra(w.id, \.nightFile) } else { store.change(w.id) { $0.nightFile = "" } } }
         }
-        Picker("Forme", selection: Binding(get: { w.shape }, set: { store.setShape(w.id, $0) })) { ForEach(ImageWidget.Shape.allCases, id: \.self) { Text($0.name) } }
+        Picker("Forme", selection: Binding(get: { w.shape }, set: { store.setShape(w.id, $0) })) { ForEach(ImageWidget.Shape.allCases, id: \.self) { Text(tr($0.name)) } }
         if w.shape == .custom { Button("Choisir le SVG de la forme…") { store.chooseExtra(w.id, \.maskFile) } }
         Picker("Filtre", selection: bind(\.filter)) { ForEach(ImageWidget.filters.indices, id: \.self) { Text(ImageWidget.filters[$0]).tag($0) } }
         Toggle("Teinter selon le fond d'écran", isOn: bind(\.tintWall))

@@ -278,7 +278,7 @@ struct NetReport: View {
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 14) {
             Text("Données par jour, en Go").font(.headline)
-            Chart(u.list.suffix(30), id: \.day) { BarMark(x: .value("Jour", String($0.day.suffix(5))), y: .value("Go", ($0.down + $0.up) / 1e9)) }.frame(height: 110)
+            Chart(u.list.suffix(30), id: \.day) { BarMark(x: .value("Jour", String($0.day.suffix(5))), y: .value("Go", ($0.down + $0.up) / 1e9), width: .fixed(14)) }.frame(height: 110)
             if let t = u.list.last { Text("Aujourd'hui : ↓ \(Fmt.bytes(t.down)), ↑ \(Fmt.bytes(t.up))" + (t.phone > 0 ? ", dont \(Fmt.bytes(t.phone)) sur le téléphone" : "")) }
             Text("Par app, depuis son lancement").font(.headline)
             ForEach(apps.v.prefix(10)) { a in HStack { Text(a.name); Spacer(); Text("↓ \(Fmt.bytes(a.down))  ↑ \(Fmt.bytes(a.up))").monospacedDigit() } }

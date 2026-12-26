@@ -66,13 +66,25 @@ enum Look {
     }
 }
 
+/// Le verre de macOS. L'album d'essai, dessiné hors écran, le remplace par un fond uni.
+private struct Pane<S: Shape>: ViewModifier {
+    var shape: S, tint: Double
+    func body(content: Content) -> some View {
+        #if DEBUG
+        if Album.folder != nil { content.background(.white.opacity(0.1), in: shape) } else { glass(content) }
+        #else
+        glass(content)
+        #endif
+    }
+    private func glass(_ c: Content) -> some View { c.glassEffect((Style.now.regular ? Glass.regular : .clear).tint(Look.tint(tint)), in: shape) }
+}
 private struct BulleGlass<S: Shape>: ViewModifier {
     @ObservedObject private var prefs = Prefs.shared
     var shape: S
     var tint: Double
     func body(content: Content) -> some View {
         content.tracking(Access.spacing).foregroundStyle(Look.ink)
-            .glassEffect((Style.now.regular ? Glass.regular : .clear).tint(Look.tint(tint)), in: shape)
+            .modifier(Pane(shape: shape, tint: tint))
             .overlay(Rim(shape: shape))
             .shadow(color: .black.opacity(prefs.shadow), radius: prefs.shadow > 0 ? 12 : 0, y: prefs.shadow > 0 ? 5 : 0)
             .environment(\.colorScheme, Look.light ? .light : .dark)

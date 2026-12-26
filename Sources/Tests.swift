@@ -253,7 +253,11 @@ enum Tests {
         same(Set(Opts.groups.flatMap(\.list).map(\.id)).count, Opts.groups.flatMap(\.list).count, "aucun réglage en double")
         let lab = FileManager.default.temporaryDirectory.appending(path: "bulle-essai-\(UUID().uuidString)"); for p in ["Library/Caches/com.essai.app", "Library/Caches/com.essai.autre", "Library/Preferences"] { try? FileManager.default.createDirectory(at: lab.appending(path: p), withIntermediateDirectories: true) }
         try? Data().write(to: lab.appending(path: "Library/Preferences/com.essai.app.plist")); same(Uninstall.related("com.essai.app", "Essai", home: lab.path).map(\.lastPathComponent), ["com.essai.app", "com.essai.app.plist"], "désinstallation : seulement les fichiers de l'app"); same(Uninstall.related("com", "Essai", home: lab.path).count, 0, "identifiant trop court refusé"); try? FileManager.default.removeItem(at: lab)
-        same(Manual.parts("intro\n## Un\na\n## Deux\nb").map { $0.0 }, ["Présentation", "Un", "Deux"], "chapitres du mode d'emploi"); same(Guardian.boot > 1.6e9, true, "heure de démarrage")
+        do { let d = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString); try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); for i in 1...4 { try? Data(count: 1000).write(to: d.appending(path: "\(i)")) }
+            GifMovie.clean(in: d, 2500); same((try? FileManager.default.contentsOfDirectory(atPath: d.path))?.count, 2, "ménage des animations gardées"); try? FileManager.default.removeItem(at: d) }
+        do { Boot.ready(); same(Boot.length > 0 && Boot.length < 600, true, "temps d'ouverture mesuré") }
+        same(LauncherModel.fold("Cœur Élancé"), "coeur elance", "œ s'écrit aussi oe"); same(Emoji.matching("coeur").isEmpty, false, "émoji cœur tapé sans œ"); same(Science.answers("section 32 A 25 m 3 %").isEmpty, false, "section de câble")
+        same(Manual.parts("<p>intro</p>\n### En images\n![a](b)\n## Sommaire\nx\n## Un\na\n## Deux\nb").map { $0.0 }, ["Présentation", "Un", "Deux"], "chapitres du mode d'emploi"); same(Guardian.boot > 1.6e9, true, "heure de démarrage")
 
         // Captures
         let page = Shots.draw(120, 400) { g in for y in 0..<400 { let v = Double((y * 7919 + y * y) % 251) / 251; g.setFillColor(CGColor(gray: v, alpha: 1)); g.fill(CGRect(x: 0, y: y, width: 120, height: 1)) } }!

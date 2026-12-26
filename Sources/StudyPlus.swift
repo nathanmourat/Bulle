@@ -121,7 +121,7 @@ struct StudyView: View {
     private var subjects: some View {
         VStack(alignment: .leading) {
             let l = courses.list, all = Course.mean(l.compactMap { c in c.mean.map { ($0, c.coef) } })
-            Text("Moyenne générale : \(all.map { Fmt.n($0, 4) } ?? "aucune note") · Crédits validés : " + Set(l.map(\.semester)).sorted().map { n in "S\(n) \(Fmt.n(l.filter { $0.semester == n && ($0.mean ?? 0) >= 10 }.map(\.credits).reduce(0, +)))/\(Fmt.n(l.filter { $0.semester == n }.map(\.credits).reduce(0, +)))" }.joined(separator: ", ")).font(.headline)
+            Text("Moyenne générale : \(all.map { Fmt.n($0, 4) } ?? "aucune note") " + (l.isEmpty ? "" : " · Crédits validés : ") + Set(l.map(\.semester)).sorted().map { n in "S\(n) \(Fmt.n(l.filter { $0.semester == n && ($0.mean ?? 0) >= 10 }.map(\.credits).reduce(0, +)))/\(Fmt.n(l.filter { $0.semester == n }.map(\.credits).reduce(0, +)))" }.joined(separator: ", ")).font(.headline)
             List { ForEach($courses.list) { $c in VStack(alignment: .leading) {
                 HStack { TextField("Matière", text: $c.name).font(.headline); Text("Coef."); number("", $c.coef); Text("Crédits"); number("", $c.credits); Stepper("S\(c.semester)", value: $c.semester, in: 1...10); Text(c.mean.map { Fmt.n($0, 4) } ?? "–").bold().monospacedDigit(); Button { picked.v = picked.v == c.id ? nil : c.id } label: { Image(systemName: "chevron.down") }.buttonStyle(.plain).accessibilityLabel("Détails") }
                 if picked.v == c.id {

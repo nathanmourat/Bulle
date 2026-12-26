@@ -121,7 +121,7 @@ struct RulesSection: View {
         Section("Règles : quand ceci arrive, faire cela") {
             ForEach($r.list) { $x in VStack(alignment: .leading) {
                 HStack { Toggle("", isOn: $x.on).labelsHidden().accessibilityLabel("Règle active"); TextField("Nom", text: $x.name).labelsHidden(); Text(x.fired == 0 ? "" : "\(x.fired) fois").font(.caption).foregroundStyle(.secondary); Button("Essayer") { ToolText.show("Essai de « \(x.name) »", r.test(x)) }; Button { let id = x.id; r.list.removeAll { $0.id == id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer la règle") }
-                Picker("Quand", selection: $x.event) { ForEach(Rules.events, id: \.0) { Text($0.1).tag($0.0) } }
+                Picker("Quand", selection: $x.event) { ForEach(Rules.events, id: \.0) { Text(tr($0.1)).tag($0.0) } }
                 if let e = Rules.events.first(where: { $0.0 == x.event }), !e.2.isEmpty { TextField("Précision", text: $x.value, prompt: Text(e.2)) }
                 TextField("Seulement si", text: $x.when, prompt: Text("wifi:Maison et non jour:dimanche")).foregroundStyle(Cond.valid(x.when) ? Color.primary : .bad); TextField("Faire", text: $x.deed, prompt: Text("Action ; attendre:3 ; action"))
             } }

@@ -309,7 +309,7 @@ struct CtlSection: View {
                 ForEach(s.now) { t in
                     HStack {
                         Image(systemName: t.kind == "deed" ? (t.symbol.isEmpty ? "star" : t.symbol) : CtlDef.of(t.kind)?.symbol ?? "square.grid.2x2").frame(width: 22)
-                        Text(t.kind == "deed" ? t.name : CtlDef.blocks[t.kind] ?? CtlDef.of(t.kind)?.name ?? t.kind); Spacer()
+                        Text(tr(t.kind == "deed" ? t.name : CtlDef.blocks[t.kind] ?? CtlDef.of(t.kind)?.name ?? t.kind)); Spacer()
                         Picker("", selection: Binding(get: { t.cols }, set: { v in change { l in if let i = l.firstIndex(where: { $0.id == t.id }) { l[i].cols = v } } })) { Text("Petite").tag(1); Text("Moyenne").tag(2); Text("Large").tag(4) }.labelsHidden().fixedSize()
                         Button { change { $0.removeAll { $0.id == t.id } } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer")
                     }

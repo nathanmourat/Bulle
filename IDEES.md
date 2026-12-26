@@ -1150,12 +1150,12 @@
 982. Tests d'affichage par comparaison d'images → ✅
 983. Tests avec plusieurs écrans simulés → ✅
 984. Tests d'import des anciennes versions → ✅
-985. Tests de longue durée pour repérer les fuites de mémoire → ✅
+985. Tests de longue durée pour repérer les fuites de mémoire → ✅ écrit, 🔸 non essayé : outil prêt ; contrôle de quelques secondes seulement, sans fuite
 986. Tests lancés automatiquement à chaque envoi sur GitHub → ✅
 987. Analyse du code à chaque envoi → ✅
 988. Note de version générée à partir des changements → ✅
 989. Compilation plus rapide en version d'essai → ✅
-990. Version pour Mac Intel → ✅
+990. Version pour Mac Intel → 🟡 en partie : se compile ; sous Rosetta, tous les essais passent sauf ceux des extensions ; aucun vrai Mac Intel essayé
 991. Version vérifiée par Apple, avec compte développeur → ❌ impossible : demande un compte développeur Apple payant
 992. Mise à jour intégrée et signée → ✅
 993. Installation par Homebrew → 🟡 en partie : fichier prêt, utilisable seulement avec un accès au dépôt privé

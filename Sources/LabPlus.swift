@@ -8,7 +8,7 @@ let labOptions = OptGroup(name: "Mesures et essais", symbol: "gauge", list: [
     tog("lab.movie", "Alléger les longues images animées", "Elles sont converties une fois en vidéo, que la puce graphique lit presque sans mémoire.", true, then: { Widgets.shared.reload() }),
     tog("lab.hidden", "Mettre en pause les widgets presque cachés", "Ceux dont moins d'un cinquième se voit.", true), tog("lab.hot", "Arrêter les aperçus en direct quand le Mac chauffe", "", true),
     tog("lab.fps", "Afficher les images par seconde", then: { Rate.shared.update() }), tog("lab.slow", "Noter les ralentissements et leur cause", "Dans le journal de Bulle.", then: { Stall.update() }),
-    tog("lab.dev", "Mode développeur", "Journal en direct et commandes d'essai."), tog("lab.ext", "Activer les extensions", "De petits programmes écrits par d'autres. Ils tournent à part, sans accès au réseau ni à tes fichiers.", then: { Extensions.shared.load() }),
+    tog("lab.dev", "Mode développeur", "Le journal note aussi chaque commande lancée et chaque travail de plus de 20 ms.", then: { if opt("lab.dev") { Lab.live() } }), tog("lab.ext", "Activer les extensions", "De petits programmes écrits par d'autres. Ils tournent à part, sans accès au réseau ni à tes fichiers.", then: { Extensions.shared.load() }),
 ])
 
 // MARK: - Mesures
@@ -16,9 +16,9 @@ let labOptions = OptGroup(name: "Mesures et essais", symbol: "gauge", list: [
 /// Temps passé sur le fil principal, par fonction.
 enum Cost {
     struct Line { var n = 0, total = 0.0, worst = 0.0 }
-    private(set) static var lines: [String: Line] = [:], since = Date(), last = "affichage"
-    static func time(_ name: String, _ f: () -> Void) { let t = CACurrentMediaTime(); last = name; f(); let d = CACurrentMediaTime() - t; var l = lines[name] ?? Line(); l.n += 1; l.total += d; l.worst = max(l.worst, d); lines[name] = l; last = "affichage" }
-    static func reset() { lines = [:]; since = Date() }
+    private(set) static var lines: [String: Line] = [:]; static let since = Date(); private(set) static var last = "affichage"
+    static func time(_ name: String, _ f: () -> Void) { let t = CACurrentMediaTime(); last = name; f(); let d = CACurrentMediaTime() - t; var l = lines[name] ?? Line(); l.n += 1; l.total += d; l.worst = max(l.worst, d); lines[name] = l; last = "affichage"
+        if d > 0.02, opt("lab.dev") { Journal.note("Travail", "\(name) : \(Int(d * 1000)) ms") } }
     /// Mémoire réellement prise à macOS et temps de processeur du programme.
     static var usage: (memory: Double, cpu: Double) {
         var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / 4); _ = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
@@ -126,7 +126,7 @@ enum GifMovie {
         lock.lock(); let no = bad.contains(u.path); lock.unlock(); if no { return nil }; if write(p, pixels, to: u) { return u }; lock.lock(); bad.insert(u.path); lock.unlock(); return nil
     }
     /// Au plus 400 Mo ; les plus anciennes partent d'abord.
-    static func clean(_ limit: Int = 400_000_000) { let k: [URLResourceKey] = [.fileSizeKey, .contentAccessDateKey]; let l = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: k)) ?? []).map { u in (u, (try? u.resourceValues(forKeys: Set(k)))) }.sorted { ($0.1?.contentAccessDate ?? .distantPast) > ($1.1?.contentAccessDate ?? .distantPast) }; var t = 0; for (u, v) in l { t += v?.fileSize ?? 0; if t > limit { try? FileManager.default.removeItem(at: u) } } }
+    static func clean(in folder: URL = folder, _ limit: Int = 400_000_000) { let k: [URLResourceKey] = [.fileSizeKey, .contentAccessDateKey]; let l = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: k)) ?? []).map { u in (u, (try? u.resourceValues(forKeys: Set(k)))) }.sorted { ($0.1?.contentAccessDate ?? .distantPast) > ($1.1?.contentAccessDate ?? .distantPast) }; var t = 0; for (u, v) in l { t += v?.fileSize ?? 0; if t > limit { try? FileManager.default.removeItem(at: u) } } }
 }
 
 // MARK: - Extensions

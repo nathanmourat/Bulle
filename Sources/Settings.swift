@@ -89,7 +89,7 @@ private struct LookTab: View {
     var body: some View {
         Form {
             Section("Dock") {
-                Picker("Position", selection: $p.edge) { ForEach(Edge.allCases, id: \.self) { Text($0.name) } }
+                Picker("Position", selection: $p.edge) { ForEach(Edge.allCases, id: \.self) { Text(tr($0.name)) } }
                 slider("Taille des icônes", $p.iconSize, 30...72, "\(Int(p.iconSize)) pt")
                 slider("Force de la loupe", $p.magnify, 0...1, p.magnify < 0.01 ? "Aucune" : "+\(Int((p.magnify * 100).rounded())) %")
                 slider("Espacement", $p.gap, 0...24, "\(Int(p.gap)) pt")
@@ -97,7 +97,7 @@ private struct LookTab: View {
                 slider("Ombre", $p.shadow, 0...0.8, "\(Int((p.shadow * 100).rounded())) %")
             }
             Section("Verre") {
-                Picker("Thème", selection: $p.theme) { ForEach(Theme.allCases, id: \.self) { Text($0.name) } }
+                Picker("Thème", selection: $p.theme) { ForEach(Theme.allCases, id: \.self) { Text(tr($0.name)) } }
                 if p.theme == .color { color("Couleur", $p.themeColor) }
                 slider("Teinte", $p.tint, 0...0.7, "\(Int((p.tint * 100).rounded())) %")
                 Toggle("Icônes d'une même couleur", isOn: $p.tintIcons)
@@ -129,14 +129,14 @@ private struct LookTab: View {
     }
 
     private func color(_ title: String, _ value: Binding<RGB>) -> some View {
-        ColorPicker(title, selection: Binding(get: { value.wrappedValue.color }, set: { value.wrappedValue = RGB($0) }), supportsOpacity: false)
+        ColorPicker(tr(title), selection: Binding(get: { value.wrappedValue.color }, set: { value.wrappedValue = RGB($0) }), supportsOpacity: false)
     }
 }
 
 func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ text: String) -> some View {
-    LabeledContent(title) {
+    LabeledContent(tr(title)) {
         HStack {
-            Slider(value: value, in: range).labelsHidden().accessibilityLabel(title)
+            Slider(value: value, in: range).labelsHidden().accessibilityLabel(tr(title))
             Text(text).monospacedDigit().foregroundStyle(.secondary).frame(width: 60, alignment: .trailing)
         }
     }
@@ -283,8 +283,8 @@ private struct KeyRow: View {
     @ObservedObject private var p = Prefs.shared
     @StateObject private var monitor = Box<Any?>(nil)
     var body: some View {
-        LabeledContent(action.name) {
-            Button(monitor.v == nil ? action.shortcut.label : "Tape la combinaison…") { monitor.v == nil ? listen() : stop() }.monospaced().frame(minWidth: 90)
+        LabeledContent(tr(action.name)) {
+            Button(monitor.v == nil ? action.shortcut.label : tr("Tape la combinaison…")) { monitor.v == nil ? listen() : stop() }.monospaced().frame(minWidth: 90)
         }
         .onDisappear(perform: stop)
     }
@@ -323,8 +323,8 @@ private struct SystemTab: View {
                             Button("Autoriser…", action: r.ask)
                         }
                     } label: {
-                        Text(r.name)
-                        Text(Doctor.blocked(r.service, r.ok) ? "Elle marchait avant : macOS la bloque, ou tu l'as retirée." : r.use)
+                        Text(tr(r.name))
+                        Text(tr(Doctor.blocked(r.service, r.ok) ? "Elle marchait avant : macOS la bloque, ou tu l'as retirée." : r.use))
                     }
                 }
             }

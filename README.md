@@ -2,7 +2,9 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 4.0 · macOS 26 ou plus récent · Mac Apple Silicon (Intel compilable, non essayé) · français, anglais, espagnol</p>
+<p align="center">Version 4.0 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
+
+<p align="center"><img src="docs/images/dock.gif" alt="La loupe du dock suit le curseur" width="900"></p>
 
 ---
 
@@ -47,6 +49,19 @@ Bulle ajoute un deuxième dock, en verre, au bord de l'écran. Le Dock de macOS 
 | **Fenêtres** | aperçu au survol, placement au clavier, dispositions enregistrées |
 | **Recherche** | apps, fichiers, calculs, unités, devises, dictionnaire, commandes, sites |
 | **Travail** | minuteurs, Pomodoro, agenda, rappels, note, compte à rebours |
+
+### En images
+
+Images dessinées par Bulle elle-même, avec des données d'exemple (`Bulle --album`). Le vrai verre de macOS, lui, laisse voir ce qui est derrière.
+
+| | |
+|---|---|
+| ![Recherche](docs/images/recherche.png) | ![Réglages](docs/images/reglages.png) |
+| ![Diagramme de Bode](docs/images/bode.png) | ![Circuit de chauffage](docs/images/chauffage.png) |
+
+![Widgets](docs/images/widgets.png)
+
+![Tableau périodique](docs/images/elements.png)
 
 ## Installation
 
@@ -253,9 +268,19 @@ L'export produit un fichier avec tous les réglages, à reprendre sur un autre M
 - Le mode léger s'active seul sur batterie.
 - « Réduire les animations » de macOS est respecté.
 
-Mesures sur un MacBook Air : **1,2 à 1,4 % de processeur**, 105 Mo de mémoire avec le dock seul, 159 Mo avec les réglages ouverts. Les valeurs en direct sont dans **Réglages > Système**.
+Mesures de la version 4.0 sur un MacBook Air à puce Apple, 16 Go de mémoire :
 
-Un GIF court ajoute très peu de travail au processeur. Un GIF très long (240 images de 640 × 400 à l'essai) ajoute environ 2 % de processeur et jusqu'à 200 Mo de mémoire. Au-delà d'une certaine longueur, il est lu image par image : moins de mémoire, mais jusqu'à 15 % de processeur.
+| | |
+|---|---|
+| Ouverture | 0,40 à 0,48 s (trois essais) |
+| Mémoire, dock seul | 108 Mo |
+| Processeur au repos | 0,2 à 0,5 % d'un cœur |
+| GIF très long (240 images de 800 × 600) | + 8 Mo, contre + 105 Mo sans la conversion en vidéo |
+| Fuites de mémoire | aucune trouvée par l'outil `leaks` |
+
+Les valeurs en direct sont dans **Réglages > Système** et dans la commande « Coût de chaque fonction ».
+
+Un GIF long est converti une fois en vidéo, que la puce graphique lit presque sans mémoire. Ces vidéos restent dans le cache de Bulle, 400 Mo au plus. Sur Mac Intel, Bulle se compile ; avec Rosetta, les essais passent sauf les extensions, et aucun vrai Mac Intel n'a été essayé.
 
 ## Vie privée
 
@@ -369,6 +394,8 @@ Trois principes :
 | `./installe.sh` | compile, installe et ouvre |
 | `Outils/dmg.sh` | fabrique le fichier DMG |
 | `Outils/analyse.sh` | cherche secrets, réglages en double, accès réseau non prévus |
+| `Outils/orphelins.py` | cherche les fonctions jamais appelées et les réglages sans effet |
+| `Bulle --album dossier` | dessine les fenêtres dans des images, sans rien afficher (version d'essai) |
 | `Outils/fuites.sh` | suit la mémoire de Bulle pendant quelques minutes |
 | `Outils/notes.sh` | note de version à partir des changements |
 | `Outils/etat.py` | met à jour l'état des idées dans `IDEES.md` |

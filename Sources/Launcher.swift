@@ -89,7 +89,10 @@ final class LauncherModel: ObservableObject {
 
     static func file(_ path: String) -> Entry { Entry(id: path, name: (path as NSString).lastPathComponent, kind: .file, icon: NSWorkspace.shared.icon(forFile: path).fitted(38)) }
 
-    static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current) }
+    static func fold(_ s: String) -> String {
+        let t = s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        return t.utf8.contains(0xC5) || t.utf8.contains(0xC3) ? t.replacingOccurrences(of: "œ", with: "oe").replacingOccurrences(of: "æ", with: "ae") : t      // « coeur » trouve « cœur »
+    }
 
     /// Premier mot → site. « yt panneaux solaires »
     static let sites: [(key: String, name: String, url: String)] = [
