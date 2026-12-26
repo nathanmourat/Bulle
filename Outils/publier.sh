@@ -15,8 +15,10 @@ git fetch -q --tags origin; [[ $(git rev-list --count HEAD..origin/main) == 0 ]]
 plutil -replace CFBundleShortVersionString -string "$v" Info.plist
 plutil -replace CFBundleVersion -string $(($(plutil -extract CFBundleVersion raw Info.plist) + 1)) Info.plist
 trap 'git checkout -q Info.plist; echo "Arrêté : rien n'"'"'a été publié."' ZERR
-Outils/analyse.sh | tail -1
-./build.sh vite > build/publier.log 2>&1; Outils/essais.sh
+mkdir -p build; Outils/analyse.sh > build/analyse.log 2>&1 & a=$!
+./build.sh vite > build/publier.log 2>&1
+wait $a || { cat build/analyse.log; false; }
+tail -1 build/analyse.log; Outils/essais.sh
 ./build.sh > build/publier.log 2>&1
 codesign -d -r- build/Bulle.app 2>&1 | grep -q "certificate leaf" || { echo "Signature locale absente."; false; }
 codesign --verify --strict build/Bulle.app

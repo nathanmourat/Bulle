@@ -2,7 +2,7 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 4.3 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
+<p align="center">Version 5.0 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
 
 <p align="center"><img src="docs/images/dock.gif" alt="La loupe du dock suit le curseur" width="900"></p>
 
@@ -529,7 +529,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
-- **Pas encore publié** : 54 des 61 idées prioritaires de [IDEES-2.md](IDEES-2.md). Assistant, espaces de travail, thèmes et widgets partagés, tâches et Gantt, paquets Anki, règles à blocs, coffre de notes, dépôts Git.
+- **5.0** (26 décembre 2026) : 54 des 61 idées prioritaires de [IDEES-2.md](IDEES-2.md). Assistant, espaces de travail, thèmes et widgets partagés, tâches et Gantt, paquets Anki, règles à blocs, coffre de notes, dépôts Git.
 - **4.3** (26 décembre 2026) : batterie et nom des écouteurs corrigés.
 - **4.2** (26 décembre 2026) : mises à jour sans compte ni outil à installer.
 - **4.1** (26 décembre 2026) : mises à jour depuis Bulle, sorties de son inutilisables masquées.
