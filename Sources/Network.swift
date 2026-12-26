@@ -29,6 +29,7 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
     @Published var vpns: [(id: String, name: String, on: Bool)] = []
     @Published var online = true
     private let location = CLLocationManager()
+    var place: CLLocationCoordinate2D? { location.location?.coordinate }
     private let queue = DispatchQueue(label: "bulle.wifi")
     private let monitor = NWPathMonitor()
     private var last: (rx: UInt64, tx: UInt64, at: Date)?

@@ -44,11 +44,13 @@ final class Sound: ObservableObject {
     @Published var output: AudioDeviceID = 0
     @Published var input: AudioDeviceID = 0
     @Published var micMuted = false
-    @Published var apps: [(id: AudioObjectID, name: String, icon: NSImage?)] = []       // apps qui jouent du son
+    @Published var apps: [(id: AudioObjectID, name: String, icon: NSImage?, playing: Bool)] = []       // apps qui jouent du son
     @Published var gains: [AudioObjectID: Float] = [:]
+    private(set) var routes: [AudioObjectID: String] = [:]      // sortie choisie pour une app
     private var taps: [AudioObjectID: AppTap] = [:]
+    private var whole: AppTap?                                  // égaliseur de tout le Mac
     private var watched: AudioDeviceID = 0
-    private lazy var volumeChanged: AudioObjectPropertyListenerBlock = { _, _ in Status.shared.readVolume() }
+    private lazy var volumeChanged: AudioObjectPropertyListenerBlock = { _, _ in Status.shared.readVolume(); SoundRules.limit() }
 
     func start() {
         for s in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices] {
@@ -106,52 +108,78 @@ final class Sound: ObservableObject {
 
     func readApps() {
         apps = CA.ids(CA.system, kAudioHardwarePropertyProcessObjectList).compactMap { o in
-            guard CA.get(o, kAudioProcessPropertyIsRunningOutput, kAudioObjectPropertyScopeGlobal, UInt32(0)) == 1 || gains[o] != nil,
+            let on = CA.get(o, kAudioProcessPropertyIsRunningOutput, kAudioObjectPropertyScopeGlobal, UInt32(0)) == 1
+            guard on || gains[o] != nil || routes[o] != nil,
                   let pid = CA.get(o, kAudioProcessPropertyPID, kAudioObjectPropertyScopeGlobal, pid_t(0)), pid != getpid() else { return nil }
             let bundle = CA.string(o, kAudioProcessPropertyBundleID) ?? ""
             let running = NSWorkspace.shared.runningApplications
             let app = running.first { $0.processIdentifier == pid && $0.activationPolicy == .regular }
                 ?? running.first { $0.activationPolicy == .regular && $0.bundleIdentifier.map { bundle.hasPrefix($0) } == true }
             guard let app else { return nil }
-            return (o, app.localizedName ?? bundle, app.icon)
+            return (o, app.localizedName ?? bundle, app.icon, on)
         }
-        for id in taps.keys where !apps.contains(where: { $0.id == id }) { taps[id] = nil; gains[id] = nil }
+        for id in taps.keys where !apps.contains(where: { $0.id == id }) { taps[id] = nil; gains[id] = nil; routes[id] = nil }
     }
 
-    func setGain(_ id: AudioObjectID, _ g: Float) {
-        if g > 0.99 { taps[id] = nil; gains[id] = nil; return }
-        if let t = taps[id] { gains[id] = g; t.gain.pointee = g; return }
+    /// Objets audio de Bulle elle-même, toujours laissés de côté.
+    static var me: [AudioObjectID] { CA.ids(CA.system, kAudioHardwarePropertyProcessObjectList).filter { CA.get($0, kAudioProcessPropertyPID, kAudioObjectPropertyScopeGlobal, pid_t(0)) == getpid() } }
+
+    func setGain(_ id: AudioObjectID, _ g: Float, save: Bool = true) {
+        if save, opt("sound.remember"), let a = apps.first(where: { $0.id == id }) { var m = AppSounds.get(a.name); m.gain = g > 0.99 && g < 1.01 ? 1 : Double(g); AppSounds.set(m) }
+        if g > 0.99, g < 1.01, routes[id] == nil { taps[id] = nil; gains[id] = nil; applyEQ(); return }
+        gains[id] = g
+        if let t = taps[id] { t.mix.gain.pointee = g } else { open(id) }
+    }
+    func route(_ id: AudioObjectID, _ uid: String?, save: Bool = true) {
+        if save, opt("sound.remember"), let a = apps.first(where: { $0.id == id }) { var m = AppSounds.get(a.name); m.output = uid ?? ""; AppSounds.set(m) }
+        routes[id] = uid; taps[id] = nil
+        if uid == nil, gains[id] == nil { applyEQ() } else { open(id) }
+    }
+    private func open(_ id: AudioObjectID) {
         Private.audioCapture { ok in
-            guard ok, let uid = self.outputs.first(where: { $0.id == self.output })?.uid, let t = AppTap(process: id, output: uid, gain: g) else {
+            let main = self.outputs.first { $0.id == self.output }?.uid
+            guard ok, let uid = self.routes[id] ?? main, let t = AppTap(process: id, output: uid, gain: self.gains[id] ?? 1, eq: EQ.shared.list.first { $0.uid == uid && $0.on }) else {
+                self.gains[id] = nil; self.routes[id] = nil
                 Toast.show("speaker.slash", "Autorise Bulle à capter le son dans Réglages Système > Confidentialité")
                 return
             }
-            self.gains[id] = g
             self.taps[id] = t
+            self.applyEQ()
         }
+    }
+    /// Égaliseur de la sortie en cours. Les apps déjà captées à part gardent leur propre circuit.
+    func applyEQ() {
+        whole = nil
+        guard let uid = outputs.first(where: { $0.id == output })?.uid, let e = EQ.shared.list.first(where: { $0.uid == uid && $0.on }) else { for (id, t) in taps where routes[id] == nil { t.mix.count.pointee = 0 }; return }
+        for (id, t) in taps where routes[id] == nil { t.equalize(e) }
+        Private.audioCapture { ok in if ok { self.whole = AppTap(process: nil, excluding: Self.me + Array(self.taps.keys), output: uid, gain: Float(e.boost), eq: e) } }
     }
 
     private func rebuildTaps() {
-        let old = gains
         taps = [:]
-        gains = [:]
-        for (id, g) in old { setGain(id, g) }
+        for id in Set(gains.keys).union(routes.keys) { open(id) }
+        applyEQ()
+        Visual.shared.update()
+        Mic.listen()
     }
 }
 
 /// Capte le son d'une app, le coupe à la source et le rejoue plus bas sur la sortie choisie.
 final class AppTap {
-    let gain: UnsafeMutablePointer<Float>
+    let mix: Mix
+    private let rate: Double
     private var tap = AudioObjectID(0)
     private var aggregate = AudioObjectID(0)
     private var proc: AudioDeviceIOProcID?
 
-    init?(process: AudioObjectID, output: String, gain g: Float) {
-        gain = .allocate(capacity: 1)
-        gain.initialize(to: g)
-        let d = CATapDescription(stereoMixdownOfProcesses: [process])
+    /// Sans programme désigné, capte tout le Mac sauf `excluding`. Avec `listen`, copie le son sans le toucher.
+    init?(process: AudioObjectID?, excluding: [AudioObjectID] = [], output: String, gain g: Float, eq: EQSet? = nil, listen: (UnsafeMutablePointer<Float>, UnsafeMutablePointer<Int>)? = nil) {
+        mix = Mix(g)
+        rate = CA.ids(CA.system, kAudioHardwarePropertyDevices).first { CA.string($0, kAudioDevicePropertyDeviceUID) == output }.flatMap { CA.get($0, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, Double(48000)) } ?? 48000
+        if let eq { mix.set(eq.gains, rate: rate) }
+        let d = process.map { CATapDescription(stereoMixdownOfProcesses: [$0]) } ?? CATapDescription(stereoGlobalTapButExcludeProcesses: excluding)
         d.uuid = UUID()
-        d.muteBehavior = .mutedWhenTapped
+        d.muteBehavior = listen == nil ? .mutedWhenTapped : .unmuted
         d.isPrivate = true
         guard AudioHardwareCreateProcessTap(d, &tap) == noErr else { return nil }
         let config: [String: Any] = [
@@ -161,20 +189,25 @@ final class AppTap {
             kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: d.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
         ]
         guard AudioHardwareCreateAggregateDevice(config as CFDictionary, &aggregate) == noErr else { return nil }
-        let level = gain
+        let mix = mix
         let err = AudioDeviceCreateIOProcIDWithBlock(&proc, aggregate, nil) { _, input, _, output, _ in
             let from = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input)), to = UnsafeMutableAudioBufferListPointer(output)
             // La captation est le dernier flux d'entrée : le micro d'un casque peut précéder.
             guard let src = from.last, let s = src.mData?.assumingMemoryBound(to: Float.self), src.mNumberChannels > 0 else { return }
-            let inCh = Int(src.mNumberChannels), frames = Int(src.mDataByteSize) / 4 / inCh, g = level.pointee
+            let inCh = Int(src.mNumberChannels), frames = Int(src.mDataByteSize) / 4 / inCh
+            if let (ring, at) = listen { var i = at.pointee; for f in 0..<frames { ring[i] = s[f * inCh]; i = (i + 1) % Visual.size }; at.pointee = i; return }
+            // Filtré une fois par voie, puis copié vers chaque flux de la sortie.
+            for f in 0..<frames { for c in 0..<min(2, inCh) { s[f * inCh + c] = mix.run(s[f * inCh + c], c) } }
             for b in to {
                 guard let o = b.mData?.assumingMemoryBound(to: Float.self), b.mNumberChannels > 0 else { continue }
                 let ch = Int(b.mNumberChannels), n = min(frames, Int(b.mDataByteSize) / 4 / ch)
-                for f in 0..<n { for c in 0..<ch { o[f * ch + c] = c < 2 ? s[f * inCh + min(c, inCh - 1)] * g : 0 } }
+                for f in 0..<n { for c in 0..<ch { o[f * ch + c] = c < 2 ? s[f * inCh + min(c, inCh - 1)] : 0 } }
             }
         }
         guard err == noErr, AudioDeviceStart(aggregate, proc) == noErr else { return nil }
     }
+
+    func equalize(_ e: EQSet) { mix.set(e.gains, rate: rate) }
 
     deinit {
         if aggregate != 0 {
@@ -182,7 +215,6 @@ final class AppTap {
             AudioHardwareDestroyAggregateDevice(aggregate)
         }
         if tap != 0 { AudioHardwareDestroyProcessTap(tap) }
-        gain.deallocate()
     }
 }
 
@@ -210,12 +242,12 @@ final class MediaKeys {
     private func handle(_ cg: CGEvent) -> Bool {
         guard let e = NSEvent(cgEvent: cg), e.type == .systemDefined, e.subtype.rawValue == 8 else { return false }
         let key = (e.data1 & 0xFFFF0000) >> 16, down = (e.data1 & 0xFF00) >> 8 == 0xA
-        let step: Float = e.modifierFlags.contains([.shift, .option]) ? 1 / 64 : 1 / 16
+        let step: Float = e.modifierFlags.contains([.shift, .option]) ? 1 / 64 : opt("sound.fine") && key < 2 ? 1 / 100 : 1 / 16
         switch key {
         case 0, 1:
             guard Audio.canSetVolume else { return false }
             if down {
-                Status.shared.setVolume(min(max(Status.shared.volume + (key == 0 ? step : -step), 0), 1))
+                Status.shared.setVolume(min(max(Status.shared.volume + (key == 0 ? step : -step), 0), SoundRules.cap()))
                 showVolume()
             }
         case 7:

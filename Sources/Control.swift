@@ -413,15 +413,16 @@ private struct BluetoothPage: View {
         if status.bluetooth {
             Head("Appareils jumelés")
             if bt.devices.isEmpty { info("Aucun appareil jumelé.") }
+            if let d = bt.devices.first(where: { $0.connected && $0.symbol.contains("airpods") && $0.battery != nil }) { AirPanel(d: d) }
             ForEach(bt.devices) { d in
                 Row(symbol: d.symbol, title: d.name, detail: bt.busy.contains(d.id) ? "Un instant…" : d.connected ? d.battery ?? "Connecté" : "Toucher pour connecter", active: d.connected, action: { bt.toggle(d.id) }) {
                     if bt.busy.contains(d.id) { ProgressView().controlSize(.small) }
                     Button { prefs.favoriteDevice = prefs.favoriteDevice == d.id ? "" : d.id } label: { Image(systemName: prefs.favoriteDevice == d.id ? "star.fill" : "star").font(.system(size: 13)).frame(width: 26, height: 26) }
                         .buttonStyle(PressStyle()).help("Favori : \(Action.headphones.shortcut.label) pour connecter").accessibilityLabel("Appareil favori")
-                }
+                }.overlay(AltClick { BTMore.menu(d) })
             }
         }
-        Row("plus", "Jumeler un nouvel appareil…") { ControlModel.shared.close(); Run.settings("com.apple.BluetoothSettings") }
+        Row("plus", "Jumeler un nouvel appareil…") { ControlModel.shared.close(); Pairing.shared.start() }
     }
 }
 
@@ -446,8 +447,9 @@ private struct SoundPage: View {
                     Level(value: sound.gains[a.id] ?? 1, symbol: nil) { sound.setGain(a.id, $0) }
                 }
             }
-            .padding(8).tile(16)
+            .padding(8).tile(16).overlay(AltClick { AppSounds.menu(a.id, a.name) })
         }
+        SoundMore()
         Color.clear.frame(height: 1).onReceive(tick) { _ in sound.readApps() }
     }
 }

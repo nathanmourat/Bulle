@@ -243,7 +243,7 @@ struct DockView: View {
         let f = i - 1 - model.apps.count
         if i == 0 { return "Applications" }
         if f < 0 { return [.separator, .clock].contains(model.apps[i - 1].kind) || Style.now.names ? nil : model.apps[i - 1].name }
-        return f < model.folders.count ? model.folders[f].name : "Corbeille" + (Trash.shared.size.map { " · " + $0 } ?? "")
+        return f < model.folders.count ? model.folders[f].name + (USB.free(model.folders[f].path).map { " · " + $0 } ?? "") : "Corbeille" + (Trash.shared.size.map { " · " + $0 } ?? "")
     }
 
     private func label(_ text: String) -> some View {
@@ -581,6 +581,7 @@ struct StatusCluster: View {
         case "wifi": if prefs.showWifi { Image(systemName: status.wifiSymbol).frame(width: 20, height: 26).button("Wi-Fi") { open(.wifi) } }
         case "sound": if prefs.showVolume { Image(systemName: status.volumeSymbol).frame(width: 20, height: 26).button("Son") { open(.sound) } }
         case "battery": battery(side)
+        case "music": MusicPiece(side: side)
         case "clock": clock(side)
         default: EmptyView()
         }

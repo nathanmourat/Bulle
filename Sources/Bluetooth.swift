@@ -27,7 +27,8 @@ final class Bluetooth: ObservableObject {
             }.sorted { ($0.connected ? 0 : 1, $0.name.lowercased()) < ($1.connected ? 0 : 1, $1.name.lowercased()) }
             DispatchQueue.main.async {
                 let old = Dictionary(self.devices.map { ($0.id, $0.battery) }, uniquingKeysWith: { a, _ in a })
-                self.devices = list.map { var d = $0; d.battery = d.connected ? old[d.id] ?? nil : nil; return d }
+                self.devices = BTBook.shared.dress(list.map { var d = $0; d.battery = d.connected ? old[d.id] ?? nil : nil; return d })
+                BTMore.changed(self.devices)
                 if list.contains(where: \.connected) { self.readBatteries() }
             }
         }

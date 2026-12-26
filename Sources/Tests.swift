@@ -188,6 +188,32 @@ enum Tests {
         let vk = SymmetricKey(size: .bits256), sealed = ClipVault.seal(Data("secret".utf8), vk)!; same(ClipVault.open(sealed, vk), Data("secret".utf8), "coffre relu"); same(ClipVault.open(sealed, SymmetricKey(size: .bits256)) == nil, true, "mauvaise clé"); same(sealed.range(of: Data("secret".utf8)) == nil, true, "coffre illisible")
         same(QR.image("https://a.fr").flatMap { $0.cgImage(forProposedRect: nil, context: nil, hints: nil) }.map(QR.read), ["https://a.fr"], "code QR écrit puis lu")
 
+        // Centre de contrôle, batterie, réseau, accessoires, son
+        same(TileFlow.rows([2, 2, 1, 1, 1, 1, 4, 1, 2, 2]), [[0, 1], [2, 3, 4, 5], [6], [7, 8], [9]], "tuiles rangées"); same(CtlDef.order.allSatisfy { CtlDef.of($0) != nil }, true, "tuiles connues")
+        same(CtlTiles.standard.allSatisfy { CtlDef.blocks[$0.kind] != nil || CtlDef.of($0.kind) != nil }, true, "tuiles d'origine")
+        same(Machine.parse("  123  12,5  2048 Google Chrome\n 1 0.0 100 launchd\n").map { "\($0.id) \($0.cpu) \(Int($0.memory)) \($0.name)" }, ["123 12.5 2097152 Google Chrome", "1 0.0 102400 launchd"], "programmes")
+        same(Machine.memory().used > 1e8 && Machine.memory().used < Machine.memory().total, true, "mémoire plausible")
+        let r5 = (0..<13).map { Energy.Rec(t: Double($0) * 300, p: 100 - $0, w: -10) }
+        same(Energy.drain(r5, from: 0).map { Int($0.rounded()) }, 12, "baisse par heure"); same(Energy.thin(r5, now: 3 * 86400).count, 2, "historique allégé"); same(Energy.thin(r5, now: 40 * 86400).count, 0, "historique d'un mois")
+        same(Energy.forecast((0..<100).map { Energy.Day(day: "\($0)", health: 100 - $0 / 20) }).map { $0 < 85 && $0 > 70 }, true, "prévision d'usure"); same(Energy.forecast([]), nil, "pas de prévision sans mesures")
+        let at = { (h: Int, m: Int) in Calendar.current.date(from: DateComponents(year: 2026, month: 5, day: 4, hour: h, minute: m))! }
+        same([Hours.now(["22:00-07:00"], at(23, 0)), Hours.now(["22:00-07:00"], at(6, 59)), Hours.now(["22:00-07:00"], at(7, 0)), Hours.now(["12h30-14h"], at(13, 0)), Hours.now(["n'importe"], at(1, 0))], [true, true, false, true, false], "plages horaires")
+        same(NetTools.qr("Chez \"moi\";", "a:b\\c"), "WIFI:T:WPA;S:Chez \\\"moi\\\"\\;;P:a\\:b\\\\c;;", "code QR Wi-Fi"); same(NetTools.magic("AA:bb:0c:1:2:3")?.count, 102, "réveil à distance"); same(NetTools.magic("AA:bb") == nil, true, "adresse MAC fausse")
+        let pg = NetTools.parsePing("4 packets transmitted, 4 packets received, 0.0% packet loss\nround-trip min/avg/max/stddev = 1.1/2.5/4.0/0.3 ms"); same([pg.ms ?? -1, pg.loss], [2.5, 0], "latence"); same(NetTools.parsePing("").loss, 100, "latence sans réponse")
+        same([NetTools.valid("www.a.fr"), NetTools.valid("1.1.1.1; rm x"), NetTools.valid("-x"), NetTools.valid("$(id)")], [true, false, false, false], "adresse sans piège")
+        same(NetTools.service("An asterisk\n(1) USB LAN\n(Hardware Port: USB, Device: en5)\n\n(2) Wi-Fi\n(Hardware Port: Wi-Fi, Device: en0)\n", "en0"), "Wi-Fi", "service réseau")
+        same(NetTools.parseArp("? (192.168.1.1) at a:b:c:1:2:3 on en0 ifscope [ethernet]\nbox.local (192.168.1.9) at (incomplete) on en0\nmac (192.168.1.255) at ff:ff:ff:ff:ff:ff on en0").map(\.mac), ["0a:0b:0c:01:02:03"], "appareils voisins")
+        same(NetWatch.parse(",bytes_in,bytes_out,\nchrome.12,10,20,\nchrome.13,5,5,\nvide.1,0,0,\n").map { "\($0.name) \(Int($0.down)) \(Int($0.up))" }, ["chrome 15 25"], "données par app"); same(WifiDetail.best([(1, -40), (6, -80), (3, -50)]), 11, "canal conseillé")
+        same(AirPanel.parts("G 80 % · D 75 % · boîtier 40 %").map { $0.0 + "\($0.1)" }, ["Gauche80", "Droite75", "Boîtier40"], "niveaux AirPods"); same(Keyboards.mapping([("Verr. maj", "Échap"), ("F13", "inconnu")]), "{\"UserKeyMapping\":[{\"HIDKeyboardModifierMappingSrc\":30064771129,\"HIDKeyboardModifierMappingDst\":30064771113}]}", "touches remplacées")
+        same([Keyboards.code("F1"), Keyboards.code("F12"), Keyboards.code("F13")], [0x3A, 0x45, 0x68], "touches F"); same(Printers.parseInk("        marker-names (1setOf nameWithoutLanguage) = Noir,Cyan\n        marker-levels (1setOf integer) = 60,-1\n").map { "\($0.0)\($0.1)" }, ["Noir60"], "encre")
+        let wheel = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 3, wheel2: 0, wheel3: 0)!; Pointer.invert(wheel); same(wheel.getIntegerValueField(.scrollWheelEventDeltaAxis1), -3, "molette inversée")
+        // Un filtre à +12 dB doit quadrupler son centre et laisser le reste tranquille.
+        func level(_ m: Mix, _ f: Double) -> Double { var top = 0.0; for i in 0..<48000 { let y = Double(m.run(Float(0.05 * sin(2 * .pi * f * Double(i) / 48000)), 0)); if i > 24000 { top = max(top, abs(y)) } }; return top / 0.05 }
+        let mx = Mix(1); mx.set([0, 0, 0, 0, 0, 12, 0, 0, 0, 0], rate: 48000)
+        same(abs(level(mx, 1000) - 3.98) < 0.05, true, "égaliseur : +12 dB à 1 kHz"); same(abs(level(mx, 60) - 1) < 0.05, true, "égaliseur : 60 Hz intact"); same(abs(level(Mix(0.5), 440) - 0.5) < 0.01, true, "volume d'une app"); same(level(Mix(100), 440) * 0.05 <= 1, true, "renfort sans saturation")
+        let tone = Visual.levels((0..<1024).map { 0.5 * sinf(2 * .pi * 880 * Float($0) / 48000) }); same(tone.firstIndex(of: tone.max()!), 2, "visualiseur : bande du la 880")
+        var nz = (0..<5).map { Ambience.Noise(kind: $0) }; same(nz.indices.allSatisfy { i in (0..<20000).allSatisfy { _ in abs(nz[i].next(1 / 44100)) < 1.5 } }, true, "ambiances sans saturation")
+
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)
     }

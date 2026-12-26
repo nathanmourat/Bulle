@@ -56,6 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Energy.shared.start()
         Hooks.everyMinute.append(Energy.shared.minute)
         Hooks.everyMinute.append(NetWatch.shared.minute)
+        Accessories.start()
+        SoundRules.start()
         Hooks.onActivate.append(Freeze.activated)
         Hooks.onQuit += [Freeze.all, Energy.shared.save, CleanKeys.stop, Awake.shared.stop]
         Hooks.everyMinute.append { FrontDoc.shared.readExtras() }

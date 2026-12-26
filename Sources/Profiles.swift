@@ -280,7 +280,8 @@ final class DockModel: ObservableObject {
         let shown = optI("dock.visibleMax")
         if shown > 0, list.count > shown { first = min(max(first, 0), list.count - shown); list = Array(list[first..<(first + shown)]) } else { first = 0 }
         if list != apps { apps = list }
-        let dirs = profile.folders.filter { $0.hasPrefix("smart:") || FileManager.default.fileExists(atPath: $0) }
+        var dirs = profile.folders.filter { $0.hasPrefix("smart:") || FileManager.default.fileExists(atPath: $0) }
+        if self === DockModel.shared, opt("usb.dock") { dirs += Maintenance.volumes.map(\.path).filter { !dirs.contains($0) } }
         if dirs != folders.map(\.path) {
             folders = dirs.map { DockFolder(path: $0, name: SmartFolder.parts($0)?.name ?? FileManager.default.displayName(atPath: $0), icon: FolderLook.icon($0) ?? NSWorkspace.shared.icon(forFile: $0).fitted(128)) }
             if self === DockModel.shared { DispatchQueue.main.async { FolderWatch.shared.update() } }

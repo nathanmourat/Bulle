@@ -289,6 +289,7 @@ final class Media: ObservableObject {
             artwork = nil
             fetchArtwork()
             showFlash()
+            MusicPlus.track(self)
         }
     }
 
@@ -321,6 +322,7 @@ final class Media: ObservableObject {
     }
 
     private func fetchArtwork() {
+        if app == "Music" { Run.script("tell application \"Music\" to return raw data of artwork 1 of current track") { r in if let d = r?.data, let i = NSImage(data: d) { self.artwork = i } }; return }
         guard app == "Spotify" else { return }
         Run.script("tell application \"Spotify\" to return artwork url of current track") { r in
             guard let s = r?.stringValue, let url = URL(string: s), url.scheme == "https" else { return }
