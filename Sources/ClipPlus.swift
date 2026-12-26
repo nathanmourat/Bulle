@@ -149,6 +149,7 @@ enum ClipActions {
             }
             if let d = ClipKind.date(t) { m.add("Créer un événement le \(d.0.formatted(date: .abbreviated, time: .shortened))…", symbol: "calendar.badge.plus") { if let n = Ask.text("Titre de l'événement", d.0.formatted(date: .complete, time: .shortened), c.title) { Agenda.shared.create(n, d.0, minutes: d.1) } } }
             m.add("Traduire", symbol: "character.bubble") { Task { @MainActor in if let r = await Translate.run(t) { put(r); ToolText.show("Traduction", r) } else { Toast.show("character.bubble", "Télécharge d'abord les langues dans Réglages > Général > Langue et région", seconds: 6) } } }
+            Assistant.menu(m, text: t)
             m.add("Code QR", symbol: "qrcode") { QR.show(t) }
             m.add("Compter les mots", symbol: "number") { Toast.show("number", TextTools.count(t), seconds: 7) }
             m.add("Ranger dans mes textes…", symbol: "tray") { Snippets.add(t) }

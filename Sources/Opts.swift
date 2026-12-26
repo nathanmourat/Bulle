@@ -26,7 +26,7 @@ func hue(_ id: String, _ name: String, _ help: String = "", _ c: RGB = RGB(), th
 final class Opts: ObservableObject {
     static let shared = Opts()
     static let groups: [OptGroup] = [dockOptions, lookOptions, folderOptions, placeOptions, previewOptions, menuOptions, searchOptions, scienceOptions, clipOptions, controlOptions, powerOptions, netOptions,
-                                     bluetoothOptions, soundOptions, screenOptions, studyOptions, planOptions, safetyOptions, captureOptions, autoOptions, messageOptions, accessOptions, widgetOptions, labOptions]
+                                     bluetoothOptions, soundOptions, screenOptions, studyOptions, planOptions, safetyOptions, captureOptions, autoOptions, messageOptions, accessOptions, widgetOptions, assistantOptions, labOptions]
     static let byID: [String: Opt] = Dictionary(groups.flatMap(\.list).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     private var values: [String: Any] = [:]
 

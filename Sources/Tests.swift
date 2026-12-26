@@ -395,6 +395,23 @@ enum Tests {
             same(g < 0.012, true, "image \(n) dessinée pareil : écart \(Int(g * 1000)) pour mille")
         }
 
+        // Assistant : tout ce qui ne dépend pas du modèle
+        let pages = Paper.cut(String(repeating: "Une phrase de cours. ", count: 400), 1000)
+        same(pages.allSatisfy { $0.text.count <= 1000 && $0.text.hasSuffix(".") }, true, "découpe à la fin d'une phrase")
+        same(pages.map(\.text).joined().filter { !$0.isWhitespace }.count, 400 * 17, "découpe sans perte")
+        same(Paper.cut("", 1000), [], "découpe d'un texte vide")
+        let book = [Paper.Page(number: 1, text: "Le sommaire du cours"), Paper.Page(number: 2, text: "La puissance vaut la tension multipliée par l'intensité"), Paper.Page(number: 3, text: "Les puissances crêtes des panneaux")]
+        same(Paper.best("quelle est la puissance avec la tension ?", book).first?.number, 2, "page la plus proche")
+        same(Paper.best("recette de cuisine", book), [], "aucune page proche")
+        same(Assistant.backed("La PUISSANCE vaut la tension", book[1].text), true, "extrait présent"); same(Assistant.backed("La puissance vaut 12 W", book[1].text), false, "extrait inventé refusé")
+        same(WordDiff.run("il on dit", "ils ont dit").filter { $0.0 == .new }.map(\.1), ["ils", "ont"], "mots ajoutés")
+        same(WordDiff.run("a  b\nc", "a  b\nc").map(\.1).joined(), "a  b\nc", "différence sans perte")
+        same(Wish.near("vider la corbeille").first?.name, tr("Vider la corbeille…"), "commande proche"); same(Wish.near("???").isEmpty, true, "demande vide")
+        same(Wish.parts("coupe le micro et verrouille l'écran"), ["coupe le micro", "verrouille l'écran"], "deux demandes"); same(Wish.parts("ouvre internet"), ["ouvre internet"], "une demande")
+        let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 12))!       // un lundi
+        same(Assistant.when("jeudi 19h30", "", now: noon).map { Calendar.current.dateComponents([.day, .hour, .minute], from: $0.0) }, DateComponents(day: 5, hour: 19, minute: 30), "date d'un message")
+        same(Assistant.when("", "rien ici", now: noon) == nil, true, "message sans date")
+
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
             guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet

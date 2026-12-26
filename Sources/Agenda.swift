@@ -112,11 +112,12 @@ final class Agenda: ObservableObject {
         return out + reminders.filter { LauncherModel.fold($0.title ?? "").contains(q) }.prefix(3).map { Hit(id: $0.calendarItemIdentifier, title: $0.title ?? "", detail: "Rappel", done: true, date: nil) }
     }
     /// Ajoute un événement au calendrier par défaut.
-    @discardableResult func create(_ title: String, _ start: Date, minutes: Int, allDay: Bool = false, calendar: String = "", alarm: Int? = nil) -> Bool {
+    @discardableResult func create(_ title: String, _ start: Date, minutes: Int, allDay: Bool = false, calendar: String = "", alarm: Int? = nil, place: String = "") -> Bool {
         guard eventsAllowed else { ask(); return false }
         let e = EKEvent(eventStore: store)
         e.title = title; e.startDate = start; e.endDate = start.addingTimeInterval(Double(minutes) * 60); e.isAllDay = allDay
         e.calendar = store.calendars(for: .event).first { $0.title == calendar && $0.allowsContentModifications } ?? store.defaultCalendarForNewEvents
+        if !place.isEmpty { e.location = place }
         if let alarm { e.addAlarm(EKAlarm(relativeOffset: -Double(alarm) * 60)) }
         do { try store.save(e, span: .thisEvent); Toast.show("calendar.badge.plus", "« \(title) » ajouté le \(start.formatted(date: .abbreviated, time: allDay ? .omitted : .shortened))", seconds: 4); return true }
         catch { Toast.show("calendar.badge.exclamationmark", "Le calendrier a refusé cet événement"); return false }

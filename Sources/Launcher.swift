@@ -145,7 +145,7 @@ final class LauncherModel: ObservableObject {
         let matches = special(raw) + (science.isEmpty ? calc : science) + ranked.sorted { $0.0 < $1.0 }.prefix(5).map(\.1) + commands + panes + formulas
         let web = Entry(id: "web", name: "Rechercher « \(raw) » sur le web", kind: .web)
         base = SearchMore.instant(raw, q) + matches
-        tail = copied + [SearchMore.last(raw)].compactMap { $0 } + [web]
+        tail = copied + [Wish.entry(raw), SearchMore.last(raw)].compactMap { $0 } + [web]
         compose()
         guard raw.count >= 2 else { return }
         later(raw)

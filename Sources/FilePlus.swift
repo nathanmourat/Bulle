@@ -173,6 +173,7 @@ enum FileActions {
                 DispatchQueue.global(qos: .userInitiated).async { let r = FileOps.shrink(f); DispatchQueue.main.async { Toast.show(r == nil ? "equal.circle" : "checkmark", r.map { "PDF allégé de \(Int($0.1 * 100)) %" } ?? "Ce PDF ne peut pas être allégé davantage") } }
             } }
         }
+        if one { Assistant.menu(m, f) }
         if f.hasDirectoryPath { m.add("Ouvrir dans le Terminal", symbol: "terminal") { FileOps.terminal(f) } }
         if one, !f.hasDirectoryPath, f.pathExtension != "app" { m.add("Garder dans le dock", symbol: "dock.rectangle") { DockModel.shared.addToken(f.path) } }
         m.line()

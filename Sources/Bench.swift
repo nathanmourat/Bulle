@@ -23,6 +23,7 @@ enum Bench {
         case "panneaux": panels(references: a.contains("--references"))
         case "usure": wear(Int(a[safe: 1] ?? "") ?? 24)
         case "clics": Clicks.run()
+        case "assistant": assistant()
         default: print("Mesure inconnue")
         }
         exit(0)
@@ -74,6 +75,56 @@ enum Bench {
         wait(10)
         let b = Cost.usage
         print("vidéo \(opt("lab.movie")) : \(v.kind), \(Int((b.memory - before.memory) / 1_048_576)) Mo, \(Fmt.n((b.cpu - a.cpu) * 10, 3)) % d'un cœur")
+    }
+
+    // MARK: Assistant
+
+    /// Demandes écrites comme on parle, avec les commandes attendues. Le modèle doit en trouver au moins 80 %.
+    private static let wishes: [(String, [String])] = [
+        ("verrouille mon mac s'il te plaît", ["Verrouiller l'écran"]), ("je veux vider la poubelle", ["Vider la corbeille…"]),
+        ("coupe le wifi", ["Activer ou couper le Wi-Fi"]), ("mets l'ordinateur en veille", ["Mettre en veille"]),
+        ("montre moi le bureau", ["Afficher le bureau"]), ("copie le texte qui est à l'écran", ["Copier le texte d'une zone de l'écran"]),
+        ("coupe mon micro", ["Couper ou activer le micro"]), ("je veux réviser mes fiches", ["Fiches de révision"]),
+        ("corrige les fautes du texte sélectionné", ["Corriger le texte sélectionné"]), ("fais un résumé du texte que j'ai copié", ["Résumer le texte copié"]),
+        ("ouvre le tableau périodique", ["Tableau périodique"]), ("lance un minuteur de 10 minutes", ["Minuteur de 10:00"]),
+        ("change de réseau wifi", ["Choisir un réseau Wi-Fi"]), ("ouvre les réglages du bluetooth", ["Ouvrir le réglage « Bluetooth »"]),
+        ("je veux un diagramme de bode", ["Diagramme de Bode"]), ("redémarre le mac", ["Redémarrer…"]),
+        ("ouvre l'égaliseur du son", ["Égaliseur"]), ("coupe le micro et verrouille l'écran", ["Couper ou activer le micro", "Verrouiller l'écran"]),
+        // Écrites après coup, sans retoucher le code ensuite.
+        ("je voudrais voir toutes mes notes", ["Notes"]), ("lance un chronomètre", ["Chronomètre"]), ("transforme mon texte copié en fiches de révision", ["Créer des fiches depuis le texte copié"]),
+        ("pose une question à mon cours en pdf", ["Poser une question à un document…"]), ("éteins l'ordinateur", ["Éteindre…"]), ("affiche les constantes physiques", ["Constantes physiques"]),
+        ("je veux changer de fond d'écran depuis les réglages", ["Ouvrir le réglage « Fond d'écran »"]), ("montre mes captures récentes", ["Captures récentes"]),
+        ("commande une pizza à la livraison", []), ("quelle est la capitale du pérou", []),
+    ]
+    private static func assistant() {
+        guard Brain.ready else { print(Brain.missing); exit(2) }
+        Task { @MainActor in
+            var good = 0, listed = 0, t = Date(), slow = 0.0
+            for (q, want) in wishes {
+                t = Date()
+                let near = Wish.near(q).map(\.name); let got: [String]; do { got = try await Wish.understand(q).steps.map(\.name) } catch { got = ["ERREUR \(error)"] }
+                slow = max(slow, Date().timeIntervalSince(t))
+                if want.allSatisfy({ near.contains($0) || $0.hasPrefix("Minuteur") }) { listed += 1 } else { print("  hors liste : « \(q) » → \(near.prefix(6))") }
+                if got == want { good += 1 } else { print("  « \(q) » → \(got) au lieu de \(want)") }
+            }
+            print("commandes : \(good)/\(wishes.count) justes, \(listed) dans la liste courte, \(Fmt.n(slow, 1)) s au plus")
+            func show(_ n: String, _ f: () async throws -> String) async { let t = Date(); let r: String; do { r = try await f() } catch { r = "ERREUR \(Brain.say(error)) \(error)" }; print("\n[\(n), \(Fmt.n(Date().timeIntervalSince(t), 1)) s]\n\(r)") }
+            let letter = "Salut, sa te dit de venir manger à la maison jeudi a 19h30 ? On habite au 12 rue des Lilas. Il y auras aussi Paul et Léa. Ils on dit qu'ils ramenait le dessert !"
+            await show("correction") { try await Assistant.correct(letter) }
+            await show("plus formel") { try await Assistant.apply(.formal, letter) }
+            await show("événement") { try await Assistant.meeting(letter).map { "\($0.title) | \($0.start.formatted()) | \($0.minutes) min | \($0.place)" } ?? "rien" }
+            let course = ["Un panneau photovoltaïque convertit la lumière en courant continu. Son rendement courant est de 20 à 23 %. La puissance crête se mesure sous 1000 W/m² et à 25 °C.",
+                          "La tension d'une cellule en silicium baisse d'environ 0,3 % par degré au-dessus de 25 °C. Un panneau chaud produit donc moins.",
+                          "L'onduleur transforme le courant continu en courant alternatif. Il cherche en permanence le point de puissance maximale : c'est la fonction MPPT.",
+                          "La garantie de production est souvent de 25 ans. Le nettoyage annuel suffit dans la plupart des régions."].enumerated().map { Paper.Page(number: $0.offset + 1, text: $0.element) }
+            for q in ["À quoi sert l'onduleur ?", "Combien de tension perd une cellule par degré ?", "Quel est le prix d'un panneau ?"] {
+                await show(q) { try await Assistant.question(q, course).map { "\($0.answer) | page \($0.page) | « \($0.quote) »" } ?? "introuvable" }
+            }
+            await show("fiches") { var l: [String] = []; for p in course.prefix(3) { l += try await Assistant.drafts(p).map { "\($0.front) → \($0.back)" } }; return l.joined(separator: "\n") }
+            await show("résumé") { try await Assistant.apply(.short, course.map(\.text).joined(separator: "\n")) }
+            exit(good * 10 >= wishes.count * 8 ? 0 : 1)
+        }
+        RunLoop.main.run()
     }
 
     // MARK: Temps d'ouverture et mémoire
@@ -233,6 +284,7 @@ enum Clicks {
         ToolWindow.testing = true
         pump(1)
         cards()
+        if Brain.ready { assistant() }
         sweep()
         print("\(good)/\(good + bad) essais de clics réussis")
         exit(bad == 0 ? 0 : 1)
@@ -248,6 +300,24 @@ enum Clicks {
             let mute = l.filter { ["AXButton", "AXPopUpButton", "AXCheckBox", "AXSlider"].contains($0.role) && $0.label.isEmpty && $0.value.isEmpty && $0.frame.minY < w.frame.height - 30 }
             check(mute.isEmpty, "« \(name) » : \(mute.count) boutons sans nom, \(mute.prefix(3).map { "\($0.role) \(Int($0.frame.minX)),\(Int($0.frame.minY))" })")
             w.close()
+        }
+    }
+    /// Attend que le modèle ait fini, vingt secondes au plus.
+    private static func until(_ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(20); while Date() < end { if ok() { return true }; pump(0.2) }; return ok() }
+    private static func assistant() {
+        func made(_ title: String, _ run: () -> Void) -> NSWindow? { run(); pump(0.4); let w = NSApp.windows.first { $0.title == title && $0.isVisible }; check(w != nil, "fenêtre « \(title) »"); return w }
+        if let w = made("Demander à Bulle", { Assistant.ask("verrouille mon mac") }) {
+            check(until { find(w, "Verrouiller l'écran", role: "AXButton") != nil }, "commande proposée"); check(find(w, "Tout lancer dans l'ordre") == nil, "une seule étape"); w.close()
+        }
+        let day = Calendar.current.date(byAdding: .day, value: 3, to: Date())!, said = day.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_FR")))
+        if let w = made("Nouvel événement", { Assistant.event("Réunion de projet le \(said) à 14h30, salle B12") }) {
+            check(until { tree(w).contains { $0.role == "AXTextField" && $0.value.contains("B12") } }, "lieu lu dans le message : \(tree(w).filter { $0.role == "AXTextField" }.map(\.value))"); w.close()
+        }
+        let before = Cards.shared.list.count
+        if let w = made("Fiches proposées", { Assistant.cards("Cours") { [Paper.Page(number: 1, text: "La puissance électrique vaut la tension multipliée par l'intensité. Elle se mesure en watts. L'énergie est la puissance multipliée par le temps.")] } }) {
+            if until({ find(w, "Ajouter ", role: "AXButton") != nil && !tree(w).contains { $0.label.hasPrefix("Partie") } }) { click(w, "Ajouter ", role: "AXButton") } else { check(false, "aucune fiche proposée") }
+            check(Cards.shared.list.count > before, "fiches ajoutées"); check(Cards.shared.list.last?.deck == "Cours", "matière reprise du titre")
+            NSApp.windows.filter { $0 is ToolWindow && $0.isVisible }.forEach { $0.close() }
         }
     }
     /// Écrire une fiche, la retourner, dire « Su » : elle ne doit plus être à revoir.

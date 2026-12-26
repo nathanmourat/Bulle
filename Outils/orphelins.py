@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fonctions écrites mais jamais appelées, et réglages que rien ne lit. Sort en erreur s'il y en a."""
 import re, glob, sys
-F = {f: open(f).read() for f in sorted(glob.glob("Sources/*.swift")) if not re.search("Tests|Album", f)}
+F = {f: open(f).read() for f in sorted(glob.glob("Sources/*.swift")) if not re.search("Tests|Album|Bench", f)}
 code, mal = "\n".join(F.values()), []
 SYSTEME = {"dismantleNSView", "tools", "fit", "escape"}     # appelées par macOS, depuis un autre fichier ou par les tests
 LUS_PAR_MORCEAUX = ("folder.", "msg.off.")       # clé composée dans le code : "folder." + nom
