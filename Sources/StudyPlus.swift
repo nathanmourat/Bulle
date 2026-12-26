@@ -17,6 +17,8 @@ let studyOptions = OptGroup(name: "Études", symbol: "graduationcap", list: [
     field("study.backup", "Dossier à sauvegarder le soir", "Un fichier zip par jour de la semaine, soit sept au maximum."),
     field("study.backupTo", "Où ranger ces sauvegardes", "", "~/Documents/Sauvegardes Bulle"),
     num("study.backupHour", "Heure de cette sauvegarde", "", 20, 0...23, 1, "h"),
+    field("study.reviseKey", "Raccourci pour réviser au clavier", "Une combinaison, par exemple ⌃⌥F. Vide : aucun.", "", "", then: { Reviser.register() }),
+    num("study.reviseAt", "Proposer de réviser chaque jour à", "Un message, seulement s'il reste des fiches. 0 : jamais.", 0, 0...23, 1, "h"),
     field("study.author", "Nom écrit dans les comptes rendus"),
 ])
 

@@ -94,10 +94,10 @@ extension Agenda {
     func snoozeMenu(_ r: EKReminder) { let m = Pop(); for (n, v) in [("Dans 15 minutes", 15.0), ("Dans une heure", 60), ("Dans 3 heures", 180), ("Demain", 1440)] { m.add(n) { self.snooze(r, v) } }; m.line(); m.add("Terminé") { self.complete(r) }; m.popUp() }
     private func hour(_ k: String, _ d: Date) -> Date { let p = optS(k).split(separator: ":").compactMap { Int($0) }; return Calendar.current.date(bySettingHour: min(p.first ?? 8, 23), minute: min(p[safe: 1] ?? 0, 59), second: 0, of: d)! }
     /// Créneaux libres des jours ouvrés à venir.
-    func gaps(_ minutes: Double, days: Int = 7) -> [(Date, Date)] {
+    func gaps(_ minutes: Double, days: Int = 7, weekend: Bool = false) -> [(Date, Date)] {
         let c = Calendar.current
         return (0..<days).flatMap { i -> [(Date, Date)] in
-            let d = c.date(byAdding: .day, value: i, to: c.startOfDay(for: Date()))!; guard !c.isDateInWeekend(d) else { return [] }
+            let d = c.date(byAdding: .day, value: i, to: c.startOfDay(for: Date()))!; guard weekend || !c.isDateInWeekend(d) else { return [] }
             let a = max(hour("plan.dayStart", d), i == 0 ? Date() : .distantPast), b = hour("plan.dayEnd", d); guard a < b else { return [] }
             return Phrase.free(events(a, b).filter { !$0.isAllDay && $0.availability != .free }.map { ($0.startDate, $0.endDate) }, from: a, to: b, minutes: minutes)
         }
@@ -378,6 +378,7 @@ enum PlanSearch {
             return [e("plan", p.title, "calendar.badge.plus", p.allDay ? "Journée du \(p.start.formatted(date: .complete, time: .omitted))" : "\(p.start.formatted(date: .complete, time: .shortened)), \(Fmt.hm(p.minutes))") { Agenda.shared.create(p.title, p.start, minutes: p.minutes, allDay: p.allDay) }]
         case "rappel", "rappelle": let p = Phrase.parse(rest), at = p.map { $0.allDay ? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: $0.start)! : $0.start }; return [e("rappel", p?.title ?? rest, "checklist", at.map { "Rappel \($0.formatted(date: .complete, time: .shortened))" } ?? "Rappel sans date") { Agenda.shared.remind(p?.title ?? rest, at) }]
         case "note", "idee": return [e("idee", rest, "square.and.pencil", "Ajouter à la note « Idées »") { Notebook.shared.append("- \(Date().formatted(date: .numeric, time: .shortened)) : \(rest)", to: "Idées") }]
+        case "tache", "todo": let t = Todo.parse(rest); return [e("tache", t.title, "checkmark.circle", (["Ajouter aux tâches", Fmt.hm(t.length)] + (t.due > 0 ? ["pour le " + Date(timeIntervalSince1970: t.due).formatted(date: .abbreviated, time: .omitted)] : []) + (t.project.isEmpty ? [] : [t.project])).joined(separator: ", ")) { Todos.shared.add(rest) }]
         case "courses": return [e("courses", rest, "cart", "Ajouter à la liste « \(optS("plan.shop")) » de Rappels") { for x in rest.split(separator: ",") { Agenda.shared.remind(x.trimmingCharacters(in: .whitespaces), nil, list: optS("plan.shop")) } }]
         case "journal": return [e("journal", rest, "book.closed", "Ajouter à ton journal") { Notebook.shared.append("**\(Date().formatted(date: .complete, time: .omitted))** : \(rest)", to: "Journal") }]
         default: return []

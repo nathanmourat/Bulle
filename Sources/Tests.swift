@@ -525,6 +525,82 @@ enum Tests {
             var bent = back; bent.notes[bent.notes.count - 1] ^= 1; same((try? bent.get(key)) == nil, true, "coffre modifié refusé"); same([Vault.strong("court"), Vault.strong("aaaaaaaaaaaaaaa"), Vault.strong("trois petits chats")], [false, false, true], "phrase assez solide")
         } catch { same("\(error)", "", "coffre et réseau") }
 
+        // Anki, tâches, règles à blocs, Git et serveurs
+        do {
+            let fm = FileManager.default, dir = fm.temporaryDirectory.appending(path: "etudes-\(UUID().uuidString)"); try fm.createDirectory(at: dir, withIntermediateDirectories: true); defer { try? fm.removeItem(at: dir) }
+            func sh(_ p: String, _ a: [String]) { let x = Process(); x.executableURL = URL(fileURLWithPath: p); x.arguments = a; x.standardOutput = FileHandle.nullDevice; x.standardError = FileHandle.nullDevice; try? x.run(); x.waitUntilExit() }
+            let small = Data(base64Encoded: "KLUv/WTzBmUIAOIPLBmg6//5/9domqZZ8T8wihxbERERaQMd/w0IJwCn2PqbZ2t+/kXX7XRkzFi3tX7zzGbkX9Rt6cierXrr/ubJzcu/qLqZjgyZauv2zfObnX+xdTkd2bJUbZ3fPLGZf7HpfjoyZ6jdmr95brPyL6YupiNw7CgnaRLESaQbjl2iHAtxgnVRzhIwJxnQOc8yOQl1BnMJctRSIY8EXcIcNSWXVNEiUUfCWNclh2NM01JBZxQBeKgRgPKyf2wG0FfGEkgQSBDAMQtwff//3xBMBtUYDiN5gVUFyNX3Am5mTceciXsVC+PYN+Fbwp+YTKCUFQBHOyXgsasn98cI1qrusIC4LKdq2ZJavw9AVgHBEqy1")!, big = try Zstd.open(small)
+            same(big.count, 2035, "Zstandard : taille"); same(String(decoding: big.suffix(27), as: UTF8.self), "Fiche 59 : rendement 13 %. ", "Zstandard : contenu")
+            same((0..<small.count).filter { i in var x = small; x[i] ^= 4; return (try? Zstd.open(x.prefix(small.count - i % 5))) == big }.count < small.count, true, "Zstandard : fichiers abîmés sans plantage")
+
+            let f = ["Mot": "l'<b>énergie</b>&nbsp;", "Sens": "", "Trou": "La {{c1::Terre::planète}} tourne autour du {{c2::Soleil}}"]
+            same(Anki.plain(Anki.fill("{{#Sens}}non{{/Sens}}{{^Sens}}oui {{/Sens}}{{type:Mot}}", f)), "oui l'énergie", "modèle Anki : champs et conditions")
+            same([Anki.fill("{{cloze:Trou}}", f, card: 0), Anki.fill("{{cloze:Trou}}", f, card: 1, back: true)], ["La [planète] tourne autour du Soleil", "La Terre tourne autour du [Soleil]"], "texte à trous Anki")
+            same(Anki.plain("<div>un</div><style>x{}</style><div>2 &lt; 3 &amp;lt;<br>[sound:a.mp3]fin&#233;</div>"), "un\n2 < 3 &lt;\nfiné", "texte tiré du HTML"); same(Anki.picture("<IMG alt='x' src=\"mon%20image.png\">"), "mon image.png" as String?, "image d'une fiche")
+
+            // Écrire un paquet, puis le relire : textes, matières, avance et images.
+            let pics = dir.appending(path: "images"), back = dir.appending(path: "relues"); try fm.createDirectory(at: pics, withIntermediateDirectories: true)
+            let dot = Shots.draw(8, 8) { g in g.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1)); g.fill(CGRect(x: 0, y: 0, width: 8, height: 8)) }!, png = NSBitmapImageRep(cgImage: dot).representation(using: .png, properties: [:])!; try png.write(to: pics.appending(path: "rouge.png"))
+            var learnt = Card(deck: "Thermique::Gaz", front: "PV = ?", back: "nRT & 2 < 3\nligne 2", step: 12, ease: 2.35, next: Calendar.current.startOfDay(for: Date()).addingTimeInterval(5 * 86400)); learnt.picBack = "rouge.png"
+            let pack = dir.appending(path: "essai.apkg"); try Anki.write([learnt, Card(deck: "Élec", front: "U = ?", back: "R × I")], to: pack, pictures: pics); try Anki.write([learnt, Card(deck: "Élec", front: "U = ?", back: "R × I")], to: pack, pictures: pics)
+            let read = try Anki.read(pack, pictures: back)
+            same(read.map { [$0.deck, $0.front, $0.back] }, [["Thermique::Gaz", "PV = ?", "nRT & 2 < 3\nligne 2"], ["Élec", "U = ?", "R × I"]], "paquet Anki relu"); same([read[0].step, read[0].ease, read[1].step], [12, 2.35, 0], "avance gardée")
+            same(abs(read[0].next.timeIntervalSince(learnt.next)) < 3700, true, "prochaine date gardée"); same(read[0].pic.isEmpty && NSImage(contentsOf: back.appending(path: read[0].picBack)) != nil, true, "image relue")
+            var known = Anki.merge([], read).list; known[1].step = 40; var newer = read; newer[1].back = "R·I"; let merged = Anki.merge(known, newer + [Card(front: "neuve", back: "x", origin: "z:0")])
+            same([merged.added, merged.changed, merged.list.count, Int(merged.list[1].step)], [1, 1, 3, 40], "paquet repris deux fois : pas de doublon, avance gardée"); same((try? Anki.read(pics.appending(path: "rouge.png"))) == nil, true, "faux paquet refusé")
+
+            // Le format récent : base et images en Zstandard, réglages en Protocol Buffers.
+            func raw(_ d: Data) -> Data { var o = Data([0x28, 0xB5, 0x2F, 0xFD, 0xA0]); withUnsafeBytes(of: UInt32(d.count).littleEndian) { o.append(contentsOf: $0) }; let l = stride(from: 0, to: max(d.count, 1), by: 100_000).map { d.dropFirst($0).prefix(100_000) }; for (i, p) in l.enumerated() { let h = p.count << 3 | (i == l.count - 1 ? 1 : 0); o.append(contentsOf: [UInt8(h & 255), UInt8(h >> 8 & 255), UInt8(h >> 16)]); o.append(p) }; return o }
+            func part(_ n: Int, _ d: Data) -> Data { var o = Data([UInt8(n << 3 | 2)]), k = d.count; while k > 127 { o.append(UInt8(k & 127 | 128)); k >>= 7 }; o.append(UInt8(k)); o.append(d); return o }
+            let fresh = dir.appending(path: "neuf"); try fm.createDirectory(at: fresh, withIntermediateDirectories: true)
+            func hex(_ d: Data) -> String { "X'" + d.map { String(format: "%02x", $0) }.joined() + "'" }
+            do { let db = try Base(dir.appending(path: "neuf.db"), write: true)
+                try db.run("CREATE TABLE col(crt INT); INSERT INTO col VALUES(1700000000); CREATE TABLE notetypes(id INT, name TEXT, config BLOB); CREATE TABLE fields(ntid INT, ord INT, name TEXT); CREATE TABLE templates(ntid INT, ord INT, config BLOB); CREATE TABLE decks(id INT, name TEXT); CREATE TABLE notes(id INT, guid TEXT, mid INT, flds TEXT); CREATE TABLE cards(id INT, nid INT, did INT, ord INT, type INT, due INT, ivl INT, factor INT, odid INT, odue INT)")
+                try db.run("INSERT INTO notetypes VALUES(1,'Trous',X'0801'),(2,'Simple',X''); INSERT INTO fields VALUES(1,0,'Texte'),(2,0,'A'),(2,1,'B'); INSERT INTO decks VALUES(7,'Géo'||char(31)||'Monde'); INSERT INTO notes VALUES(1,'g1',1,'{{c1::Lima}}, {{c2::Pérou}}'),(2,'g2',2,'<img src=\"a.png\">'||char(31)||'rouge'); INSERT INTO cards VALUES(1,1,7,0,0,0,0,0,0,0),(2,1,7,1,0,0,0,0,0,0),(3,2,7,0,2,30,9,2100,0,0)")
+                try db.run("INSERT INTO templates VALUES(1,0,\(hex(part(1, Data("{{cloze:Texte}}".utf8)) + part(2, Data("{{cloze:Texte}}".utf8))))),(2,0,\(hex(part(1, Data("{{A}}".utf8)) + part(2, Data("{{FrontSide}}<hr id=answer>{{B}}".utf8)))))") }
+            try raw(Data(contentsOf: dir.appending(path: "neuf.db"))).write(to: fresh.appending(path: "collection.anki21b")); try Data("vieux".utf8).write(to: fresh.appending(path: "collection.anki2"))
+            try raw(part(1, part(1, Data("a.png".utf8)))).write(to: fresh.appending(path: "media")); try raw(png).write(to: fresh.appending(path: "0")); let recent = dir.appending(path: "neuf.apkg")
+            sh("/usr/bin/zip", ["-q", "-j", recent.path] + ["collection.anki21b", "collection.anki2", "media", "0"].map { fresh.appending(path: $0).path })
+            let n = try Anki.read(recent, pictures: back); same(n.map { [$0.deck, $0.front, $0.back] }, [["Géo::Monde", "[…], Pérou", "[Lima], Pérou"], ["Géo::Monde", "Lima, […]", "Lima, [Pérou]"], ["Géo::Monde", "", "rouge"]], "paquet Anki récent")
+            same(n[2].pic, read[0].picBack, "même image, même fichier"); same([n[2].step, n[2].ease], [9, 2.1], "avance du paquet récent")
+
+            // Tâches
+            let now = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: 9))!, h = 3600.0
+            let t = Todo.parse("Rapport thermique vendredi 17h pendant 2h30 !! #Stage_été", now: now); same([t.title, t.project, "\(t.level)", "\(t.minutes)"], ["Rapport thermique", "Stage été", "2", "150"], "tâche écrite en une phrase")
+            same(Date(timeIntervalSince1970: t.due).formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeZone(separator: .omitted)).isEmpty, false, "échéance écrite"); same(Calendar.current.dateComponents([.day, .hour], from: Date(timeIntervalSince1970: t.due)), DateComponents(day: 1, hour: 17), "échéance lue")
+            same([Todo.parse("Lire 45 min", now: now).minutes, Todo.parse("Acheter 3 cahiers", now: now).minutes], [45, 0], "durée en minutes, ou aucune"); same(Todo.parse("Acheter 3 cahiers", now: now).title, "Acheter 3 cahiers", "titre intact")
+            func todo(_ n: String, _ m: Int, due: Double = 0, after: [UUID] = [], level: Int = 0) -> Todo { var x = Todo(); x.title = n; x.minutes = m; x.due = due == 0 ? 0 : now.timeIntervalSince1970 + due; x.after = after; x.level = level; x.made = 0; return x }
+            let a = todo("A", 60), b = todo("B", 120, due: 2 * 86400), c = todo("C", 30, due: 4 * h, after: [a.id]), gaps = [(now, now.addingTimeInterval(2 * h)), (now.addingTimeInterval(5 * h), now.addingTimeInterval(9 * h))]
+            let plan = Todos.place([a, b, c], gaps, chunk: 90, rest: 10); same(plan.pieces.allSatisfy { p in gaps.contains { $0.0 <= p.start && $0.1 >= p.end } && p.end.timeIntervalSince(p.start) <= 90 * 60 }, true, "séances dans les trous et pas trop longues")
+            same([a, b, c].map { x in Int(plan.pieces.filter { $0.task == x.id }.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) } / 60) }, [60, 120, 30], "durées entières placées"); same(plan.pieces.filter { $0.task == c.id }.map(\.start).min()! >= plan.pieces.filter { $0.task == a.id }.map(\.end).max()!, true, "une tâche attendue passe avant")
+            same(zip(plan.pieces, plan.pieces.dropFirst()).allSatisfy { $0.end <= $1.start }, true, "aucune séance l'une sur l'autre"); same(plan.left, [], "rien d'oublié"); same(Todos.place([todo("Z", 600)], gaps, chunk: 90, rest: 10).left.count, 1, "manque de place dit")
+            same(Todos.place([todo("D", 60), todo("E", 60, level: 2)], gaps, chunk: 90, rest: 0).pieces.count, 2, "priorité"); same(Todos.loops([a, c], a.id, to: c.id), true, "boucle entre tâches refusée")
+            let bars = Todos.bars([a, b, c], hours: 1, now: now); same(bars[2].start >= bars[0].end, true, "Gantt : la suite commence après"); same(Calendar.current.dateComponents([.day], from: bars[1].start, to: bars[1].end).day, 2, "Gantt : deux heures à une heure par jour"); same(Todos.bars([todo("F", 600, due: 86400)], hours: 1, now: now)[0].late, false, "Gantt : commencé assez tôt")
+            var placed = a; placed.slots = [Slot(start: Date().timeIntervalSince1970, end: Date().timeIntervalSince1970 + h), Slot(start: 0, end: h), Slot(start: Date().timeIntervalSince1970, end: Date().timeIntervalSince1970 + h, event: "x")]; var over = b; over.due = 1000
+            same(DayItem.sort(DayItem.own([over, placed], [Due(title: "TP", course: "Élec", date: Date())], Date())).map(\.title), ["A", "TP", "B"], "vue du jour : séance, rendu, retard")
+
+            // Règles à blocs
+            for w in ["wifi:Maison et non batterie<30", "app:Notes ou secteur", ""] { same(Piece3.only(w).map { Piece3.text($0.list, any: $0.any) }, w as String?, "condition en blocs : \(w)") }
+            same(Piece3.only("wifi:A et (secteur ou reunion)") == nil, true, "condition trop riche gardée en texte"); same(Piece3.text(Piece3.then("Notes ; attendre:3 ; message:Bonjour : toi")), "Notes ; attendre:3 ; message:Bonjour : toi", "actions en blocs")
+            let events = Set(Rules.events.map(\.0)), wrong = ReadyRule.all.filter { x in !events.contains(x.rule.event) || Cond.eval(x.rule.when, { _ in true }) == nil || Piece3.only(x.rule.when) == nil || !Piece3.then(x.rule.deed).allSatisfy { !$0.block.isEmpty || Deed.find($0.value) != nil || ["Musique", "Mail"].contains($0.value) } }
+            same(wrong.map(\.id), [], "règles prêtes : toutes valides"); same(Set(ReadyRule.all.map(\.id)).count, ReadyRule.all.count, "règles prêtes : noms différents"); same(ReadyRule.all.filter { x in x.rule.event == "heure" && !(1...7).contains { d in (0..<1440).contains { m in Rules.due(x.rule.value, d, m) } } }.map(\.id), [], "règles prêtes : heures lisibles")
+
+            // Un vrai dépôt et son double « distant », dans un dossier jetable
+            if Repos.git != nil {
+                let far = dir.appending(path: "loin.git").path, one = dir.appending(path: "code/un").path; try fm.createDirectory(atPath: one, withIntermediateDirectories: true); let me = ["-c", "user.name=Essai", "-c", "user.email=essai@example.com", "-c", "commit.gpgsign=false"]
+                _ = Repos.run(dir.path, ["init", "-q", "--bare", far]); _ = Repos.run(one, ["init", "-q", "-b", "main"]); try "a".write(toFile: one + "/a.txt", atomically: true, encoding: .utf8); _ = Repos.run(one, ["add", "."]); _ = Repos.run(one, me + ["commit", "-qm", "un"])
+                same(Repos.state(one).words, "À jour, sans dépôt distant", "dépôt sans distant"); _ = Repos.run(one, ["remote", "add", "origin", far]); _ = Repos.run(one, ["push", "-q", "-u", "origin", "main"]); same(Repos.state(one).words, "À jour", "dépôt à jour")
+                try "b".write(toFile: one + "/a.txt", atomically: true, encoding: .utf8); _ = Repos.run(one, me + ["commit", "-qam", "deux"]); try "c".write(toFile: one + "/a.txt", atomically: true, encoding: .utf8); try "n".write(toFile: one + "/neuf.txt", atomically: true, encoding: .utf8)
+                let r = Repos.state(one); same([r.branch, r.words], ["main", "1 fichier modifié, 1 nouveau fichier, 1 version à envoyer"], "dépôt modifié et en avance"); same(r.last > 1.7e9, true, "date du dernier changement")
+                same(Repos.find([dir.path]).map { ($0 as NSString).lastPathComponent }, ["un"], "dépôts trouvés"); same(Repos.sort([Repo(path: "/b"), r]).first?.path, r.path, "ce qui demande une action d'abord")
+            }
+            // Un vrai serveur, ouvert et fermé par le test
+            let ear = Process(); ear.executableURL = URL(fileURLWithPath: "/usr/bin/nc"); ear.arguments = ["-l", "127.0.0.1", "47613"]; ear.currentDirectoryURL = dir; ear.standardOutput = FileHandle.nullDevice; try ear.run(); var heard: Server?
+            for _ in 0..<20 where heard == nil { Thread.sleep(forTimeInterval: 0.1); let l = Process(), o = Pipe(); l.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof"); l.arguments = ["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcLn"]; l.standardOutput = o; l.standardError = FileHandle.nullDevice; try l.run(); heard = Server.parse(String(decoding: o.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)).first { $0.pid == ear.processIdentifier } }
+            same(heard.map { [$0.name, "\($0.ports)", "\($0.open)", $0.user] }, ["nc", "[47613]", "false", NSUserName()], "serveur local trouvé"); same((Server.folder(ear.processIdentifier) as NSString).lastPathComponent, dir.lastPathComponent, "dossier du serveur"); same(Server.path(ear.processIdentifier), "/usr/bin/nc", "programme du serveur"); ear.terminate(); ear.waitUntilExit()
+            same(Server.parse("p9\ncnode\nLmoi\nn*:3000\nn[::1]:3000\np10\ncvide\nLmoi\n"), [Server(pid: 9, name: "node", user: "moi", ports: [3000], open: true)], "serveur ouvert sur le réseau")
+        } catch { same("\(error)", "", "Anki, tâches, Git") }
+
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
             guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet

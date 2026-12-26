@@ -284,6 +284,7 @@ enum Clicks {
         ToolWindow.testing = true
         pump(1)
         cards()
+        work()
         files()
         if Brain.ready { assistant() }
         sweep()
@@ -348,6 +349,25 @@ enum Clicks {
             check(Cards.shared.list.count > before, "fiches ajoutées"); check(Cards.shared.list.last?.deck == "Cours", "matière reprise du titre")
             NSApp.windows.filter { $0 is ToolWindow && $0.isVisible }.forEach { $0.close() }
         }
+    }
+    /// Une tâche écrite, ouverte, terminée ; une règle montée avec des blocs ; une révision menée au clavier.
+    private static func work() {
+        if let w = open("Tâches et projets") {
+            field(w, 0, "Relire le cours demain 45 min ! #Maths"); click(w, "Ajouter", role: "AXButton"); let t = Todos.shared.list.last
+            check(t?.title == "Relire le cours" && t?.minutes == 45 && t?.project == "Maths", "tâche ajoutée : \(String(describing: t))"); click(w, "Détails de Relire le cours"); check(find(w, "Supprimer", role: "AXButton") != nil, "détails ouverts")
+            click(w, "Terminer Relire le cours"); check((Todos.shared.list.last?.done ?? 0) > 0, "tâche terminée"); w.close()
+        }
+        let n = Rules.shared.list.count
+        if let w = open("Éditeur de règles à blocs") {
+            click(w, "Nouvelle règle", role: "AXButton"); click(w, "Le Mac se réveille", role: "AXButton"); click(w, "Sur secteur", role: "AXButton"); click(w, "Afficher un message", role: "AXButton")
+            if let i = tree(w).filter({ $0.role == "AXTextField" }).indices.last { field(w, i, "Bonjour") }
+            click(w, "Enregistrer", role: "AXButton"); let r = Rules.shared.list.last
+            check(Rules.shared.list.count == n + 1 && r?.event == "reveil" && r?.when == "secteur" && r?.deed == "message:Bonjour", "règle montée avec des blocs : \(String(describing: r))"); w.close()
+        }
+        if let w = open("Règles prêtes à l'emploi") { click(w, "Ajouter", role: "AXButton"); check(Rules.shared.list.count == n + 2, "règle prête ajoutée"); w.close() }
+        let cards = Cards.shared.list; Cards.shared.list = [Card(deck: "D", front: "un", back: "1"), Card(deck: "D", front: "deux", back: "2")]; let r = Reviser.shared; r.start()
+        r.press("2"); check(r.shown && r.done == 0, "pas de réponse sans avoir vu la fiche"); r.press("2"); check(r.done == 1 && r.good == 1 && r.card?.front == "deux", "fiche sue au clavier")
+        r.press(" "); r.press("1"); check(r.card == nil && r.done == 2 && r.good == 1, "fin de la révision"); r.press("z"); check(r.card?.front == "deux" && r.shown && r.done == 1, "retour à la fiche d'avant"); Cards.shared.list = cards
     }
     /// Écrire une fiche, la retourner, dire « Su » : elle ne doit plus être à revoir.
     private static func cards() {

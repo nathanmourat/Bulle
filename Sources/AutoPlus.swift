@@ -126,7 +126,7 @@ struct RulesSection: View {
                 if let e = Rules.events.first(where: { $0.0 == x.event }), !e.2.isEmpty { TextField("Précision", text: $x.value, prompt: Text(e.2)) }
                 TextField("Seulement si", text: $x.when, prompt: Text("wifi:Maison et non jour:dimanche")).foregroundStyle(Cond.valid(x.when) ? Color.primary : .bad); TextField("Faire", text: $x.deed, prompt: Text("Action ; attendre:3 ; action"))
             } }
-            HStack { Button("Ajouter une règle") { r.list.append(Rule(name: "Règle \(r.list.count + 1)")) }; Button("Modèles…") { templates() }; Button("Ajouter un script…") { if let u = AskMore.files("Quel script ?", many: false).first { r.list.append(Rule(name: u.lastPathComponent, on: false, deed: "script:'\(u.path.replacingOccurrences(of: "'", with: "'\\''"))'")) } } }
+            HStack { Button("Éditeur à blocs…") { RuleEditor.show() }; Button("Règles prêtes…") { RuleLibrary.show() }; Button("Ajouter une règle") { r.list.append(Rule(name: "Règle \(r.list.count + 1)")) }; Button("Ajouter un script…") { if let u = AskMore.files("Quel script ?", many: false).first { r.list.append(Rule(name: u.lastPathComponent, on: false, deed: "script:'\(u.path.replacingOccurrences(of: "'", with: "'\\''"))'")) } } }
             Text("Conditions possibles : " + Cond.help).font(.caption).foregroundStyle(.secondary); Text(Deed.help).font(.caption).foregroundStyle(.secondary)
         }
         Section("Terminal et Raccourcis") {
@@ -134,8 +134,6 @@ struct RulesSection: View {
             HStack { Button("Installer la commande « bulle »") { Remote.install() }; Button("Copier un exemple") { Clipboard.shared.copy("bulle \"Note du jour\""); Toast.show("terminal", "Exemple copié", seconds: 2) } }
         }
     }
-    private func templates() { let m = Pop()
-        for x in [Rule(name: "Rangement du vendredi", event: "heure", value: "vendredi 17:00", deed: "Ranger le bureau par type…"), Rule(name: "Routine du matin", event: "heure", value: "08:00", deed: "Routine du matin"), Rule(name: "Routine du soir", event: "heure", value: "21:00", deed: "Routine du soir"), Rule(name: "Batterie basse au débranchement", event: "batterie", when: "batterie<40", deed: "message:Pense à prendre le chargeur"), Rule(name: "PDF téléchargé", event: "fichier", value: "~/Downloads/*.pdf", deed: "message:Un PDF est arrivé")] { m.add(x.name) { r.list.append(x) } }; m.popUp() }
 }
 
 // MARK: - Profils enrichis
