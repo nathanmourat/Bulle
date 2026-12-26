@@ -74,7 +74,7 @@ final class LauncherModel: ObservableObject {
     func loadRecents() {
         Shell.run("/usr/bin/mdfind", ["-onlyin", NSHomeDirectory(), "kMDItemLastUsedDate >= $time.now(-604800) && kMDItemContentTypeTree != 'public.folder' && kMDItemContentTypeTree != 'com.apple.application'"], timeout: 4) { data in
             DispatchQueue.global(qos: .userInitiated).async {
-                let list = String(decoding: data ?? Data(), as: UTF8.self).split(separator: "\n").map(String.init).filter(Self.personal).compactMap { p -> (String, Date)? in
+                let list = String(decoding: data ?? Data(), as: UTF8.self).rows.filter(Self.personal).compactMap { p -> (String, Date)? in
                     guard let item = MDItemCreate(nil, p as CFString), let d = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date else { return nil }
                     return (p, d)
                 }.sorted { $0.1 > $1.1 }.prefix(5).map { Self.file($0.0) }
@@ -185,7 +185,7 @@ final class LauncherModel: ObservableObject {
                 data.append(chunk)
             }
             p.terminate()
-            let paths = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
+            let paths: [String] = String(decoding: data, as: UTF8.self).rows
                 .filter { (folders ? !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") : Self.personal($0)) && !FileFilter.excluded($0, away) }
                 .map { ($0, (habits ? -8 * min(Habits.score($0), 9) : 0) + Double(($0 as NSString).lastPathComponent.count)) }
                 .sorted { $0.1 < $1.1 }.map(\.0)

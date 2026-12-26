@@ -210,3 +210,11 @@ enum Watchdog {
 
     static func stop() { if watched { FileManager.default.createFile(atPath: clean, contents: nil) } }
 }
+
+extension StringProtocol {
+    /// Les lignes non vides. Types écrits en entier : la forme courte fait abandonner certains compilateurs.
+    var rows: [String] {
+        let parts: [SubSequence] = split(whereSeparator: { (c: Character) -> Bool in c == "\n" })
+        return parts.map { (p: SubSequence) -> String in String(p) }
+    }
+}

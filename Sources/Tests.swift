@@ -92,7 +92,8 @@ enum Tests {
 
         let h = DockHover(); h.length = 1715; h.status = 200; h.mouse = 300; h.amp = 1
         for n in [3, 12, 30] {
-            let units: [CGFloat] = [1] + (0..<n).map { $0 % 5 == 4 ? 0.3 : 1 } + [1], l = DockLayout(units: units, hover: h)
+            let middle: [CGFloat] = (0..<n).map { (i: Int) -> CGFloat in i % 5 == 4 ? 0.3 : 1 }
+            let one: [CGFloat] = [1], units: [CGFloat] = one + middle + one, l = DockLayout(units: units, hover: h)
             same(l.length <= h.length, true, "largeur avec \(n) apps"); same(l.index(at: l.middle(2)), 2, "case sous le curseur"); same(l.index(at: 0), nil, "bord")
             for x in stride(from: DockLayout.padH, to: l.baseLength - l.status - DockLayout.padH, by: 7) {
                 h.mouse = x

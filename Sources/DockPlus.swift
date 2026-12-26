@@ -134,7 +134,7 @@ enum DockDeed {
         m.sub("Réglage de macOS") { s in MacPanes.list.forEach { p in s.add(p.name) { add(p.name, "reglage:" + p.name, "gearshape.fill") } } }
         m.sub("Commande de Bulle") { s in Command.all.forEach { c in s.add(c.name, symbol: c.symbol) { add(c.name, c.name, c.symbol) } } }
         m.add("Raccourci de l'app Raccourcis…") { Shell.run("/usr/bin/shortcuts", ["list"]) { d in
-            let l = String(decoding: d ?? Data(), as: UTF8.self).split(separator: "\n").map(String.init), p = Pop()
+            let l = String(decoding: d ?? Data(), as: UTF8.self).rows, p = Pop()
             l.forEach { n in p.add(n) { add(n, "raccourci:" + n, "square.2.layers.3d.fill") } }
             if l.isEmpty { p.add("Aucun raccourci", enabled: false) {} }
             p.popUp()

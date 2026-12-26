@@ -427,7 +427,7 @@ enum Science {
     static func roots(_ g: (Double) -> Double) -> (real: [Double], note: String) {
         let y = (-3...3).map { g(Double($0)) }
         if y.allSatisfy(\.isFinite) {
-            let third = (0..<4).map { y[$0 + 3] - 3 * y[$0 + 2] + 3 * y[$0 + 1] - y[$0] }, scale = (y.map(abs).max() ?? 1) + 1
+            let third: [Double] = (0..<4).map { (i: Int) -> Double in let a: Double = y[i + 3] - y[i], b: Double = y[i + 2] - y[i + 1]; return a - 3 * b }, scale = (y.map(abs).max() ?? 1) + 1
             let c = y[3], a = (y[4] + y[2]) / 2 - c, b = (y[4] - y[2]) / 2
             if third.allSatisfy({ abs($0) < 1e-9 * scale }), abs(g(7.5) - (a * 56.25 + b * 7.5 + c)) < 1e-7 * (scale + abs(g(7.5))) {
                 if abs(a) < 1e-12 * scale { return abs(b) < 1e-12 * scale ? ([], c == 0 ? "vrai pour tout x" : "aucune solution") : ([-c / b], "") }

@@ -318,7 +318,7 @@ enum SmartFolder {
         DispatchQueue.global().asyncAfter(deadline: .now() + 6, execute: kill)
         let d = pipe.fileHandleForReading.readDataToEndOfFile()
         kill.cancel()
-        return String(decoding: d, as: UTF8.self).split(separator: "\n").map(String.init).filter { !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") && !$0.contains("/node_modules/") }.prefix(400).map { URL(fileURLWithPath: $0) }
+        return String(decoding: d, as: UTF8.self).rows.filter { !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") && !$0.contains("/node_modules/") }.prefix(400).map { URL(fileURLWithPath: $0) }
     }
     static func menu(_ m: Pop) {
         ready.forEach { r in m.add(r.0) { DockModel.shared.setFolder("smart:\(r.0)|\(r.1)", true) } }

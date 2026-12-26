@@ -252,7 +252,7 @@ private struct FunctionsTab: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { Shell.run("/usr/bin/shortcuts", ["list"]) { shortcuts.v = String(decoding: $0 ?? Data(), as: UTF8.self).split(separator: "\n").map(String.init) } }
+        .onAppear { Shell.run("/usr/bin/shortcuts", ["list"]) { shortcuts.v = String(decoding: $0 ?? Data(), as: UTF8.self).rows } }
     }
 }
 

@@ -384,7 +384,7 @@ enum Printers {
     }
     static func show() {
         Shell.run("/bin/sh", ["-c", "/usr/bin/lpstat -e; echo ---; /usr/bin/lpstat -o; true"], timeout: 15) { d in
-            let p = String(decoding: d ?? Data(), as: UTF8.self).components(separatedBy: "---\n"), names = p[0].split(separator: "\n").map(String.init), jobs = (p[safe: 1] ?? "").split(separator: "\n").map(String.init), ink = Box<[String: [(String, Int)]]>([:])
+            let p = String(decoding: d ?? Data(), as: UTF8.self).components(separatedBy: "---\n"), names = p[0].rows, jobs = (p[safe: 1] ?? "").rows, ink = Box<[String: [(String, Int)]]>([:])
             for n in names where NetTools.valid(n) || n.wholeMatch(of: /[\w.-]+/) != nil { Shell.run("/usr/bin/ipptool", ["-tv", "ipp://localhost/printers/" + n, "/usr/share/cups/ipptool/get-printer-attributes.test"], timeout: 15) { ink.v[n] = parseInk(String(decoding: $0 ?? Data(), as: UTF8.self)) } }
             ToolWindow.show("Imprimantes", CGSize(width: 460, height: 380)) { PrinterView(names: names, jobs: jobs, ink: ink) }
         }

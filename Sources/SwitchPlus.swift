@@ -97,7 +97,7 @@ enum Recall {
 enum RecentDocs {
     static func find(_ app: URL, _ limit: Int = 8, then: @escaping ([URL]) -> Void) {
         Shell.run("/usr/bin/mdfind", ["-onlyin", NSHomeDirectory(), "kMDItemLastUsedDate >= $time.today(-30) && kMDItemContentTypeTree != 'public.folder' && kMDItemContentTypeTree != 'com.apple.application'"], timeout: 5) { d in
-            let paths = String(decoding: d ?? Data(), as: UTF8.self).split(separator: "\n").map(String.init).filter { !$0.contains("/Library/") && !$0.contains("/.") }.prefix(600)
+            let paths = String(decoding: d ?? Data(), as: UTF8.self).rows.filter { !$0.contains("/Library/") && !$0.contains("/.") }.prefix(600)
             DispatchQueue.global(qos: .userInitiated).async {
                 // L'app par défaut de chaque extension n'est cherchée qu'une fois.
                 var opener: [String: Bool] = [:], out: [(URL, Date)] = []
