@@ -19,6 +19,8 @@ enum Lang {
 /// Points d'accroche des thèmes : chacun ajoute ce qu'il doit faire chaque minute ou quand une app passe devant.
 enum Hooks {
     static var everyMinute: [() -> Void] = [{ if opt("shelf.night"), Calendar.current.dateComponents([.hour, .minute], from: Date()) == DateComponents(hour: 23, minute: 0) { IslandModel.shared.clear() } }]
+    static var onLaunch: [(NSRunningApplication) -> Void] = []
+    static var onProfile: [(String) -> Void] = []
     static var onActivate: [(NSRunningApplication) -> Void] = []
     static func minute() { everyMinute.forEach { $0() } }
     static func activated(_ a: NSRunningApplication) { onActivate.forEach { $0(a) } }
@@ -51,6 +53,16 @@ enum Deed {
         return all.first { LauncherModel.fold($0.name) == q } ?? all.first { LauncherModel.fold($0.name).trimmingCharacters(in: CharacterSet(charactersIn: "…. ")) == q }
     }
 
+    /// Préfixes ajoutés par les thèmes : « touche:⌘S », « menu:Fichier > Enregistrer »…
+    static var more: [String: (say: (String) -> String, run: (String) -> Void)] = [
+        "touche": ({ "taper \($0)" }, { Keystroke.send($0) }),
+        "zone": ({ "placer la fenêtre : \($0)" }, { if let z = Zones.find($0) { Placer.put(z) } }),
+        "menu": ({ "choisir la commande de menu « \($0) »" }, { MenuTree.press($0) }),
+        "suite": ({ "rejouer la suite « \($0) »" }, { MenuUse.play($0) }),
+    ]
+    /// Ce qu'un lien venu du web ne peut jamais demander.
+    static let guarded: Set<String> = ["script", "touche", "menu", "suite", "raccourci"]
+
     /// Une suite : « action ; attendre:3 ; action ».
     static func run(_ s: String, trusted: Bool = true) { chain(s.components(separatedBy: " ; ").flatMap { $0.split(separator: "\n") }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }, trusted) }
 
@@ -74,7 +86,7 @@ enum Deed {
         case "profil" where p.count > 1: return "passer au profil « \(p[1]) »"
         case "disposition" where p.count > 1: return "appliquer la disposition « \(p[1]) »"
         case "reglage" where p.count > 1: return "ouvrir le réglage « \(p[1]) »"
-        default: break
+        default: if p.count > 1, let m = more[p[0].lowercased()] { return m.say(p[1].trimmingCharacters(in: .whitespaces)) }
         }
         if s.hasPrefix("/") || s.hasPrefix("~") { return "ouvrir \(s)" }
         if let c = find(s) { return "commande « \(c.name) »" }
@@ -91,7 +103,7 @@ enum Deed {
     private static func one(_ s: String, _ trusted: Bool) {
         // Un lien bulle:// peut venir de n'importe quelle page web : jamais de script, et toujours une question.
         if !trusted {
-            guard !s.lowercased().hasPrefix("script:"), known(s), AskMore.confirm("Un lien demande une action à Bulle", "Il veut : \(describe(s)).", ok: "Autoriser") else { return }
+            guard !guarded.contains(s.split(separator: ":").first.map { $0.trimmingCharacters(in: .whitespaces).lowercased() } ?? ""), known(s), AskMore.confirm("Un lien demande une action à Bulle", "Il veut : \(describe(s)).", ok: "Autoriser") else { return }
         }
         let p = s.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }, arg = p.count > 1 ? p[1] : ""
         switch p[0].lowercased() {
@@ -106,6 +118,7 @@ enum Deed {
         case "disposition": if let l = Layouts.shared.list.first(where: { LauncherModel.fold($0.name) == LauncherModel.fold(arg) }) { Layouts.shared.apply(l) }
         case "reglage": Run.settings(MacPanes.find(arg)?.id ?? arg)
         default:
+            if p.count > 1, let m = more[p[0].lowercased()] { m.run(arg); return }
             if s.hasPrefix("/") || s.hasPrefix("~") { NSWorkspace.shared.open(URL(fileURLWithPath: (s as NSString).expandingTildeInPath)) }
             else if let c = find(s) { c.run() } else if let a = app(s) { DockModel.shared.open(a) }
             else { Toast.show("questionmark.circle", "Action inconnue : \(s)") }

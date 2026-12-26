@@ -3,6 +3,18 @@ import EventKit
 import Combine
 import SwiftUI
 
+/// Parties sur mesure ajoutées sous les options d'un groupe.
+struct GroupExtras: View {
+    var name: String
+    var body: some View {
+        switch name {
+        case placeOptions.name: LayoutsSection()
+        case menuOptions.name: MenuListsSection()
+        default: EmptyView()
+        }
+    }
+}
+
 /// État des autorisations, relu tant que la fenêtre est ouverte.
 final class Permissions: ObservableObject {
     static let shared = Permissions()
@@ -62,7 +74,7 @@ struct SettingsView: View {
             case .functions: FunctionsTab()
             case .keys: KeysTab()
             case .system: SystemTab()
-            case .group(let n): if let g = groups.first(where: { $0.name == n }) { Form { OptRows(group: g) }.formStyle(.grouped).id(n) }
+            case .group(let n): if let g = groups.first(where: { $0.name == n }) { Form { OptRows(group: g); GroupExtras(name: g.name) }.formStyle(.grouped).id(n) }
             }
         }
     }
@@ -253,6 +265,7 @@ private struct KeysTab: View {
                 if p.numberKeys == .option { Text("Avec ⌥ seul, tu ne peux plus taper { « ¶ sur un clavier français.").font(.caption).foregroundStyle(.secondary) }
             }
             Section("Placer la fenêtre active") { ForEach(Action.windows) { KeyRow(action: $0) } }
+            CustomKeysSection()
             Button("Revenir aux raccourcis d'origine") { p.shortcuts = [:] }.disabled(p.shortcuts.isEmpty)
         }
         .formStyle(.grouped)

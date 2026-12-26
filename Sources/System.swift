@@ -256,7 +256,7 @@ final class Media: ObservableObject {
     @Published var title = ""
     @Published var artist = ""
     @Published var playing = false
-    @Published var artwork: NSImage?
+    @Published var artwork: NSImage? { didSet { AppColor.shared.art = opt("look.artColor") ? AppColor.main(artwork) : nil } }
     @Published var app = ""          // "Spotify" ou "Music"
     @Published var flash = false     // mini-lecteur visible quelques secondes
     private var hideWork: DispatchWorkItem?

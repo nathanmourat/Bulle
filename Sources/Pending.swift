@@ -1,8 +1,5 @@
 import Foundation
 // Groupes de réglages encore vides : chacun part d'ici quand son thème est écrit.
-let placeOptions = OptGroup(name: "Placement des fenêtres", symbol: "rectangle.split.2x1", list: [])
-let previewOptions = OptGroup(name: "Aperçus et sélecteur", symbol: "macwindow.on.rectangle", list: [])
-let menuOptions = OptGroup(name: "Menus des apps", symbol: "filemenu.and.selection", list: [])
 let searchOptions = OptGroup(name: "Recherche", symbol: "magnifyingglass", list: [])
 let clipOptions = OptGroup(name: "Presse-papiers", symbol: "doc.on.clipboard", list: [])
 let controlOptions = OptGroup(name: "Centre de contrôle", symbol: "switch.2", list: [])

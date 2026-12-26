@@ -119,13 +119,14 @@ enum Snap {
             if !AXIsProcessTrusted() { Toast.show("hand.raised", "Autorise l'accessibilité pour placer les fenêtres") }
             return
         }
+        if Placer.act(a, w) { return }
         let top = NSScreen.screens.first?.frame.maxY ?? 0
         let middle = CGPoint(x: now.midX, y: top - now.midY)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(middle) }) ?? NSScreen.main else { return }
         let v = screen.visibleFrame, area = CGRect(x: v.minX, y: top - v.maxY, width: v.width, height: v.height)
         let w2 = area.width / 2, h2 = area.height / 2
         func part(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: area.minX + x * w2, y: area.minY + y * h2, width: w * w2, height: h * h2) }
-        let r: CGRect
+        var r: CGRect
         switch a {
         case .left: r = part(0, 0, 1, 2)
         case .right: r = part(1, 0, 1, 2)
@@ -139,6 +140,9 @@ enum Snap {
         case .center: r = CGRect(x: area.midX - now.width / 2, y: area.midY - now.height / 2, width: now.width, height: now.height)
         default: return
         }
+        let g = a == .center ? 0 : optN("place.gap")
+        if g > 0 { r = Zone(x: (r.minX - area.minX) / area.width, y: (r.minY - area.minY) / area.height, w: r.width / area.width, h: r.height / area.height).rect(in: area, gap: g) }
+        Placer.remember([w])
         AppWindows.setFrame(w, r)
         // Certaines fenêtres refusent d'être aussi petites : on les ramène contre le bord au lieu de les laisser dépasser.
         guard let real = AppWindows.frame(w), real.maxX > area.maxX + 1 || real.maxY > area.maxY + 1 else { return }
@@ -189,13 +193,16 @@ final class Layouts: ObservableObject {
         didSet { try? JSONEncoder().encode(list).write(to: Self.file, options: .atomic) }
     }
 
-    func capture() {
-        guard AXIsProcessTrusted() else { Toast.show("hand.raised", "Autorise l'accessibilité pour lire la place des fenêtres"); return }
-        let places = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !$0.isHidden && $0.bundleIdentifier != Bundle.main.bundleIdentifier }.flatMap { app in
+    static func places() -> [WindowLayout.Place] {
+        guard AXIsProcessTrusted() else { Toast.show("hand.raised", "Autorise l'accessibilité pour lire la place des fenêtres"); return [] }
+        return NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !$0.isHidden && $0.bundleIdentifier != Bundle.main.bundleIdentifier }.flatMap { app in
             AppWindows.list(app).filter { !$0.minimized }.compactMap { w in
                 AppWindows.frame(w.element).map { WindowLayout.Place(bundle: app.bundleIdentifier ?? "", path: app.bundleURL?.path ?? "", title: w.title, frame: $0) }
             }
         }
+    }
+    func capture() {
+        let places = Self.places()
         guard !places.isEmpty else { Toast.show("macwindow", "Aucune fenêtre à enregistrer"); return }
         guard let name = Ask.text("Nom de la disposition", "\(places.count) fenêtre\(places.count > 1 ? "s" : ""), avec leur place et leur taille.", "Disposition \(list.count + 1)") else { return }
         list.append(WindowLayout(name: name, places: places))

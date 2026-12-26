@@ -50,6 +50,8 @@ final class Profiles: ObservableObject {
         guard current != id, list.contains(where: { $0.id == id }) else { return }
         current = id
         commit()
+        let n = list[index(nil)].name
+        Hooks.onProfile.forEach { $0(n) }
     }
 
     func duplicate() {

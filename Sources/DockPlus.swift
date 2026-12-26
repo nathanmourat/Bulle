@@ -231,7 +231,13 @@ final class DockKeyboard: NSPanel {
         guard let d = dock else { end(); return }
         let n = d.count
         switch Int(e.keyCode) {
-        case 123, 126: i = (i - 1 + n) % n
+        // Aperçu ouvert : les flèches choisissent une fenêtre.
+        case 126: d.previewNow(i); return
+        case 125 where PreviewModel.shared.shown: PreviewModel.shared.close()
+        case 123 where PreviewModel.shared.shown: PreviewModel.shared.pick(-1); return
+        case 124 where PreviewModel.shared.shown: PreviewModel.shared.pick(1); return
+        case 36 where PreviewModel.shared.shown && PreviewModel.shared.cursor >= 0: let p = PreviewModel.shared, w = p.items[p.cursor]; end(); p.close(); w.open(); return
+        case 123: i = (i - 1 + n) % n
         case 124, 125: i = (i + 1) % n
         case 48: i = (i + (e.modifierFlags.contains(.shift) ? n - 1 : 1)) % n
         case 115: i = 0

@@ -49,6 +49,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         Widgets.shared.start()
         Shelves.shared.start()
+        Placer.start()
+        Hooks.onActivate.append(Recall.note)
+        Hooks.onActivate.append { _ in FrontDoc.shared.refresh(); InlineMenus.Box2.shared.refresh() }
+        Hooks.everyMinute.append { FrontDoc.shared.readExtras() }
+        CustomKeys.shared.register()
         DockHooks.keyboard = { [weak self] in DockKeyboard.start(self?.dockUnderMouse()) }
 
         LauncherModel.shared.close = { [weak self] in self?.setLauncher(false) }
@@ -77,7 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         let c = NSWorkspace.shared.notificationCenter
         for n in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            c.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in self?.updateLift(); self?.checkSoon() }
+            c.addObserver(forName: n, object: nil, queue: .main) { [weak self] e in
+                self?.updateLift(); self?.checkSoon()
+                if n == NSWorkspace.didLaunchApplicationNotification, let a = e.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { Hooks.onLaunch.forEach { $0(a) } }
+            }
         }
         // Une fenêtre a pu passer sur le dock ou le libérer : on vérifie à ces moments-là, plus deux fois par seconde.
         for n in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification] {
@@ -92,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         watchMouse()
         Pulse.shared.tick = { [weak self] in
             self?.updateVisibility()
+            FrontDoc.shared.refresh()
             if Prefs.shared.showRate || (ControlModel.shared.shown && ControlModel.shared.page == .wifi) { Net.shared.measure() }
         }
         Pulse.shared.minute = {
@@ -172,6 +181,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let dock = docks.first(where: { $0.screen.frame.contains(NSEvent.mouseLocation) }) ?? docks.first else { return }
         hidePreview()
         setFolder(nil)
+        if optI("menu.place") == 1 { AppMenus.popUp { _ in NSEvent.mouseLocation }; return }
+        if optI("menu.place") == 2 { let f = dock.screen.frame; AppMenus.popUp { NSPoint(x: f.midX - $0.width / 2, y: f.midY + $0.height / 2) }; return }
         let r = dock.restRect, x = NSEvent.mouseLocation.x, y = NSEvent.mouseLocation.y
         AppMenus.popUp { size in
             switch dock.edge {
@@ -349,10 +360,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         previewWork?.cancel()
         let m = PreviewModel.shared
         guard let app else { if m.shown { hidePreviewLater() }; return }
-        guard Prefs.shared.previews, AXIsProcessTrusted() else { return }
+        guard Prefs.shared.previews, AXIsProcessTrusted(), !m.pinned, !optL("prev.never").contains(where: { LauncherModel.fold($0) == LauncherModel.fold(app.name) }) else { return }
         if m.shown && m.app == app { return }
-        after(m.shown ? 0.12 : 0.45) { [weak self] in
-            m.windows(of: app) { items in self?.showPreview(dock, app, items) }
+        after(m.shown ? 0.12 : optN("prev.delay")) { [weak self] in
+            m.windows(of: app) { items in
+                guard items.isEmpty, !app.running, app.kind == .app, opt("prev.recent") else { self?.showPreview(dock, app, items); return }
+                RecentDocs.find(URL(fileURLWithPath: app.path)) { l in if !l.isEmpty { m.recents = l; self?.showPreview(dock, app, []) } }
+            }
         }
     }
 
@@ -366,8 +380,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // La lecture des fenêtres prend un instant : le curseur a pu partir ou un bouton être enfoncé entre-temps.
         guard dock.hoveredApp == app.id, NSEvent.pressedMouseButtons == 0 || IslandModel.shared.dragging, !LauncherModel.shared.shown, !ControlModel.shared.shown, !FolderModel.shared.shown,
               let i = dock.model.apps.firstIndex(where: { $0.id == app.id }) else { return }
-        guard !items.isEmpty else { hidePreview(); return }
-        let frame = previewFrame(dock, i, items.count)
+        let docs = PreviewModel.shared.recents.count
+        guard !items.isEmpty || docs > 0 && !app.running else { hidePreview(); return }
+        let frame = items.isEmpty ? dock.place(CGSize(width: 300, height: CGFloat(docs) * 26 + 24), at: i + 1) : previewFrame(dock, i, items.count)
         // Déjà ouvert : il glisse vers la nouvelle app au lieu de se refermer.
         if PreviewModel.shared.shown, !Motion.reduced {
             NSAnimationContext.runAnimationGroup { c in c.duration = 0.2; c.timingFunction = .init(name: .easeOut); preview.animator().setFrame(frame, display: true) }
@@ -380,7 +395,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func previewFrame(_ dock: DockController, _ i: Int, _ count: Int) -> NSRect {
         let width = min(PreviewView.width(count), dock.screen.frame.width - (dock.edge == .bottom ? 40 : 240))
-        return dock.place(CGSize(width: width, height: PreviewView.height), at: i + 1)
+        return dock.place(CGSize(width: width, height: PreviewView.height + (dock.model.apps[safe: i].map(PreviewExtras.wanted) ?? false ? PreviewView.extra : 0)), at: i + 1)
     }
 
     /// Une fenêtre fermée depuis l'aperçu : le cadre se resserre autour des autres.
@@ -420,7 +435,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Le curseur a quitté l'icône : on garde l'aperçu tant qu'il est dessus ou entre les deux.
     private func hidePreviewLater() {
         after(0.3) { [weak self] in
-            guard let self, PreviewModel.shared.shown else { return }
+            guard let self, PreviewModel.shared.shown, !PreviewModel.shared.pinned else { return }
             var zone = self.preview.frame
             if let d = self.previewDock {
                 let r = d.restRect
@@ -467,13 +482,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { if !shown() { panel.orderOut(nil) } }
     }
 
+    private var switcherKeys: Any?
+    /// Décalage du sélecteur quand il suit le curseur, sans sortir de l'écran.
+    private func shift(_ s: NSScreen) -> CGSize {
+        guard optI("switch.place") == 1 else { return .zero }
+        let m = NSEvent.mouseLocation, w = max(0, s.frame.width / 2 - 260), h = max(0, s.frame.height / 2 - 220)
+        return CGSize(width: optI("switch.view") == 0 ? 0 : min(max(m.x - s.frame.midX, -w), w), height: min(max(s.frame.midY - m.y, -h), h))
+    }
     private func setSwitcher(_ on: Bool) {
         if on {
             guard let s = dockUnderMouse()?.screen else { return }
             switcher?.orderOut(nil)
-            switcher = GlassPanel(s.frame, level: .popUpMenu, root: SwitcherView(maxWidth: s.frame.width - 120))
-            switcher?.orderFrontRegardless()
+            switcher = GlassPanel(s.frame, level: .popUpMenu, key: true, root: SwitcherView(maxWidth: s.frame.width - 120, shift: shift(s)))
+            // Clé, sans activer Bulle : les touches tapées filtrent les fenêtres.
+            switcher?.makeKeyAndOrderFront(nil)
+            switcher?.onEscape = { SwitcherModel.shared.cancel() }
+            switcherKeys = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { SwitcherModel.shared.key($0) ? nil : $0 }
         } else {
+            if let m = switcherKeys { NSEvent.removeMonitor(m); switcherKeys = nil }
             let p = switcher
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { p?.orderOut(nil) }
         }
@@ -509,7 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             setLauncher(false)
             setControl(false)
             setFolder(nil)
-            hidePreview()
+            if !PreviewModel.shared.pinned { hidePreview() }
         case .leftMouseDragged:
             if drag.changeCount != dragCount, drag.types?.contains(.fileURL) == true, !opt("shelf.shake") || Shake.shared.feel(NSEvent.mouseLocation) { IslandModel.shared.setDragging(true) }
             if drag.changeCount != dragCount { DeskDrop.shared.set(DeskDrop.holdsImage(drag)) }
@@ -620,6 +646,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 for (i, a) in Action.windows.enumerated() { sub.addItem(item(a.name, #selector(appSnap), tag: i)) }
                 place.submenu = sub
                 menu.addItem(place)
+                if let r = DockModel.shared.instances(app).first, let s = AppMenus.submenu(r) { let i = NSMenuItem(title: "Menus de l'app", action: nil, keyEquivalent: ""); i.submenu = s; menu.addItem(i) }
+                fill(menu) { m in m.add("Documents récents…") { RecentDocs.menu(app) }; if Tabs.handles(app.id) { m.add("Onglets ouverts…") { Tabs.menu(app) } }; PreviewExtras.actions(app).forEach { a in m.add(a.0) { if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) } } } }
                 menu.addItem(item("Nouvelle fenêtre", #selector(appNewWindow)))
                 menu.addItem(item("Masquer", #selector(appHide)))
                 menu.addItem(item("Quitter", #selector(appQuit)))

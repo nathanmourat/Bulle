@@ -554,13 +554,16 @@ struct StatusCluster: View {
 
     @ViewBuilder private func piece(_ id: String, _ side: Bool) -> some View {
         switch id {
+        case "title": AppTitlePiece()
+        case "buttons": if !side { AppButtonsPiece() }
         case "menus":
-            if prefs.showMenus {
+            if prefs.showMenus, opt("menu.inline"), !side { InlineMenus() } else if prefs.showMenus {
                 // Hors de la file principale : l'heure et le dock continuent de vivre pendant que le menu est ouvert.
                 Image(systemName: "filemenu.and.selection").font(.system(size: 16, weight: .medium)).frame(width: 32, height: 32)
                     .background(Look.ink.opacity(0.16), in: .rect(cornerRadius: 9, style: .continuous))
                     .help("Menus de l'app : Fichier, Édition…")
                     .button("Menus de l'app") { RunLoop.main.perform { AppMenus.fromDock() } }
+                    .onHover { if $0, opt("menu.hover"), NSEvent.pressedMouseButtons == 0 { RunLoop.main.perform { AppMenus.fromDock() } } }
             }
         case "agenda":
             if let next = agenda.next, !side {
@@ -622,7 +625,7 @@ struct StatusCluster: View {
     }
 }
 
-private extension View {
+extension View {
     func button(_ name: String, _ action: @escaping () -> Void) -> some View {
         contentShape(.rect).onTapGesture(perform: action).accessibilityElement(children: .combine).accessibilityLabel(name).accessibilityAddTraits(.isButton).accessibilityAction(.default, action)
     }
@@ -859,6 +862,8 @@ final class DockController: NSObject {
         if let i { setVisible(true); withAnimation(Motion.spring(0.2)) { hover.picked = true; hover.mouse = layout.middle(i); hover.amp = 1 } }
         else { withAnimation(Motion.spring(0.3)) { hover.picked = false; hover.amp = 0 }; revealUntil = Date().addingTimeInterval(1); DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in self?.recheck() } }
     }
+    /// Aperçu demandé au clavier.
+    func previewNow(_ i: Int) { if let a = model.apps[safe: i - 1], a.kind == .app { hoveredApp = a.id; onHover(a) } }
     func activate(_ i: Int) {
         let f = i - 1 - model.apps.count
         if i == 0 { launch() } else if f < 0 { let a = model.apps[i - 1]; if a.kind == .group { folder(i) } else if a.kind != .separator { model.click(a) } } else if f < model.folders.count { folder(i) } else { Trash.shared.open() }

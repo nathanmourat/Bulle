@@ -21,6 +21,30 @@ enum AppMenus {
         guard let app, let menu = root(app) else { Toast.show("filemenu.and.selection", "Cette app n'a pas de menus"); return }
         menu.popUp(positioning: nil, at: at(menu.size), in: nil)
     }
+    static func mirror(_ e: AXUIElement, app: String = "", path: [String] = []) -> NSMenu { MirrorMenu(e, app, path) }
+
+    /// Titres de la barre, sans le menu Pomme.
+    static func titles(_ app: NSRunningApplication) -> [String] {
+        let e = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(e, 0.5)
+        return element(e, kAXMenuBarAttribute).map { (AppWindows.get($0, kAXChildrenAttribute, as: [AXUIElement].self) ?? []).dropFirst().compactMap { AppWindows.get($0, kAXTitleAttribute, as: String.self) }.filter { !$0.isEmpty } } ?? []
+    }
+    /// Un seul menu, sous le curseur. Sans nom : le menu Pomme.
+    static func open(_ names: String?...) {
+        guard AXIsProcessTrusted() else { Toast.show("hand.raised", "Autorise l'accessibilité pour lire les menus des apps"); return }
+        guard let app else { return }
+        let e = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(e, 1)
+        let all = element(e, kAXMenuBarAttribute).flatMap { AppWindows.get($0, kAXChildrenAttribute, as: [AXUIElement].self) } ?? []
+        let want = names.compactMap { $0 }
+        guard let b = want.isEmpty ? all.first : all.first(where: { want.contains(AppWindows.get($0, kAXTitleAttribute) ?? "") }), let sub = AppWindows.get(b, kAXChildrenAttribute, as: [AXUIElement].self)?.first else { Toast.show("filemenu.and.selection", "Ce menu n'existe pas ici"); return }
+        let m = MirrorMenu(sub, app.bundleIdentifier ?? "", [AppWindows.get(b, kAXTitleAttribute) ?? ""])
+        fontSize(m)
+        m.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+    static func fontSize(_ m: NSMenu) { let s = optN("menu.size"); if s > 8 { m.font = .menuFont(ofSize: s) } }
+    /// Menus d'une app, même en arrière-plan.
+    static func submenu(_ app: NSRunningApplication) -> NSMenu? { root(app) }
 
     private static func root(_ app: NSRunningApplication) -> NSMenu? {
         let e = AXUIElementCreateApplication(app.processIdentifier)
@@ -29,14 +53,23 @@ enum AppMenus {
         let entries = (AppWindows.get(bar, kAXChildrenAttribute, as: [AXUIElement].self) ?? []).compactMap { b -> NSMenuItem? in
             guard let sub = AppWindows.get(b, kAXChildrenAttribute, as: [AXUIElement].self)?.first else { return nil }
             let i = NSMenuItem(title: AppWindows.get(b, kAXTitleAttribute) ?? "", action: nil, keyEquivalent: "")
-            i.submenu = MirrorMenu(sub)
+            i.submenu = MirrorMenu(sub, app.bundleIdentifier ?? "", [i.title])
             return i
         }
         guard entries.count > 1 else { return nil }
-        let menu = NSMenu()
+        let menu = NSMenu(), id = app.bundleIdentifier ?? "", name = app.localizedName ?? ""
+        fontSize(menu)
         entries[1].image = app.icon.flatMap { $0.copy() as? NSImage }
         entries[1].image?.size = NSSize(width: 18, height: 18)
-        entries.dropFirst().forEach(menu.addItem)
+        let quick = Pop(), pins = opt("menu.pins") ? MenuPins.shared.list.filter { $0.app == id }.map(\.path) : []
+        pins.forEach { p in quick.add(p.components(separatedBy: " > ").last ?? p, symbol: "star.fill") { MenuTree.press(name + " | " + p) } }
+        (MenuUse.recent[id] ?? []).filter { !pins.contains($0) }.prefix(optI("menu.recent")).forEach { p in quick.add(p.components(separatedBy: " > ").last ?? p, symbol: "clock") { MenuTree.press(name + " | " + p) } }
+        for i in quick.items { quick.removeItem(i); menu.addItem(i) }
+        if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+        // Le menu de l'app et l'Aide restent toujours visibles.
+        let away = opt("menu.unused") ? MenuUse.unused(id, entries.dropFirst(2).dropLast().map(\.title)) : [], others = NSMenu()
+        entries.dropFirst().forEach { if away.contains($0.title) { others.addItem($0) } else { menu.addItem($0) } }
+        if others.numberOfItems > 0 { let o = NSMenuItem(title: "Autres", action: nil, keyEquivalent: ""); o.submenu = others; menu.addItem(o) }
         menu.addItem(.separator())
         // Le menu Pomme est toujours le premier de la barre.
         entries[0].title = "Menu Pomme"
@@ -45,7 +78,7 @@ enum AppMenus {
         return menu
     }
 
-    private static func element(_ e: AXUIElement, _ key: String) -> AXUIElement? {
+    static func element(_ e: AXUIElement, _ key: String) -> AXUIElement? {
         var v: CFTypeRef?
         guard AXUIElementCopyAttributeValue(e, key as CFString, &v) == .success, let v, CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
         return (v as! AXUIElement)
@@ -84,10 +117,14 @@ private final class MirrorMenu: NSMenu, NSMenuDelegate {
     private static let keys = [kAXTitleAttribute, kAXEnabledAttribute, kAXMenuItemMarkCharAttribute, kAXMenuItemCmdCharAttribute,
                                kAXMenuItemCmdModifiersAttribute, kAXMenuItemCmdVirtualKeyAttribute, kAXChildrenAttribute]
 
-    init(_ source: AXUIElement) {
+    private let app: String, path: [String]
+    init(_ source: AXUIElement, _ app: String = "", _ path: [String] = []) {
         self.source = source
+        self.app = app
+        self.path = path
         super.init(title: "")
         autoenablesItems = false
+        AppMenus.fontSize(self)
         delegate = self
     }
     required init(coder: NSCoder) { fatalError() }
@@ -106,6 +143,8 @@ private final class MirrorMenu: NSMenu, NSMenuDelegate {
         while items.last?.isSeparatorItem == true { removeItem(at: items.count - 1) }
         if items.isEmpty { note("Vide") }
     }
+
+    private static func signs(_ f: NSEvent.ModifierFlags) -> String { (f.contains(.control) ? "⌃" : "") + (f.contains(.option) ? "⌥" : "") + (f.contains(.shift) ? "⇧" : "") + (f.contains(.command) ? "⌘" : "") }
 
     private func note(_ text: String) {
         let i = NSMenuItem(title: text, action: nil, keyEquivalent: "")
@@ -131,16 +170,19 @@ private final class MirrorMenu: NSMenu, NSMenuDelegate {
         i.keyEquivalentModifierMask = AppMenus.modifiers(mods)
         if let p = previous, !(items.last?.isSeparatorItem ?? true), p.key == char, AppMenus.variant(mods, of: p.mods) { i.isAlternate = true } else { previous = (char, mods) }
         i.isEnabled = v[1] as? Bool ?? true
+        i.toolTip = MenuWords.tip(title)
+        if title == "Services", opt("menu.symbols") { i.image = NSImage(systemSymbolName: "gearshape.2", accessibilityDescription: nil) }
         if let m = v[2] as? String, !m.isEmpty { i.state = m == "-" || m == "–" ? .mixed : .on }
         i.target = self
         i.representedObject = e
-        if let sub = (v[6] as? [AXUIElement])?.first { i.action = nil; i.submenu = MirrorMenu(sub) }
+        if let sub = (v[6] as? [AXUIElement])?.first { i.action = nil; i.submenu = MirrorMenu(sub, app, path + [title]) }
         addItem(i)
     }
 
     @objc private func press(_ s: NSMenuItem) {
         guard let r = s.representedObject else { return }
         let e = r as! AXUIElement
+        MenuUse.used(app, (path + [s.title]).joined(separator: " > "), keys: s.keyEquivalent.isEmpty ? "" : Self.signs(s.keyEquivalentModifierMask) + s.keyEquivalent.uppercased())
         // Hors du fil principal : une commande qui ouvre une fenêtre bloque la réponse jusqu'à sa fermeture.
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.05) {
             let result = AXUIElementPerformAction(e, kAXPressAction as CFString)
