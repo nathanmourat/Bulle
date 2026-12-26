@@ -122,7 +122,7 @@ enum FileFilter: String, CaseIterable, Identifiable {
 // MARK: - Réponses immédiates
 
 enum SearchMore {
-    private static func entry(_ id: String, _ name: String, _ symbol: String, _ detail: String, icon: NSImage? = nil, value: String = "", _ run: @escaping () -> Void) -> Entry { Entry(id: id, name: name, kind: .command, icon: icon, symbol: symbol, detail: detail, value: value, run: run) }
+    static func entry(_ id: String, _ name: String, _ symbol: String, _ detail: String, icon: NSImage? = nil, value: String = "", _ run: @escaping () -> Void) -> Entry { Entry(id: id, name: name, kind: .command, icon: icon, symbol: symbol, detail: detail, value: value, run: run) }
     static func copy(_ id: String, _ name: String, _ symbol: String, _ detail: String, _ text: String, icon: NSImage? = nil) -> Entry { entry(id, name, symbol, detail, icon: icon, value: text) { Clipboard.shared.copy(text); Toast.show("doc.on.doc", "Copié", seconds: 2) } }
 
     static func instant(_ raw: String, _ q: String) -> [Entry] {
@@ -137,6 +137,7 @@ enum SearchMore {
             out.append(entry("terminal", c, "terminal", "Entrée pour lancer dans le terminal et voir le résultat") { Console.run(c) })
         }
         guard !rest.isEmpty else { return out + codes(raw, q) }
+        out += PlanSearch.entries(head, rest)
         switch head {
         case "raccourci", "rac":
             let a = rest.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }

@@ -284,6 +284,7 @@ enum ClipVault {
         let k = SymmetricKey(size: .bits256), d = k.withUnsafeBytes { Data($0) }
         return SecItemAdd(q.merging([kSecValueData as String: d, kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil) == errSecSuccess ? k : nil
     }
+    static func secret() -> SymmetricKey? { key(true) }
     static func seal(_ d: Data, _ k: SymmetricKey) -> Data? { try? AES.GCM.seal(d, using: k).combined }
     static func open(_ d: Data, _ k: SymmetricKey) -> Data? { (try? AES.GCM.SealedBox(combined: d)).flatMap { try? AES.GCM.open($0, using: k) } }
     static func write(_ l: [Clip]) {

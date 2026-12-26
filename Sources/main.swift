@@ -58,6 +58,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Hooks.everyMinute.append(NetWatch.shared.minute)
         Accessories.start()
         ScreenHooks.start()
+        Studies.shared.start()
+        Notebook.shared.reload()
+        TimerMore.restore()
+        Hooks.everyMinute += [Agenda.shared.watch, TimerMore.minute, Notebook.shared.minute]
+        Hooks.onActivate.append { Notebook.shared.activated($0); TimerMore.block() }
+        Hooks.onQuit.append(Notebook.shared.flush)
         NotificationCenter.default.addObserver(forName: .init("bulle.visibilite"), object: nil, queue: .main) { [weak self] _ in self?.updateVisibility() }
         SoundRules.start()
         Hooks.onActivate.append(Freeze.activated)

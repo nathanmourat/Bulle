@@ -118,24 +118,24 @@ enum ScreenText {
         }
     }
     static func read(_ image: CGImage) {
-        do {
-            // La toute première lecture peut prendre une demi-minute : macOS prépare ses modèles.
-            let wait = DispatchWorkItem { Toast.show("text.viewfinder", "Lecture du texte…", seconds: 60) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: wait)
-            DispatchQueue.global(qos: .userInitiated).async {
-                let r = VNRecognizeTextRequest()
-                r.recognitionLevel = .accurate
-                r.recognitionLanguages = ["fr-FR", "en-US"]
-                r.usesLanguageCorrection = true
-                try? VNImageRequestHandler(cgImage: image).perform([r])
-                let text = (r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-                DispatchQueue.main.async {
-                    wait.cancel()
-                    guard !text.isEmpty else { Toast.show("text.viewfinder", "Aucun texte trouvé"); return }
-                    Clipboard.shared.copy(text)
-                    Toast.show("text.viewfinder", "Texte copié (\(text.count) caractères)", seconds: 3)
-                }
-            }
+        recognize(image) { text in
+            guard !text.isEmpty else { Toast.show("text.viewfinder", "Aucun texte trouvé"); return }
+            Clipboard.shared.copy(text)
+            Toast.show("text.viewfinder", "Texte copié (\(text.count) caractères)", seconds: 3)
+        }
+    }
+    static func recognize(_ image: CGImage, _ then: @escaping (String) -> Void) {
+        // La toute première lecture peut prendre une demi-minute : macOS prépare ses modèles.
+        let wait = DispatchWorkItem { Toast.show("text.viewfinder", "Lecture du texte…", seconds: 60) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: wait)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let r = VNRecognizeTextRequest()
+            r.recognitionLevel = .accurate
+            r.recognitionLanguages = ["fr-FR", "en-US"]
+            r.usesLanguageCorrection = true
+            try? VNImageRequestHandler(cgImage: image).perform([r])
+            let text = (r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+            DispatchQueue.main.async { wait.cancel(); then(text) }
         }
     }
 }
@@ -181,7 +181,7 @@ struct Command {
 
     static var settings: () -> Void = {}
     /// Commandes ajoutées par chaque thème.
-    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }]
+    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }, { classCommands }, { planCommands }]
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },

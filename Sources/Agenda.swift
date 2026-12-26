@@ -5,12 +5,12 @@ import SwiftUI
 /// Prochain événement des 24 prochaines heures.
 final class Agenda: ObservableObject {
     static let shared = Agenda()
-    struct Next: Equatable { let title: String; let start: Date; var link: URL? }
+    struct Next: Equatable { let title: String; let start: Date; var link: URL?; var place: String?; var color: Color? }
     struct Item: Identifiable { let id: String; let title: String; let time: String; let color: Color; let past: Bool; let link: URL? }
     @Published var next: Next?
     @Published var today: [Item] = []
     @Published var reminders: [EKReminder] = []
-    private let store = EKEventStore()
+    let store = EKEventStore()
 
     func start() {
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in self?.refresh() }
@@ -29,10 +29,10 @@ final class Agenda: ObservableObject {
     func refresh() {
         guard Prefs.shared.agenda, EKEventStore.authorizationStatus(for: .event) == .fullAccess else { if next != nil { next = nil }; return }
         let now = Date()
-        let events = store.events(matching: store.predicateForEvents(withStart: now, end: now.addingTimeInterval(86_400), calendars: nil))
+        let events = events(now, now.addingTimeInterval(86_400))
         let e = events.filter { !$0.isAllDay && $0.status != .canceled && $0.startDate > now.addingTimeInterval(-600) }
             .min { $0.startDate < $1.startDate }
-        let new = e.map { Next(title: $0.title ?? "Événement", start: $0.startDate, link: Self.link($0)) }
+        let new = e.map { Next(title: $0.title ?? "Événement", start: $0.startDate, link: Self.link($0), place: $0.location?.nilIfEmpty, color: Color(nsColor: $0.calendar?.color ?? .systemBlue)) }
         if new != next { next = new }
     }
 
@@ -56,7 +56,7 @@ final class Agenda: ObservableObject {
     func loadDay() {
         if EKEventStore.authorizationStatus(for: .event) == .fullAccess {
             let c = Calendar.current, start = c.startOfDay(for: Date()), end = c.date(byAdding: .day, value: 1, to: start)!
-            today = store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil)).filter { $0.status != .canceled }
+            today = events(start, end).filter { $0.status != .canceled }
                 .sorted { ($0.isAllDay ? 0 : 1, $0.startDate) < ($1.isAllDay ? 0 : 1, $1.startDate) }
                 .map { e in
                     let f = Date.FormatStyle.dateTime.hour().minute()
@@ -70,7 +70,7 @@ final class Agenda: ObservableObject {
     /// Nombre d'événements par jour du mois.
     func load(month start: Date) -> [Int: Int] {
         guard eventsAllowed, let end = Calendar.current.date(byAdding: .month, value: 1, to: start) else { return [:] }
-        return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil)).filter { $0.status != .canceled && $0.startDate >= start }
+        return events(start, end).filter { $0.status != .canceled && $0.startDate >= start }
             .reduce(into: [:]) { $0[Calendar.current.component(.day, from: $1.startDate), default: 0] += 1 }
     }
 

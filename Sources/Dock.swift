@@ -568,7 +568,8 @@ struct StatusCluster: View {
             }
         case "agenda":
             if let next = agenda.next, !side {
-                two(next.title, Agenda.when(next.start, now: status.now)).frame(maxWidth: 125, alignment: .leading).button("Agenda") { open(.agenda) }
+                if opt("plan.dot"), let c = next.color { Circle().fill(c).frame(width: 7, height: 7).accessibilityHidden(true) }
+                two(next.title, Agenda.when(next.start, now: status.now) + (opt("study.place") && next.link == nil ? next.place.map { " · " + $0 } ?? "" : "")).frame(maxWidth: 125, alignment: .leading).button("Agenda") { open(.agenda) }
                 if let link = next.link { Image(systemName: "video.fill").foregroundStyle(.green).button("Rejoindre la visio") { NSWorkspace.shared.open(link) } }
             }
         case "exam": if let exam = Exam.label(status.now) { Text(exam).font(.system(size: side ? 9 : 12, weight: .semibold)).lineLimit(1).frame(maxWidth: side ? 48 : 130) }

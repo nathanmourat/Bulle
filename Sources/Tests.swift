@@ -214,6 +214,25 @@ enum Tests {
         let tone = Visual.levels((0..<1024).map { 0.5 * sinf(2 * .pi * 880 * Float($0) / 48000) }); same(tone.firstIndex(of: tone.max()!), 2, "visualiseur : bande du la 880")
         var nz = (0..<5).map { Ambience.Noise(kind: $0) }; same(nz.indices.allSatisfy { i in (0..<20000).allSatisfy { _ in abs(nz[i].next(1 / 44100)) < 1.5 } }, true, "ambiances sans saturation")
 
+        // Écrans, études, agenda
+        same(DDC.packet(0x10, 50), [0x84, 0x03, 0x10, 0, 50, 0x6E ^ 0x51 ^ 0x84 ^ 0x03 ^ 0x10 ^ 50], "trame vers un écran externe"); same(Pipette.contrast(RGB(r: 0, g: 0, b: 0), RGB(r: 1, g: 1, b: 1)).rounded(), 21, "contraste noir et blanc")
+        same([Corners.index("Haut gauche"), Corners.index("bas droite"), Corners.index("milieu")], [0, 3, nil], "coins"); same(Warm.factors(0).b, 1, "écran sans teinte"); same(Walls.daily([], Date()), nil, "aucun fond")
+        same(Course.mean([(10, 1), (16, 2)]), 14, "moyenne pondérée"); same(Course.mean([]), nil, "moyenne sans note"); same(Course.needed([(8, 1)], next: 1, goal: 12), 16, "note à obtenir")
+        let d0 = at(9, 0), plan = Studies.plan(["A", "B", "C", "D"], from: d0, to: d0.addingTimeInterval(6 * 86400))
+        same(plan.flatMap(\.1).filter { !$0.hasPrefix("Relire") }, ["A", "B", "C", "D"], "plan : chaque chapitre une fois"); same(plan.flatMap(\.1).filter { $0.hasPrefix("Relire") }.count, 4, "plan : relecture"); same(plan.allSatisfy { $0.0 < d0.addingTimeInterval(6 * 86400) }, true, "plan avant l'examen"); same(Studies.plan(["A"], from: d0, to: d0).count, 0, "plan sans jour")
+        same(CourseFiles.name("TD3_corrigé (1).pdf", course: "Thermique", d0), "2026-05-04 Thermique - TD3 corrigé.pdf", "nom de fichier de cours"); same(CourseFiles.name("2026-05-04 Thermique - a.pdf", course: "Thermique", d0), "2026-05-04 Thermique - a.pdf", "nom déjà bon")
+        same(Papers.find("voir https://doi.org/10.1016/j.solener.2020.01.001."), "10.1016/j.solener.2020.01.001", "DOI")
+        same(Tables.elements.count, 118, "118 éléments"); same([Tables.elements[25].symbol, Tables.elements[78].symbol, Tables.elements[91].symbol], ["Fe", "Au", "U"], "ordre des éléments"); same(Set(Tables.elements.map { "\($0.place.col) \($0.place.row)" }).count, 118, "une case par élément")
+        same([Tables.elements[25], Tables.elements[78], Tables.elements[71], Tables.elements[117], Tables.elements[4]].map { "\($0.place.col),\($0.place.row)" }, ["8,4", "11,6", "4,6", "18,7", "13,2"], "place des éléments")
+        let bo = Bode.points([1], [1, 1], from: 0.001, to: 1000, 601), mid = bo[300]; same(abs(mid.db + 3.0103) < 0.001 && abs(mid.phase + 45) < 0.001, true, "Bode : −3 dB et −45° à la coupure"); same(Bode.points([1], [1, 3, 3, 1], from: 0.001, to: 10000).last!.phase < -260, true, "Bode : phase sans saut"); same(Bode.parse("10 / 1 0,5 1")?.den, [1, 0.5, 1], "fonction de transfert")
+        same(Thermal.room(surface: 20, height: 2.5, wall: 25, uWall: 0.36, window: 4, uWindow: 1.4, uRoof: 0.2, air: 0.5, dt: 20).map(\.1).reduce(0, +).rounded(), 542, "bilan thermique"); same(MeasureTable.stats([2, 4, 4, 4, 5, 5, 7, 9]).map { ($0.sd * 1000).rounded() }, 2138, "écart type")
+        func ph(_ s: String) -> String { Phrase.parse(s, now: at(10, 0)).map { "\($0.title)|\(Energy.stamp.string(from: $0.start)) \(String(format: "%02d:%02d", Calendar.current.component(.hour, from: $0.start), Calendar.current.component(.minute, from: $0.start)))|\($0.minutes)|\($0.allDay)" } ?? "rien" }
+        same(ph("TD thermique jeudi 14h-16h"), "TD thermique|2026-05-07 14:00|120|false", "phrase : jeudi"); same(ph("dentiste demain à 9h30"), "dentiste|2026-05-05 09:30|60|false", "phrase : demain"); same(ph("rendu rapport le 12 mars"), "rendu rapport|2027-03-12 00:00|1440|true", "phrase : date passée, année suivante"); same(ph("appel 9h"), "appel|2026-05-05 09:00|60|false", "phrase : heure passée"); same([ph("rien de spécial"), ph("demain")], ["rien", "rien"], "phrase sans date ou sans titre"); same(ph("cours lundi de 8h à 10h"), "cours|2026-05-11 08:00|120|false", "phrase : de… à…")
+        same(Phrase.free([(at(9, 0), at(10, 0)), (at(9, 30), at(11, 0)), (at(14, 0), at(15, 0))], from: at(8, 0), to: at(16, 0), minutes: 60).map { Int($0.1.timeIntervalSince($0.0) / 60) }, [60, 180, 60], "créneaux libres")
+        same(TimerMore.chain("Montage 20 ; Mesures 60 ; x").map { "\($0.0)\(Int($0.1))" }, ["Montage20", "Mesures60"], "minuteurs enchaînés"); same([Alarm.minutes("07:30"), Alarm.minutes("7h05"), Alarm.minutes("midi")], [450, 425, nil], "réveil")
+        same([TimerMore.blocked("https://www.youtube.com/watch", ["youtube.com"]), TimerMore.blocked("https://notyoutube.com", ["youtube.com"])], [true, false], "sites bloqués"); same(Stopwatch.text(75.25), "01:15,25", "chronomètre")
+        same(Notebook.compute("prix 12*3 =\nTotal : 2+2 =\nrien"), "prix 12*3 =\nTotal : 2+2 = 4\nrien", "calcul dans une note"); same(Notebook.toggle("a\n- [ ] b", line: 1), "a\n- [x] b", "case cochée"); same(Notebook.clean("a/b: c?"), "a-b- c-", "nom de note")
+
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)
     }

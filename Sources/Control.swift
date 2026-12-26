@@ -54,17 +54,25 @@ final class ControlModel: ObservableObject {
 final class Countdown: ObservableObject {
     static let shared = Countdown()
     static var silent = false                    // les tests ne doivent réveiller personne
-    struct Item: Identifiable, Equatable { let id = UUID(); var label: String; var end: Date; var total: Double; var pomodoro = false }
-    @Published var items: [Item] = []
+    struct Item: Identifiable, Equatable { let id = UUID(); var label: String; var end: Date; var total: Double; var pomodoro = false; var step = false }
+    @Published var items: [Item] = [] { didSet { TimerMore.save(items, round: round, working: working) } }
+    var isWorking: Bool { working && items.contains(where: \.pomodoro) }
     @Published var now = Date()
     @Published var finished: String?
     private var timer: Timer?
     private(set) var round = 0
     private var working = false
 
-    func start(minutes: Double, label: String = "Minuteur", pomodoro: Bool = false) {
-        withAnimation(Motion.spring(0.4, 0.3)) { finished = nil; items.append(Item(label: label, end: Date().addingTimeInterval(minutes * 60), total: minutes * 60, pomodoro: pomodoro)) }
+    func start(minutes: Double, label: String = "Minuteur", pomodoro: Bool = false, step: Bool = false) {
+        withAnimation(Motion.spring(0.4, 0.3)) { finished = nil; items.append(Item(label: label, end: Date().addingTimeInterval(minutes * 60), total: minutes * 60, pomodoro: pomodoro, step: step)) }
         now = Date()
+        run()
+    }
+    func resume(_ k: TimerMore.Kept) {
+        round = k.round; working = k.working
+        items.append(Item(label: k.label, end: Date(timeIntervalSince1970: k.end), total: k.total, pomodoro: k.pomodoro)); run()
+    }
+    private func run() {
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -73,14 +81,16 @@ final class Countdown: ObservableObject {
         items.removeAll(where: \.pomodoro)
         round = 1
         working = true
-        start(minutes: 25, label: "Travail 1/4", pomodoro: true)
+        start(minutes: optN("pomo.work"), label: "Travail 1/\(optI("pomo.count"))", pomodoro: true)
+        if opt("pomo.focus") { Focus.toggle() }
     }
 
     private func tick() {
         now = Date()
         for i in items where i.end <= now {
             withAnimation(Motion.spring(0.4)) { items.removeAll { $0.id == i.id }; finished = i.label }
-            if !Self.silent { for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.2) { NSSound(named: "Glass")?.play() } } }
+            TimerMore.ring()
+            if i.step { TimerMore.step() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 12) { withAnimation(Motion.spring(0.4)) { if self.finished == i.label { self.finished = nil } } }
             if i.pomodoro { next() }
         }
@@ -91,13 +101,14 @@ final class Countdown: ObservableObject {
         let done = finished
         if working {
             working = false
-            start(minutes: round == 4 ? 15 : 5, label: round == 4 ? "Longue pause" : "Pause", pomodoro: true)
+            start(minutes: optN(round == optI("pomo.count") ? "pomo.long" : "pomo.rest"), label: round == optI("pomo.count") ? "Longue pause" : "Pause", pomodoro: true)
         } else {
-            round = round % 4 + 1
+            round = round % optI("pomo.count") + 1
             working = true
-            start(minutes: 25, label: "Travail \(round)/4", pomodoro: true)
+            start(minutes: optN("pomo.work"), label: "Travail \(round)/\(optI("pomo.count"))", pomodoro: true)
         }
         finished = done
+        if !Self.silent { TimerMore.phase(working: working) }
     }
 
     func cancel(_ id: UUID) { withAnimation(Motion.spring(0.4)) { items.removeAll { $0.id == id } } }
@@ -549,7 +560,8 @@ private struct AgendaPage: View {
         Head("Rappels")
         if !agenda.remindersAllowed { Row("checklist", "Autoriser l'accès aux rappels…") { agenda.askReminders() } }
         else if agenda.reminders.isEmpty { info("Aucun rappel pour aujourd'hui.") }
-        ForEach(agenda.reminders, id: \.calendarItemIdentifier) { r in Row("circle", r.title ?? "Rappel", r.calendar?.title) { agenda.complete(r) } }
+        ForEach(agenda.reminders, id: \.calendarItemIdentifier) { r in Row("circle", r.title ?? "Rappel", r.calendar?.title) { agenda.complete(r) }.overlay(AltClick { agenda.snoozeMenu(r) }) }
+        Row("calendar.day.timeline.left", "Semaine") { ControlModel.shared.close(); WeekView.show() }
         Row("arrow.up.right", "Ouvrir Calendrier") { ControlModel.shared.close(); agenda.open() }
     }
 }
@@ -574,6 +586,9 @@ private struct TimersPage: View {
             }
         }
         Row("brain.head.profile", "Pomodoro", "25 min de travail, 5 min de pause, longue pause après 4 séances") { c.startPomodoro() }
+        ForEach(optPairs("timer.favorites"), id: \.0) { k, v in if let m = Double(fr: v) { Row("star", k, "\(v) min") { c.start(minutes: m, label: k) } } }
+        ForEach(optPairs("timer.chains"), id: \.0) { k, v in Row("timer.square", k, TimerMore.chain(v).map { "\($0.0) \(Fmt.n($0.1))" }.joined(separator: ", ")) { TimerMore.run(v) } }
+        Row("stopwatch", "Chronomètre") { Stopwatch.show() }
         info("Dans la recherche, tape par exemple « 12 min pâtes ».")
     }
 }
@@ -585,6 +600,7 @@ private struct NotePage: View {
         HStack {
             info("Enregistrée toute seule, sur ce Mac.")
             Spacer()
+            Button("Toutes mes notes") { ControlModel.shared.close(); NotebookView.show() }.buttonStyle(PressStyle()).font(.system(size: 12, weight: .semibold))
             Button("Copier") { Clipboard.shared.copy(note.text); Toast.show("doc.on.doc", "Note copiée", seconds: 2) }.buttonStyle(PressStyle()).font(.system(size: 12, weight: .semibold)).disabled(note.text.isEmpty)
         }
     }
