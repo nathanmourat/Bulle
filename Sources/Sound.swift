@@ -60,9 +60,13 @@ final class Sound: ObservableObject {
         refresh()
     }
 
+    /// Assemblages internes : ceux de Bulle, et celui que macOS crée pour tout programme qui joue un son.
+    static func hidden(_ uid: String) -> Bool { uid.hasPrefix("bulle.") || uid.hasPrefix("CADefaultDeviceAggregate") }
     private func list(_ scope: AudioObjectPropertyScope) -> [AudioDevice] {
         CA.ids(CA.system, kAudioHardwarePropertyDevices).compactMap { d in
-            guard !CA.ids(d, kAudioDevicePropertyStreams, scope).isEmpty, let uid = CA.string(d, kAudioDevicePropertyDeviceUID), !uid.hasPrefix("bulle.") else { return nil }
+            guard !CA.ids(d, kAudioDevicePropertyStreams, scope).isEmpty, let uid = CA.string(d, kAudioDevicePropertyDeviceUID), !Self.hidden(uid),
+                  // Certaines sorties virtuelles ne peuvent pas devenir celle du Mac : les choisir ne ferait rien.
+                  CA.get(d, kAudioDevicePropertyDeviceCanBeDefaultDevice, scope, UInt32(1)) == 1 else { return nil }
             let t = CA.get(d, kAudioDevicePropertyTransportType, kAudioObjectPropertyScopeGlobal, UInt32(0))
             return AudioDevice(id: d, uid: uid, name: CA.string(d, kAudioObjectPropertyName) ?? uid, bluetooth: t == kAudioDeviceTransportTypeBluetooth || t == kAudioDeviceTransportTypeBluetoothLE)
         }
@@ -195,7 +199,7 @@ final class AppTap {
             // La captation est le dernier flux d'entrée : le micro d'un casque peut précéder.
             guard let src = from.last, let s = src.mData?.assumingMemoryBound(to: Float.self), src.mNumberChannels > 0 else { return }
             let inCh = Int(src.mNumberChannels), frames = Int(src.mDataByteSize) / 4 / inCh
-            if let (ring, at) = listen { var i = at.pointee; for f in 0..<frames { ring[i] = s[f * inCh]; i = (i + 1) % Visual.size }; at.pointee = i; return }
+            if let (ring, at) = listen { var i = at.pointee; for f in 0..<frames { ring[i] = inCh > 1 ? (s[f * inCh] + s[f * inCh + 1]) / 2 : s[f * inCh]; i = (i + 1) % Visual.size }; at.pointee = i; return }
             // Filtré une fois par voie, puis copié vers chaque flux de la sortie.
             for f in 0..<frames { for c in 0..<min(2, inCh) { s[f * inCh + c] = mix.run(s[f * inCh + c], c) } }
             for b in to {

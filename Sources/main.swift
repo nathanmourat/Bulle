@@ -828,6 +828,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             case "gallery": Gallery.show()
             case "deed": Deed.run(parts.last ?? "")
             case "report": try? Doctor.report().write(toFile: parts.last ?? "", atomically: true, encoding: .utf8)
+            case "essai": Essais.run(parts.last ?? "")
             case "crash": fatalError("essai")
             case "query": LauncherModel.shared.query = parts.last ?? ""
             case "bg":

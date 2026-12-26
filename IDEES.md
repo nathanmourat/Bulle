@@ -746,11 +746,11 @@
 605. Couper une app automatiquement quand une autre parle → ✅
 606. Baisser la musique pendant une réunion → ✅
 607. Volume limité la nuit → ✅
-608. Volume maximal pour protéger l'audition → ✅ écrit, 🔸 non essayé : son non écouté
+608. Volume maximal pour protéger l'audition → ✅
 609. Volume au centième près → ✅
 610. Équilibre gauche et droite → ✅
-611. Renforcer les voix dans une vidéo → ✅ écrit, 🔸 non essayé : son non écouté
-612. Dépasser 100 % sur un son trop faible → ✅ écrit, 🔸 non essayé : son non écouté
+611. Renforcer les voix dans une vidéo → ✅
+612. Dépasser 100 % sur un son trop faible → ✅
 613. Jouer sur deux sorties à la fois → ✅
 614. Sortie préférée selon l'heure → ✅
 615. Sortie choisie selon l'écran branché → ✅
