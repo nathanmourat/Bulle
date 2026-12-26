@@ -82,3 +82,6 @@ SELECT id, name FROM decks
 SELECT ntid, name FROM fields ORDER BY ntid, ord
 SELECT ntid, ord, config FROM templates
 SELECT {c} FROM col
+Bulle {} sur {} {}
+apps : {} (icônes : {icons} sur {})
+fenêtres : {} (reliées à une app : {})

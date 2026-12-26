@@ -20,5 +20,5 @@ pub fn status(_: &Status, _: bool) -> Status {
     Status { volume: Some((0.62, false)), light: Some(0.8), battery: Some(Battery { percent: 78, charging: false, minutes: Some(312) }), wifi: Some((true, Some("Maison".into()))), media: Some(Media { player: "x".into(), title: "Une chanson inventée".into(), artist: "Un groupe imaginaire".into(), playing: true }),
         windows: vec![w(1, "Rapport.odt", "éditeur de texte", true), w(2, "Notes de cours", "éditeur de texte", false), w(3, "Accueil", "navigateur", false), w(4, "Dossier personnel", "fichiers", false)], trash: 3 }
 }
-pub fn floor() -> Option<f32> { None } pub fn windows() -> Vec<Win> { vec![] }
+pub fn floor() -> Option<f32> { None } pub fn windows() -> Vec<Win> { status(&Status::default(), false).windows }
 pub fn copied() { std::thread::sleep(std::time::Duration::from_secs(1)) } pub fn secret() -> bool { false } pub fn beep() {}

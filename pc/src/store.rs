@@ -6,7 +6,8 @@ static DIR: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn dir() -> &'static Path {
     // Essais et dessins sur Mac : toujours un dossier jetable, jamais celui de la vraie app.
-    if cfg!(any(test, target_os = "macos")) { return DIR.get_or_init(|| std::env::temp_dir().join(format!("bulle-pc-essai-{}", std::process::id()))) }
+    if cfg!(test) { return DIR.get_or_init(|| std::env::temp_dir().join(format!("bulle-pc-essai-{}", std::process::id()))) }
+    if cfg!(target_os = "macos") { return DIR.get_or_init(|| std::env::temp_dir().join("bulle-pc-essai")) }
     DIR.get_or_init(|| dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("Bulle"))
 }
 /// Un sous-dossier, créé au besoin.

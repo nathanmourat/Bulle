@@ -1,0 +1,60 @@
+name: Bulle pour PC
+# Essaie Bulle sur de vraies machines Windows et Linux, puis fabrique les installateurs. Ne publie rien.
+on:
+  push: { branches: [windows-linux], paths: ["pc/**", "Partage/**", ".github/workflows/pc.yml"] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "pc-${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { working-directory: pc } }
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with: { path: "~/.cargo/registry\npc/target", key: "linux-${{ hashFiles('pc/Cargo.lock') }}" }
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - name: Outils d'essai
+        run: sudo apt-get update -q && sudo apt-get install -qy xvfb openbox picom xterm xdotool imagemagick rpm libxkbcommon-x11-0 libgl1-mesa-dri dbus-x11 xclip fonts-ubuntu x11-utils x11-apps fontconfig > /dev/null && sudo locale-gen fr_FR.UTF-8 > /dev/null
+      - run: cargo test
+      - run: cargo build --release
+      - run: ./paquets/linux.sh target/release/bulle "$(target/release/bulle --version)" sortie
+      - name: Vrai lancement, depuis le paquet installé
+        run: sudo apt-get install -qy ./sortie/*.deb > /dev/null && ./paquets/essai-linux.sh essai
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: linux, path: "pc/sortie\npc/essai" }
+  fedora:
+    needs: linux
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: linux, path: pc }
+      - run: dnf install -qy ./sortie/*.rpm && bulle --version && bulle --diagnostic
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with: { path: "~/.cargo/registry\npc/target", key: "windows-${{ hashFiles('pc/Cargo.lock') }}" }
+      - run: rustup toolchain install stable --profile minimal; rustup default stable
+      - run: cargo test
+      - run: cargo build --release
+      - name: Installateur
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress | Out-Null }
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force sortie | Out-Null; Copy-Item target/release/bulle.exe paquets/
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" /V2 /INPUTCHARSET UTF8 "/DVERSION=$v" "/DSORTIE=..\sortie\Bulle-$v-Windows.exe" paquets/bulle.nsi; if ($LASTEXITCODE) { exit 1 }
+      - name: Vrai lancement, depuis l'installateur
+        shell: pwsh
+        run: ./paquets/essai-windows.ps1 essai
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: windows, path: "pc/sortie\npc/essai" }

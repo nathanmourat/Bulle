@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Bulle
+Comment=Dock, recherche, tâches et widgets
+Comment[en]=Dock, search, tasks and widgets
+Comment[es]=Dock, búsqueda, tareas y widgets
+Exec=bulle
+Icon=bulle
+Terminal=false
+Categories=Utility;
+Keywords=dock;search;launcher;recherche;
+StartupNotify=false
+StartupWMClass=bulle
