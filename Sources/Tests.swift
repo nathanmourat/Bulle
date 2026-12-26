@@ -128,6 +128,24 @@ enum Tests {
         same(MacPanes.find("son")?.id, "com.apple.Sound-Settings.extension", "réglage de macOS")
         let ids = Opts.groups.flatMap(\.list).map(\.id); same(Set(ids).count, ids.count, "réglages sans doublon")
 
+        // Dock, fichiers, étagère
+        same(DockSort.sorted(["c", "a", "sep:1", "z", "b"]) { $0 < $1 }, ["a", "c", "sep:1", "b", "z"], "tri entre séparateurs")
+        same(DockDeed.parts(DockDeed.token("Météo", "https://a.fr/?x=1|2", "globe"))?.action, "https://a.fr/?x=1|2", "élément du dock relu"); same(DockDeed.parts("group:x") == nil, true, "jeton d'un autre genre")
+        same(FileOps.series(["a.jpg", "b.png"], "TP #"), ["TP 1.jpg", "TP 2.png"], "renommer en série"); same(FileOps.series(["a.jpg"], "x"), ["x 1.jpg"], "numéro ajouté"); same(FileOps.series(["a.txt"], "* v2"), ["a v2.txt"], "ancien nom gardé")
+        same(FileOps.series((0..<12).map { "\($0).x" }, "#").first, "01.x", "numéros à deux chiffres")
+        let td = FileManager.default.temporaryDirectory.appending(path: "bulle-tests-" + UUID().uuidString); try? FileManager.default.createDirectory(at: td.appending(path: "vers"), withIntermediateDirectories: true)
+        for (n, c) in [("a.txt", "même"), ("b.txt", "même"), ("c.txt", "autr"), ("vers/a.txt", "déjà là")] { try? Data(c.utf8).write(to: td.appending(path: n)) }
+        same(FileOps.duplicates(in: td).map { $0.map(\.lastPathComponent) }, [["a.txt", "b.txt"]], "doublons par contenu, pas par taille")
+        same(FileOps.move([td.appending(path: "a.txt")], to: td.appending(path: "vers")).map(\.lastPathComponent), ["a 2.txt"], "déplacer sans écraser")
+        same(try? String(contentsOf: td.appending(path: "vers/a.txt"), encoding: .utf8), "déjà là", "fichier présent intact")
+        same(FileOps.rename(td.appending(path: "b.txt"), "c.txt") == nil, true, "renommer sans écraser"); same(FileOps.rename(td.appending(path: "b.txt"), "../b.txt") == nil, true, "nom avec / refusé")
+        same(FileOps.move([td.appending(path: "vers")], to: td.appending(path: "vers")).count, 0, "dossier dans lui-même refusé")
+        try? FileManager.default.removeItem(at: td)
+        let sk = Shake(); var felt = false; for (i, x) in [0, 40, 0, 40, 0, 40].enumerated() { felt = sk.feel(CGPoint(x: x, y: 0), Date(timeIntervalSince1970: Double(i) * 0.1)) }; same(felt, true, "secousse")
+        sk.reset(); felt = false; for i in 0..<8 { felt = sk.feel(CGPoint(x: i * 40, y: 0), Date(timeIntervalSince1970: Double(i) * 0.1)) }; same(felt, false, "glisser droit")
+        same(SmartFolder.parts("smart:PDF|a == 'b|c'")?.query, "a == 'b|c'", "dossier intelligent")
+        same(Set(StatusPieces.order).count, StatusPieces.standard.count, "éléments près de l'heure")
+
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)
     }

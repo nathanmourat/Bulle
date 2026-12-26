@@ -1,8 +1,5 @@
 import Foundation
 // Groupes de réglages encore vides : chacun part d'ici quand son thème est écrit.
-let dockOptions = OptGroup(name: "Dock", symbol: "dock.rectangle", list: [])
-let lookOptions = OptGroup(name: "Apparence du dock", symbol: "paintbrush", list: [])
-let folderOptions = OptGroup(name: "Dossiers et étagère", symbol: "folder", list: [])
 let placeOptions = OptGroup(name: "Placement des fenêtres", symbol: "rectangle.split.2x1", list: [])
 let previewOptions = OptGroup(name: "Aperçus et sélecteur", symbol: "macwindow.on.rectangle", list: [])
 let menuOptions = OptGroup(name: "Menus des apps", symbol: "filemenu.and.selection", list: [])

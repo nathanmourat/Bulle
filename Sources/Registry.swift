@@ -16,6 +16,30 @@ enum Lang {
     }
 }
 
+/// Points d'accroche des thèmes : chacun ajoute ce qu'il doit faire chaque minute ou quand une app passe devant.
+enum Hooks {
+    static var everyMinute: [() -> Void] = [{ if opt("shelf.night"), Calendar.current.dateComponents([.hour, .minute], from: Date()) == DateComponents(hour: 23, minute: 0) { IslandModel.shared.clear() } }]
+    static var onActivate: [(NSRunningApplication) -> Void] = []
+    static func minute() { everyMinute.forEach { $0() } }
+    static func activated(_ a: NSRunningApplication) { onActivate.forEach { $0(a) } }
+}
+
+/// Secousse pendant un glisser : trois changements de sens rapides.
+final class Shake {
+    static let shared = Shake()
+    private var last: CGPoint?, dir = 0.0, turns: [Date] = [], on = false
+    func reset() { last = nil; dir = 0; turns = []; on = false }
+    func feel(_ p: CGPoint, _ now: Date = Date()) -> Bool {
+        defer { last = p }
+        guard !on, let l = last, abs(p.x - l.x) > 4 else { return on }
+        let d: Double = p.x > l.x ? 1 : -1
+        if dir != 0, d != dir { turns = turns.filter { now.timeIntervalSince($0) < 0.8 } + [now] }
+        dir = d
+        if turns.count >= 3 { on = true }
+        return on
+    }
+}
+
 func cmd(_ name: String, _ symbol: String, _ words: String = "", _ run: @escaping () -> Void) -> Command { Command(name: name, symbol: symbol, words: words, run: run) }
 
 /// Une action écrite en texte : la même forme sert aux widgets, aux règles, aux raccourcis, aux tuiles et aux liens bulle://.

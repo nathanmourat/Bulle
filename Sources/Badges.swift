@@ -16,7 +16,11 @@ final class Badges: ObservableObject {
             let found = Self.read()
             DispatchQueue.main.async {
                 self.busy = false
-                if found != self.labels { self.labels = found }
+                if found != self.labels {
+                    let more = found.filter { k, v in (Int(v) ?? 1) > (Int(self.labels[k] ?? "0") ?? 0) }.map(\.key)
+                    if opt("dock.attention"), !self.labels.isEmpty, !more.isEmpty { DockModel.rebounce(more) }
+                    self.labels = found
+                }
             }
         }
     }

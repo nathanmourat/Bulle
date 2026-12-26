@@ -48,6 +48,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             var r = d.restRect; r.size.height -= 2; return r
         }
         Widgets.shared.start()
+        Shelves.shared.start()
+        DockHooks.keyboard = { [weak self] in DockKeyboard.start(self?.dockUnderMouse()) }
 
         LauncherModel.shared.close = { [weak self] in self?.setLauncher(false) }
         ControlModel.shared.close = { [weak self] in self?.setControl(false) }
@@ -81,12 +83,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         for n in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didHideApplicationNotification, NSWorkspace.didUnhideApplicationNotification] {
             c.addObserver(forName: n, object: nil, queue: .main) { [weak self] _ in self?.checkSoon(); if n == NSWorkspace.activeSpaceDidChangeNotification { Wallpaper.shared.refresh() } }
         }
+        c.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { n in
+            guard let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication, let id = a.bundleIdentifier, id != Bundle.main.bundleIdentifier else { return }
+            AppUse.shared.used(id)
+            AppColor.shared.refresh()
+            Hooks.activated(a)
+        }
         watchMouse()
         Pulse.shared.tick = { [weak self] in
             self?.updateVisibility()
             if Prefs.shared.showRate || (ControlModel.shared.shown && ControlModel.shared.page == .wifi) { Net.shared.measure() }
         }
         Pulse.shared.minute = {
+            AppUse.shared.save()
+            DockSort.daily()
+            Hooks.minute()
             Agenda.shared.refresh()
             Weather.shared.refresh()
             Power.shared.sample()
@@ -203,14 +214,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hidePreview()
         docks.forEach { $0.close() }
         activeDock = nil
-        docks = NSScreen.screens.map { screen in
-            let d = DockController(screen: screen, onLauncher: { [weak self] in self?.toggleLauncher($0) },
+        let second = Profiles.shared.list.first { LauncherModel.fold($0.name) == LauncherModel.fold(optS("dock.second")) }?.id
+        let screens = optI("dock.screens") == 1 ? Array(NSScreen.screens.prefix(1)) : NSScreen.screens
+        docks = screens.flatMap { s in [(s, UUID?.none)] + (second.map { [(s, Optional($0))] } ?? []) }.map { screen, row in
+            let d = DockController(screen: screen, second: row, onLauncher: { [weak self] in self?.toggleLauncher($0) },
                                    onStatus: { [weak self] in self?.toggleControl($0, $1) },
                                    onFolder: { [weak self] in self?.toggleFolder($0, $1) },
                                    onMenu: { [weak self] in self?.showMenu($0, $1, $2) })
             d.keepVisible = { [weak self, weak d] in
                 (LauncherModel.shared.shown || ControlModel.shared.shown || FolderModel.shared.shown) && self?.activeDock === d
                     || PreviewModel.shared.shown && self?.previewDock === d
+                    || opt("dock.dragShow") && IslandModel.shared.dragging
             }
             d.recheck = { [weak self] in self?.updateVisibility() }
             d.onHover = { [weak self, weak d] app in if let d { self?.hoverChanged(d, app) } }
@@ -222,7 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Si DockFix affiche déjà un dock, Bulle se place au-dessus ; il redescend quand DockFix est quitté.
     private func updateLift(animated: Bool = true) {
         let other = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.otherDock).isEmpty
-        docks.forEach { $0.setLift(other ? 92 : 0, animated: animated) }
+        docks.forEach { d in d.setLift((other ? 92 : 0) + optN("dock.dy") + (d.hover.bare ? (docks.first { $0.screen == d.screen && !$0.hover.bare }?.restRect).map { d.edge == .bottom ? $0.height : $0.width } ?? 80 : 0), animated: animated) }
     }
 
     private func updateVisibility() {
@@ -233,6 +247,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                   let b = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b) else { continue }
             rects.append(r)
             if r.width > 120, r.height > 90, let pid = w[kCGWindowOwnerPID as String] as? pid_t { counts[pid, default: 0] += 1 }
+        }
+        let mouse = NSEvent.mouseLocation, top = NSScreen.screens.first?.frame.height ?? 0
+        docks.forEach { d in
+            d.allowed = optI("dock.screens") != 2 || d.screen.frame.contains(mouse) || docks.count == 1
+            let f = d.screen.frame, flipped = CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height)
+            d.covered = rects.contains { $0.contains(flipped.insetBy(dx: 1, dy: 1)) }
         }
         docks.forEach { $0.updateVisibility(mode: Prefs.shared.hideMode, windows: rects) }
         guard Prefs.shared.windowDots else { return }
@@ -475,6 +495,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if let m = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseUp], handler: { handler($0); return $0 }) {
             monitors.append(m)
         }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: { DockKeys.shared.update($0.modifierFlags) }) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { DockKeys.shared.update($0.modifierFlags); return $0 }) { monitors.append(m) }
         for p in [launcher!, control!, island!, folderPanel!, preview!] { p.acceptsMouseMovedEvents = true }
     }
 
@@ -489,10 +511,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             setFolder(nil)
             hidePreview()
         case .leftMouseDragged:
-            if drag.changeCount != dragCount, drag.types?.contains(.fileURL) == true { IslandModel.shared.setDragging(true) }
+            if drag.changeCount != dragCount, drag.types?.contains(.fileURL) == true, !opt("shelf.shake") || Shake.shared.feel(NSEvent.mouseLocation) { IslandModel.shared.setDragging(true) }
             if drag.changeCount != dragCount { DeskDrop.shared.set(DeskDrop.holdsImage(drag)) }
         case .leftMouseUp:
             dragCount = drag.changeCount
+            Shake.shared.reset()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { IslandModel.shared.setDragging(false); DeskDrop.shared.set(false) }
             checkSoon()                                  // fin d'un déplacement de fenêtre
         default: break
@@ -550,6 +573,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         profiles.submenu = sub
         menu.addItem(profiles)
         menu.addItem(item("Ajouter un dossier au dock…", #selector(menuAddFolder)))
+        fill(menu) { m in m.sub("Ajouter au dock") { DockDeed.menu($0) }; m.sub("Ajouter un dossier intelligent") { SmartFolder.menu($0) }; m.add("Verrouiller le dock", opt("dock.locked")) { setOpt("dock.locked", !opt("dock.locked")) }; m.add("Annuler le dernier changement du dock") { DockModel.undo() } }
         menu.addItem(item("Ajouter une image ou un GIF au bureau…", #selector(menuAddWidget)))
         if !Widgets.shared.list.isEmpty { menu.addItem(item("Afficher les widgets", #selector(menuWidgets), on: Prefs.shared.showWidgets)) }
         menu.addItem(item("Réglages de Bulle…", #selector(openSettings)))
@@ -560,6 +584,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(.separator())
         menu.addItem(item("Quitter Bulle", #selector(menuQuit)))
     }
+
+    /// Lignes de menu écrites avec des fonctions.
+    private func fill(_ menu: NSMenu, _ make: (Pop) -> Void) { let m = Pop(); make(m); for i in m.items { m.removeItem(i); menu.addItem(i) } }
 
     private func showMenu(_ dock: DockController, _ target: DockTarget, _ event: NSEvent) {
         hidePreview()
@@ -573,9 +600,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 menu.addItem(item("Renommer le groupe…", #selector(groupRename)))
                 menu.addItem(item("Séparer les apps du groupe", #selector(groupSplit)))
             }
-            menu.addItem(item(app.kind == .group ? "Retirer le groupe du dock" : "Retirer le séparateur", #selector(appRemove)))
+            if app.kind == .separator { let s = Pop(); [("Étroit", 0.5), ("Normal", 1.0), ("Large", 2.5), ("Très large", 5.0)].forEach { n, w in s.add(n, DockModel.width(app.id) == w) { DockModel.setWidth(app.id, w) } }; let i = NSMenuItem(title: "Largeur", action: nil, keyEquivalent: ""); i.submenu = s; menu.addItem(i) }
+            if app.kind == .file { fill(menu) { FileActions.fill($0, [URL(fileURLWithPath: app.path)]) } }
+            if app.kind == .group { fill(menu) { m in m.add("Tout ouvrir") { app.members.forEach { DockModel.shared.open($0.path, id: $0.running ? nil : $0.id) } }; if app.running { m.add("Tout quitter") { DockModel.shared.instances(app).forEach { $0.terminate() } } } } }
+            if app.pinned { menu.addItem(item("Retirer du dock", #selector(appRemove))) }
         case .app(let app):
             menuApp = app
+            if dock.model.selected.contains(app.id), dock.model.selected.count > 1 { fill(menu) { m in m.add("Grouper la sélection") { dock.model.groupSelection() }; m.add("Retirer la sélection") { dock.model.removeSelection() }; m.line() } }
             if app.running { addWindows(of: app, to: menu) }
             menu.addItem(item(app.running ? "Afficher" : "Ouvrir", #selector(appOpen)))
             menu.addItem(item("Garder dans le dock", #selector(appPin), on: app.pinned))
@@ -600,10 +631,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             }
         case .folder(let folder):
             menuFolder = folder
-            menu.addItem(item("Ouvrir dans le Finder", #selector(folderOpen)))
+            if folder.path.hasPrefix("/") { menu.addItem(item("Ouvrir dans le Finder", #selector(folderOpen))) }
+            fill(menu) { m in m.sub("Icône") { FolderLook.menu($0, folder.path) }; if folder.path.hasPrefix("/") { m.add("Ouvrir dans le Terminal") { FileOps.terminal(URL(fileURLWithPath: folder.path)) }; m.add("Ranger par type…") { Tidy.sort(URL(fileURLWithPath: folder.path)) } } }
             menu.addItem(item("Retirer du dock", #selector(folderRemove)))
         case .trash:
             menu.addItem(item("Ouvrir la corbeille", #selector(trashOpen)))
+            fill(menu) { m in m.add("Reprendre un fichier…") { Tidy.restore() } }
             menu.addItem(.separator())
             menu.addItem(item("Vider la corbeille…", #selector(trashEmpty)))
         case .bar: fillGeneral(menu)

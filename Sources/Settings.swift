@@ -105,6 +105,8 @@ private struct LookTab: View {
                 TextField("Compte à rebours", text: $p.examName, prompt: Text("Partiel"))
                 if !p.examName.isEmpty { DatePicker("Date", selection: $p.examDate, displayedComponents: .date) }
             }
+            ThemesSection()
+            StatusOrderSection()
             Button("Revenir à l'apparence d'origine") { p.resetLook() }
         }
         .formStyle(.grouped)

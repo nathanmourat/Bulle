@@ -7,11 +7,16 @@ struct Rim<S: Shape>: View {
     var width: CGFloat = 1.3
     var body: some View {
         ZStack {
+            if let c = Style.now.rimColor { shape.stroke(c, lineWidth: width) } else if Style.now.rim { light }
+        }
+        .allowsHitTesting(false)
+    }
+    private var light: some View {
+        ZStack {
             shape.stroke(LinearGradient(colors: [.white.opacity(0.95), .white.opacity(0.35), .white.opacity(0.2), .white.opacity(0.75)],
                                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: width)
             shape.stroke(.white.opacity(0.22), lineWidth: 5).blur(radius: 3).clipShape(shape)
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -37,10 +42,20 @@ final class Wallpaper: ObservableObject {
 
 enum Look {
     static let panel = 0.6                       // panneaux pleins de texte : plus opaques que le dock, pour rester lisibles
-    static var light: Bool { Prefs.shared.theme == .light }
+    /// Thème réel : celui choisi, ou clair et sombre selon l'heure ou macOS.
+    static var theme: Theme {
+        switch optI("look.auto") {
+        case 1: (7..<19).contains(Calendar.current.component(.hour, from: Status.shared.now)) ? .light : .dark
+        case 2: UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" ? .dark : .light
+        default: Prefs.shared.theme
+        }
+    }
+    static var light: Bool { theme == .light }
     static var ink: Color { light ? Color(white: 0.08) : .white }
     static func tint(_ amount: Double) -> Color {
-        switch Prefs.shared.theme {
+        if opt("look.artColor"), let c = AppColor.shared.art { return c.opacity(min(0.9, amount + 0.2)) }
+        if opt("look.appColor"), let c = AppColor.shared.color { return c.opacity(min(0.9, amount + 0.2)) }
+        return switch theme {
         case .dark: .black.opacity(amount)
         case .light: .white.opacity(min(0.9, amount + 0.3))
         case .color: Prefs.shared.themeColor.color.opacity(min(0.9, amount + 0.2))
@@ -55,7 +70,7 @@ private struct BulleGlass<S: Shape>: ViewModifier {
     var tint: Double
     func body(content: Content) -> some View {
         content.foregroundStyle(Look.ink)
-            .glassEffect(.clear.tint(Look.tint(tint)), in: shape)
+            .glassEffect((Style.now.regular ? Glass.regular : .clear).tint(Look.tint(tint)), in: shape)
             .overlay(Rim(shape: shape))
             .shadow(color: .black.opacity(prefs.shadow), radius: prefs.shadow > 0 ? 12 : 0, y: prefs.shadow > 0 ? 5 : 0)
             .environment(\.colorScheme, Look.light ? .light : .dark)

@@ -110,7 +110,7 @@ enum AutoProfile {
 }
 
 struct DockApp: Identifiable, Equatable {
-    enum Kind { case app, separator, group }
+    enum Kind { case app, separator, group, deed, file, clock }
     let id: String       // identifiant de bundle, sinon chemin ; « sep:… » ou « group:… »
     let path: String
     let name: String
@@ -137,6 +137,9 @@ final class DockModel: ObservableObject {
 
     let fixed: UUID?
     @Published var apps: [DockApp] = []
+    private(set) var full: [DockApp] = []               // toutes les icônes, même celles hors de la partie visible
+    @Published var first = 0                            // première visible quand le dock défile
+    @Published var selected: Set<String> = []
     @Published var folders: [DockFolder] = []
     @Published var launching: Set<String> = []
     @Published var windows: [String: Int] = [:]          // fenêtres visibles par app
@@ -153,7 +156,7 @@ final class DockModel: ObservableObject {
     }
 
     /// Largeur relative de chaque case : lanceur, apps, dossiers, corbeille.
-    var units: [CGFloat] { [1] + apps.map { $0.kind == .separator ? 0.3 : 1 } + Array(repeating: 1, count: folders.count + 1) }
+    var units: [CGFloat] { [1] + apps.map { $0.kind == .separator ? 0.3 * Self.width($0.id) : $0.kind == .clock ? 2.4 : 1 } + Array(repeating: 1, count: folders.count + 1) }
     var cells: Int { apps.count + folders.count + 2 }
 
     static func each(_ body: (DockModel) -> Void) { all.allObjects.forEach(body) }
@@ -177,6 +180,9 @@ final class DockModel: ObservableObject {
             }
         }
     }
+
+    static func width(_ sep: String) -> CGFloat { CGFloat((UserDefaults.standard.dictionary(forKey: "separateurs") as? [String: Double])?[sep] ?? 1) }
+    static func setWidth(_ sep: String, _ w: Double) { var d = UserDefaults.standard.dictionary(forKey: "separateurs") as? [String: Double] ?? [:]; d[sep] = w == 1 ? nil : w; UserDefaults.standard.set(d, forKey: "separateurs"); each { $0.objectWillChange.send() } }
 
     private static var recents: [String] { UserDefaults.standard.stringArray(forKey: "appsRecentes") ?? [] }
 
@@ -210,7 +216,7 @@ final class DockModel: ObservableObject {
         return result
     }
 
-    private static var mosaics: [String: NSImage] = [:]
+    fileprivate static var mosaics: [String: NSImage] = [:]
     private static func mosaic(_ members: [DockApp]) -> NSImage {
         let key = members.prefix(4).map(\.id).joined(separator: "|")
         if let m = mosaics[key] { return m }
@@ -236,11 +242,17 @@ final class DockModel: ObservableObject {
             guard FileManager.default.fileExists(atPath: path) else { return nil }
             let i = Self.info(path)
             guard seen.insert(i.id).inserted else { return nil }
-            return DockApp(id: i.id, path: path, name: i.name, icon: i.icon, pinned: pinned, running: ids.contains(i.id))
+            return DockApp(id: i.id, path: path, name: i.name, icon: i.icon, pinned: pinned, running: ids.contains(i.id), kind: path.hasSuffix(".app") || ids.contains(i.id) ? .app : .file)
         }
         for token in profile.apps {
             if token.hasPrefix("sep:") {
                 list.append(DockApp(id: token, path: token, name: "Séparateur", icon: NSImage(), pinned: true, running: false, kind: .separator))
+            } else if token.hasPrefix("clock:") {
+                list.append(DockApp(id: token, path: token, name: "Horloge", icon: NSImage(), pinned: true, running: false, kind: .clock))
+            } else if let d = DockDeed.parts(token) {
+                let icon = Self.mosaics[token] ?? DockDeed.icon(d.symbol, d.name)
+                Self.mosaics[token] = icon
+                list.append(DockApp(id: token, path: token, name: d.name, icon: icon, pinned: true, running: false, kind: .deed))
             } else if token.hasPrefix("group:") {
                 guard let g = profile.groups?.first(where: { $0.id == token }) else { continue }
                 let members = g.apps.compactMap { make($0, pinned: true) }
@@ -248,15 +260,28 @@ final class DockModel: ObservableObject {
                 list.append(DockApp(id: token, path: token, name: g.name, icon: Self.mosaic(members), pinned: true, running: members.contains(where: \.running), kind: .group, members: members))
             } else if let a = make(token, pinned: true) { list.append(a) }
         }
+        let kept = list.count
+        var loose: [DockApp] = []
         for app in running {
             guard let path = app.bundleURL?.path, app.bundleIdentifier != Bundle.main.bundleIdentifier, let a = make(path, pinned: false) else { continue }
-            list.append(a)
+            loose.append(a)
         }
+        let most = optI("dock.openMax")
+        if most > 0, loose.count > most {
+            let rest = Array(loose[most...])
+            loose = Array(loose[..<most]) + [DockApp(id: "group:plus", path: "group:plus", name: "Plus", icon: Self.mosaic(rest), pinned: false, running: true, kind: .group, members: rest)]
+        }
+        if opt("dock.section"), kept > 0, !loose.isEmpty { list.append(DockApp(id: "sep:auto", path: "sep:auto", name: "Séparateur", icon: NSImage(), pinned: false, running: false, kind: .separator)) }
+        list += loose
         if Prefs.shared.recents { list += Self.recents.compactMap { make($0, pinned: false) }.prefix(3) }
+        full = list
+        let shown = optI("dock.visibleMax")
+        if shown > 0, list.count > shown { first = min(max(first, 0), list.count - shown); list = Array(list[first..<(first + shown)]) } else { first = 0 }
         if list != apps { apps = list }
-        let dirs = profile.folders.filter { FileManager.default.fileExists(atPath: $0) }
+        let dirs = profile.folders.filter { $0.hasPrefix("smart:") || FileManager.default.fileExists(atPath: $0) }
         if dirs != folders.map(\.path) {
-            folders = dirs.map { DockFolder(path: $0, name: FileManager.default.displayName(atPath: $0), icon: NSWorkspace.shared.icon(forFile: $0).fitted(128)) }
+            folders = dirs.map { DockFolder(path: $0, name: SmartFolder.parts($0)?.name ?? FileManager.default.displayName(atPath: $0), icon: FolderLook.icon($0) ?? NSWorkspace.shared.icon(forFile: $0).fitted(128)) }
+            if self === DockModel.shared { DispatchQueue.main.async { FolderWatch.shared.update() } }
         }
     }
 
@@ -268,7 +293,7 @@ final class DockModel: ObservableObject {
 
     private func detach(_ path: String) {
         let id = Self.info(path).id
-        func same(_ p: String) -> Bool { p == path || (!p.hasPrefix("sep:") && !p.hasPrefix("group:") && Self.info(p).id == id) }
+        func same(_ p: String) -> Bool { p == path || (p.hasPrefix("/") && Self.info(p).id == id) }
         profile.apps.removeAll(where: same)
         for i in (profile.groups ?? []).indices { profile.groups?[i].apps.removeAll(where: same) }
         dropEmptyGroups()
@@ -279,14 +304,48 @@ final class DockModel: ObservableObject {
         profile.groups?.removeAll { $0.apps.isEmpty }
     }
 
-    func setPinned(_ path: String, _ on: Bool) {
+    func setPinned(_ path: String, _ on: Bool, at place: Int? = nil) {
+        let before = place.flatMap { apps[safe: $0]?.path }
         detach(path)
-        if on { profile.apps.append(path) }
+        if on { profile.apps.insert(path, at: before.flatMap { profile.apps.firstIndex(of: $0) } ?? profile.apps.count) }
+        Profiles.shared.commit()
+    }
+    func addToken(_ t: String) { guard !profile.apps.contains(t) else { return }; profile.apps.append(t); Profiles.shared.commit() }
+
+    /// Réordonne les éléments gardés. Reçoit aussi le nom et l'identifiant de chacun.
+    func arrange(_ order: ([String], (String) -> String, (String) -> String) -> [String]) {
+        let all = Dictionary(full.map { ($0.path, $0) }, uniquingKeysWith: { a, _ in a })
+        let new = order(profile.apps, { all[$0]?.name ?? $0 }, { all[$0]?.id ?? $0 })
+        guard new != profile.apps, new.sorted() == profile.apps.sorted() else { return }
+        keepUndo()
+        profile.apps = new
         Profiles.shared.commit()
     }
 
-    func remove(_ app: DockApp) {
-        if app.kind == .app { setPinned(app.path, false); return }
+    // Plusieurs icônes choisies avec ⇧ + clic.
+    func gather(around id: String) {
+        guard selected.contains(id), selected.count > 1 else { return }
+        let paths = full.filter { selected.contains($0.id) && $0.pinned }.map(\.path)
+        guard let anchor = full.first(where: { $0.id == id })?.path, let i = profile.apps.firstIndex(of: anchor) else { return }
+        let before = profile.apps[..<i].filter { !paths.contains($0) }.count
+        profile.apps.removeAll { paths.contains($0) }
+        profile.apps.insert(contentsOf: paths, at: min(before, profile.apps.count))
+        Profiles.shared.commit()
+    }
+    func groupSelection() {
+        let l = full.filter { selected.contains($0.id) && $0.kind == .app }
+        selected = []
+        guard let f = l.first else { return }
+        keepUndo()
+        if !f.pinned { setPinned(f.path, true) }
+        addToGroup(f, nil)
+        if let g = profile.groups?.last?.id { l.dropFirst().forEach { addToGroup($0, g) } }
+    }
+    func removeSelection() { let l = full.filter { selected.contains($0.id) && $0.pinned }; selected = []; keepUndo(); l.forEach { remove($0, undo: false) }; Self.offerUndo("\(l.count) éléments retirés") }
+
+    func remove(_ app: DockApp, undo: Bool = true) {
+        if undo { keepUndo(); Self.offerUndo("« \(app.name) » retiré du dock") }
+        if app.kind == .app || app.kind == .file { setPinned(app.path, false); return }
         profile.apps.removeAll { $0 == app.id }
         profile.groups?.removeAll { $0.id == app.id }
         Profiles.shared.commit()
@@ -353,7 +412,21 @@ final class DockModel: ObservableObject {
     /// Clic : ouvre, met au premier plan, ou masque si l'app est déjà devant.
     func click(_ app: DockApp) {
         Self.clicked()
-        if let r = instances(app).first, r.isActive { r.hide(); return }
+        switch app.kind {
+        case .deed: if let d = DockDeed.parts(app.path) { Deed.run(d.action) }; return
+        case .file: NSWorkspace.shared.open(URL(fileURLWithPath: app.path)); return
+        case .clock: ControlModel.open(.agenda); return
+        default: break
+        }
+        if let r = instances(app).first, r.isActive {
+            switch optI("dock.active") {
+            case 1: if AXIsProcessTrusted() { AppWindows.list(r).filter { !$0.minimized }.forEach(AppWindows.minimize) } else { r.hide() }
+            case 2: AppWindows.cycle(app, 1)
+            case 3: break
+            default: r.hide()
+            }
+            return
+        }
         open(app.path, id: app.running ? nil : app.id)
     }
 

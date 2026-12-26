@@ -4,7 +4,7 @@ import SwiftUI
 /// Pastille en haut de l'écran : étagère de fichiers, minuteur, morceau en cours.
 final class IslandModel: ObservableObject {
     static let shared = IslandModel()
-    @Published var files: [URL] = []
+    @Published var files: [URL] = [] { didSet { if files != oldValue { Shelves.shared.saveSoon() } } }
     @Published var dragging = false
     @Published var targeted = false
     @Published var expanded = false
@@ -57,6 +57,7 @@ struct IslandView: View {
                         pill("AirDrop", "dot.radiowaves.left.and.right") {
                             NSSharingService(named: .sendViaAirDrop)?.perform(withItems: model.files)
                         }
+                        pill("Actions", "ellipsis.circle") { let m = Pop(); Shelves.shared.menu(m); m.popUp() }
                         Spacer()
                         pill("Vider", "xmark") { model.clear() }
                         pill("Réduire", "chevron.up") { withAnimation(Motion.spring(0.35)) { model.expanded = false } }
@@ -76,7 +77,7 @@ struct IslandView: View {
         .bulleGlass(shape, tint: model.targeted ? 0.05 : 0.4)
         .scaleEffect(model.targeted ? 1.06 : 1)
         .animation(Motion.spring(0.25), value: model.targeted)
-        .onDrop(of: [.fileURL], isTargeted: $model.targeted) { p in loadURLs(p) { model.add($0) }; return true }
+        .onDrop(of: [.fileURL, .image, .url, .plainText], isTargeted: $model.targeted) { p in Shelves.store(p); return true }
     }
 
     private func file(_ url: URL) -> some View {
@@ -111,6 +112,9 @@ struct IslandView: View {
                 }
             }
             Text(t.text).font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(2)
+            if let b = t.button {
+                Button { let run = toast.act; Toast.dismiss(); run() } label: { Text(tr(b)).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13) }.buttonStyle(PressStyle())
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44).frame(maxWidth: 400).fixedSize()
         .bulleGlass(Capsule(), tint: 0.4)

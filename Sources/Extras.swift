@@ -174,7 +174,7 @@ struct Command {
 
     static var settings: () -> Void = {}
     /// Commandes ajoutées par chaque thème.
-    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }]
+    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }]
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },

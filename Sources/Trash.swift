@@ -4,6 +4,7 @@ import AppKit
 final class Trash: ObservableObject {
     static let shared = Trash()
     @Published var full = false
+    @Published private(set) var size: String?
 
     private static let home = FileManager.default.homeDirectoryForCurrentUser
     private static let folders = [home.appending(path: ".Trash"),
@@ -18,7 +19,13 @@ final class Trash: ObservableObject {
             let hidden = FileManager.default.fileExists(atPath: folder.appending(path: ".DS_Store").path) ? 1 : 0
             return Int(s.st_size) / 32 - 2 - hidden > 0
         }
-        if now != full { full = now }
+        if now != full { full = now; measure() }
+    }
+
+    /// Taille, si l'option est active et la corbeille lisible.
+    func measure() {
+        guard opt("trash.size"), full else { if size != nil { size = nil }; return }
+        DispatchQueue.global(qos: .utility).async { let s = Tidy.trashSize(); DispatchQueue.main.async { if s != self.size { self.size = s } } }
     }
 
     func open() {

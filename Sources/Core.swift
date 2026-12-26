@@ -72,18 +72,20 @@ final class Pulse {
 
 final class Toast: ObservableObject {
     static let shared = Toast()
-    struct Item: Equatable { var symbol: String; var text: String; var level: Float? }
+    struct Item: Equatable { var symbol: String; var text: String; var level: Float?; var button: String? }
+    private(set) var act: () -> Void = {}
     @Published var item: Item?
     private var hide: DispatchWorkItem?
 
-    static func show(_ symbol: String, _ text: String, level: Float? = nil, seconds: Double = 5) {
+    static func show(_ symbol: String, _ text: String, level: Float? = nil, seconds: Double = 5, button: String? = nil, act: @escaping () -> Void = {}) {
         let t = Toast.shared
         t.hide?.cancel()
-        withAnimation(Motion.spring(0.35, 0.25)) { t.item = Item(symbol: symbol, text: text, level: level) }
+        withAnimation(Motion.spring(0.35, 0.25)) { t.act = act; t.item = Item(symbol: symbol, text: tr(text), level: level, button: button) }
         let work = DispatchWorkItem { withAnimation(Motion.spring(0.3)) { t.item = nil } }
         t.hide = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
+    static func dismiss() { shared.hide?.cancel(); withAnimation(Motion.spring(0.3)) { shared.item = nil } }
 }
 
 // MARK: - Outils
