@@ -185,11 +185,20 @@ final class LauncherModel: ObservableObject {
                 data.append(chunk)
             }
             p.terminate()
-            let paths: [String] = String(decoding: data, as: UTF8.self).rows
-                .filter { (folders ? !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") : Self.personal($0)) && !FileFilter.excluded($0, away) }
-                .map { ($0, (habits ? -8 * min(Habits.score($0), 9) : 0) + Double(($0 as NSString).lastPathComponent.count)) }
-                .sorted { $0.1 < $1.1 }.map(\.0)
-                .prefix(many ? 40 : 4)
+            // En étapes typées : d'un seul tenant, certains compilateurs abandonnent.
+            let library = NSHomeDirectory() + "/Library/"
+            func kept(_ f: String) -> Bool {
+                let mine = folders ? !f.hasPrefix(library) && !f.contains("/.") : Self.personal(f)
+                return mine && !FileFilter.excluded(f, away)
+            }
+            func rank(_ f: String) -> Double {
+                let used: Double = habits ? -8 * min(Habits.score(f), 9) : 0
+                return used + Double((f as NSString).lastPathComponent.count)
+            }
+            let found: [String] = String(decoding: data, as: UTF8.self).rows.filter(kept)
+            let ranked: [(String, Double)] = found.map { (f: String) -> (String, Double) in (f, rank(f)) }
+            let ordered = ranked.sorted { (a: (String, Double), b: (String, Double)) -> Bool in a.1 < b.1 }
+            let paths: [String] = ordered.prefix(many ? 40 : 4).map { (x: (String, Double)) -> String in x.0 }
             let entries = paths.filter { FileManager.default.fileExists(atPath: $0) }.map(Self.file)
             DispatchQueue.main.async { then(entries) }
         }
