@@ -214,7 +214,7 @@ pub fn launch(a: &App) -> bool {
 }
 pub fn icon(a: &App) -> Option<image::RgbaImage> {
     static I: OnceLock<HashMap<String, (i32, PathBuf)>> = OnceLock::new(); static ONE: Mutex<()> = Mutex::new(()); let _one = ONE.lock().ok();
-    if a.icon.starts_with('/') { return crate::art::load(Path::new(&a.icon)) }
+    if a.icon.starts_with('/') { return crate::art::load(Path::new(&a.icon)).filter(crate::art::visible) }
     let all = I.get_or_init(|| {
         let mine = out("gsettings", &["get", "org.gnome.desktop.interface", "icon-theme"]).map(|s| s.trim().trim_matches('\'').to_string()).unwrap_or_default(); let mut m: HashMap<String, (i32, PathBuf)> = HashMap::new();
         for d in data_dirs() {
@@ -225,7 +225,7 @@ pub fn icon(a: &App) -> Option<image::RgbaImage> {
             }) }
             walk(&d.join("pixmaps"), 0, &mut |p| if let Some(k) = p.file_stem() { m.entry(k.to_string_lossy().into()).or_insert((-9999, p.clone())); });
         } m });
-    crate::art::load(&all.get(&a.icon).or_else(|| all.get(a.icon.trim_end_matches(".png")))?.1)
+    crate::art::load(&all.get(&a.icon).or_else(|| all.get(a.icon.trim_end_matches(".png")))?.1).filter(crate::art::visible)
 }
 
 pub fn status(old: &Status, slow: bool) -> Status {

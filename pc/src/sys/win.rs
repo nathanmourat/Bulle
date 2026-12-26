@@ -160,12 +160,17 @@ fn pixels(b: HBITMAP) -> Option<image::RgbaImage> {
     }
 }
 pub fn wallpaper() -> Option<PathBuf> { let mut b = [0u16; 260]; unsafe { SystemParametersInfoW(SPI_GETDESKWALLPAPER, 260, Some(b.as_mut_ptr() as *mut c_void), Default::default()).ok()? } Some(PathBuf::from(wide(&b))).filter(|p| p.is_file()) }
+/// La fenêtre entière appartient à Bulle : sans cela, Windows garde une ligne d'un pixel en haut.
+unsafe extern "system" fn whole(w: HWND, m: u32, a: WPARAM, b: LPARAM, id: usize, _: usize) -> LRESULT { unsafe {
+    if m == WM_NCCALCSIZE && a.0 != 0 { return LRESULT(0) } if m == WM_NCDESTROY { let _ = RemovePropW(w, w!("Bulle.nue")); let _ = RemoveWindowSubclass(w, Some(whole), id); } DefSubclassProc(w, m, a, b)
+} }
 /// Enlève le liseré et l'ombre que Windows ajoute aux fenêtres sans barre de titre : le dock, la recherche, les widgets. À appeler depuis le fil des fenêtres.
 pub fn bare() {
     unsafe extern "system" fn one(w: HWND, _: LPARAM) -> BOOL { unsafe {
         if !GetPropW(w, w!("Bulle.nue")).0.is_null() { return true.into() } let (mut a, mut c) = (RECT::default(), RECT::default()); if GetWindowRect(w, &mut a).is_err() || GetClientRect(w, &mut c).is_err() || !IsWindowVisible(w).as_bool() { return true.into() }
         let _ = SetPropW(w, w!("Bulle.nue"), Some(HANDLE(1 as *mut c_void))); if (a.bottom - a.top) - (c.bottom - c.top) > 12 { return true.into() }
-        let set = |k: DWMWINDOWATTRIBUTE, v: u32| { let _ = DwmSetWindowAttribute(w, k, &v as *const u32 as *const c_void, 4); }; set(DWMWA_BORDER_COLOR, 0xFFFF_FFFE); set(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND.0 as u32); set(DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32); true.into()
+        let set = |k: DWMWINDOWATTRIBUTE, v: u32| { let _ = DwmSetWindowAttribute(w, k, &v as *const u32 as *const c_void, 4); }; set(DWMWA_BORDER_COLOR, 0xFFFF_FFFE); set(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND.0 as u32); set(DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
+        if SetWindowSubclass(w, Some(whole), 1, 0).as_bool() { let _ = SetWindowPos(w, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED); } true.into()
     } }
     unsafe { let _ = EnumThreadWindows(GetCurrentThreadId(), Some(one), LPARAM(0)); }
 }

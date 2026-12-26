@@ -1,6 +1,8 @@
 //! Images : fichiers, SVG et les symboles dessinés pour Bulle.
 use std::path::Path;
 
+/// Une icône vide ne sert à rien : l'initiale de l'app la remplace.
+pub fn visible(i: &image::RgbaImage) -> bool { i.pixels().filter(|p| p.0[3] > 40).count() * 50 > (i.width() * i.height()) as usize }
 pub fn load(p: &Path) -> Option<image::RgbaImage> {
     if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("svg") || e.eq_ignore_ascii_case("svgz")) { return svg(&std::fs::read(p).ok()?, 128) }
     let r = image::ImageReader::open(p).ok()?.with_guessed_format().ok()?; if r.into_dimensions().ok().is_none_or(|(w, h)| w as u64 * h as u64 > 80_000_000) { return None }

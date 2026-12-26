@@ -16,7 +16,7 @@ jobs:
         with: { path: "~/.cargo/registry\npc/target", key: "linux-${{ hashFiles('pc/Cargo.lock') }}" }
       - run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Outils d'essai
-        run: sudo apt-get update -q && sudo apt-get install -qy xvfb openbox picom xterm xdotool imagemagick rpm libxkbcommon-x11-0 libgl1-mesa-dri dbus-x11 xclip fonts-ubuntu x11-utils x11-apps fontconfig > /dev/null && sudo locale-gen fr_FR.UTF-8 > /dev/null
+        run: sudo apt-get update -q && sudo apt-get install -qy xvfb openbox picom hsetroot xterm xdotool imagemagick rpm libxkbcommon-x11-0 libgl1-mesa-dri dbus-x11 xclip fonts-ubuntu x11-utils x11-apps fontconfig > /dev/null && sudo locale-gen fr_FR.UTF-8 > /dev/null
       - run: cargo test && cargo test rien_ne_depasse -- --ignored
       - run: cargo build --release
       - run: ./paquets/linux.sh target/release/bulle "$(target/release/bulle --version)" sortie
