@@ -92,6 +92,42 @@ enum Tests {
         for l in ["V", "N", "T", "M", "H", "D", "P", "C", "U", "I", "J", "K", "W"] { same(Shortcut(key: Shortcut.key(l), mods: 0).label, l, "touche \(l)") }
         let all = Action.allCases.map(\.shortcut).filter { $0.key >= 0 }
         same(all.enumerated().contains { i, s in all.dropFirst(i + 1).contains(s) }, false, "raccourcis en double")
+
+        // Sciences : chaque règle donne sa valeur, vérifiée à la main.
+        func sci(_ q: String, _ has: String) { let r = Science.answers(q).map { ($0.name + " | " + $0.detail).replacingOccurrences(of: "\u{202f}", with: " ").replacingOccurrences(of: "\u{a0}", with: " ") }.joined(separator: " || "); total += 1; if !r.contains(has) { failed += 1; print("ÉCHEC science « \(q) » : « \(r.prefix(220)) » ne contient pas « \(has) »") } }
+        sci("20 % de 350", "70"); sci("80 + 25 %", "100"); sci("100 HT", "120,00 € TTC"); sci("stats 2 4 4 4 5 5 7 9", "5")
+        sci("230 V × 16 A en kW", "3,68"); sci("masse molaire H2O", "18,01"); sci("carnot 300 600", "34,358"); sci("0xFF", "255")
+        sci("x^2 = 9", "3"); sci("x + y = 5 ; x - y = 1", "3")
+        same(When.day("12 mai 2027").map { Calendar.current.dateComponents([.year, .month, .day], from: $0) }, DateComponents(year: 2027, month: 5, day: 12), "date en français")
+        same(When.holidays(2026).contains { $0.month == 7 && $0.day == 14 }, true, "14 juillet férié")
+        same(When.workdays(at(7, 0), at(13, 0)), 5, "jours ouvrés d'une semaine, bornes comprises")
+
+        // Widgets : aimants, horaires, formes, anciens fichiers.
+        let near = Widgets.snap(CGRect(x: 104, y: 300, width: 50, height: 50), to: [CGRect(x: 100, y: 0, width: 80, height: 80)], grid: 0)
+        same(near.origin, CGPoint(x: 100, y: 300), "guide : bord gauche aligné"); same(near.x, 100, "guide affiché"); same(near.y, nil, "pas de guide sans voisin")
+        same(Widgets.snap(CGRect(x: 23, y: 38, width: 10, height: 10), to: [], grid: 20).origin, CGPoint(x: 20, y: 40), "grille")
+        var tw = ImageWidget(name: "a", file: "", ratio: 1); tw.from = 22; tw.to = 6
+        same(tw.active(at(7, 23), profile: ""), true, "visible à 23 h"); same(tw.active(at(7, 12), profile: ""), false, "caché à midi")
+        tw.from = 0; tw.to = 0; tw.profile = "x"; same(tw.active(at(7, 12), profile: "y"), false, "autre profil")
+        tw.width = 100; tw.angle = 90; same(tw.margin, 0, "rotation d'un carré à 90°"); tw.angle = 45; same(tw.margin, 21, "rotation à 45°")
+        let past = Loose.list(Data(#"[{"id":"4B1F0C62-6A1B-4C0E-9C1B-0C7B3E0B5A11","name":"chat","file":"c.gif","ratio":2,"x":5,"y":6,"width":200,"shape":0,"radius":18,"opacity":1,"rim":false,"front":true,"locked":false,"paused":false}]"#.utf8), like: Widgets.blank)
+        same(past.count, 1, "widget 3.2 relu"); same(past.first?.front, true, "réglage gardé"); same(past.first?.speed, 1, "nouveau réglage à sa valeur d'origine")
+        for sh in ImageWidget.Shape.allCases { let b = sh.path(CGRect(x: 0, y: 0, width: 100, height: 100), 10).boundingBoxOfPath; same(b.minX >= -1 && b.maxX <= 101 && b.minY >= -1 && b.maxY <= 101 && b.width > 60, true, "forme \(sh.name) dans son cadre") }
+        same(Set(Tile.all.map(\.id)).count, Tile.all.count, "tuiles sans doublon")
+
+        // Soleil à Paris le 21 juin 2026 : lever vers 5 h 47, coucher vers 21 h 58 (heure d'été).
+        if let sun = Sky.sun(48.8566, 2.3522, Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 21, hour: 12))!) {
+            var pc = Calendar(identifier: .gregorian); pc.timeZone = TimeZone(identifier: "Europe/Paris")!
+            let a = pc.dateComponents([.hour, .minute], from: sun.rise), b = pc.dateComponents([.hour, .minute], from: sun.set)
+            same(abs(a.hour! * 60 + a.minute! - 347) <= 3, true, "lever à Paris : \(a)"); same(abs(b.hour! * 60 + b.minute! - 1318) <= 3, true, "coucher à Paris : \(b)")
+        } else { same(false, true, "soleil à Paris") }
+
+        var card = Card(front: "q", back: "r"); card.grade(true, at(7, 9)); same(card.step, 1, "fiche : 1 jour"); card.grade(true, at(8, 9)); same(card.step, 3, "fiche : 3 jours"); card.grade(true); same(card.step > 7, true, "fiche : espacée"); card.grade(false); same(card.step, 0, "fiche ratée")
+        same(Cards.parse("a ; b\n# note\nseul\nc\td", deck: "x").map(\.back), ["b", "d"], "import de fiches")
+        same(Deed.describe("https://exemple.fr"), "ouvrir https://exemple.fr", "action : site"); same(Deed.known("n'importe quoi zzz"), false, "action inconnue"); same(Deed.known("Réglages de Bulle"), true, "action : commande")
+        same(MacPanes.find("son")?.id, "com.apple.Sound-Settings.extension", "réglage de macOS")
+        let ids = Opts.groups.flatMap(\.list).map(\.id); same(Set(ids).count, ids.count, "réglages sans doublon")
+
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)
     }

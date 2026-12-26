@@ -43,6 +43,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         buildDocks()
         buildStatusItem()
         Agenda.shared.start()
+        Pet.ground = { [weak self] in
+            guard Prefs.shared.edge == .bottom, let d = self?.docks.first, d.hover.visible else { return nil }
+            var r = d.restRect; r.size.height -= 2; return r
+        }
         Widgets.shared.start()
 
         LauncherModel.shared.close = { [weak self] in self?.setLauncher(false) }
@@ -89,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             AutoProfile.evaluate()
             Status.shared.readWifi()
             Permissions.shared.refresh()
+            Widgets.shared.sync()                        // horaires, image de nuit
         }
         Pulse.shared.start()
         // Première ouverture de la recherche sans attente : la fenêtre est déjà calculée.
@@ -103,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func applicationWillTerminate(_ notification: Notification) {
         Note.shared.flush()
+        Flush.now()
         Watchdog.stop()
     }
 
@@ -420,7 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func openSettings() {
         if settings == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 660), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 660), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Réglages de Bulle"
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -484,13 +490,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             hidePreview()
         case .leftMouseDragged:
             if drag.changeCount != dragCount, drag.types?.contains(.fileURL) == true { IslandModel.shared.setDragging(true) }
+            if drag.changeCount != dragCount { DeskDrop.shared.set(DeskDrop.holdsImage(drag)) }
         case .leftMouseUp:
             dragCount = drag.changeCount
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { IslandModel.shared.setDragging(false) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { IslandModel.shared.setDragging(false); DeskDrop.shared.set(false) }
             checkSoon()                                  // fin d'un déplacement de fenêtre
         default: break
         }
         docks.forEach { $0.mouseMoved() }
+        if Widgets.shared.leaning { Widgets.shared.lean(NSEvent.mouseLocation) }
         updateIslandHit()
     }
 
@@ -709,6 +717,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             case "theme": Prefs.shared.theme = Theme(rawValue: Int(parts.last ?? "") ?? 0) ?? .dark
             case "settings": self?.openSettings()
             case "widget": Widgets.shared.add([URL(fileURLWithPath: parts.last ?? "")])
+            case "tile": let t = (parts.last ?? "").split(separator: "=", maxSplits: 1).map(String.init); Widgets.shared.addTile(t[0], text: t.count > 1 ? t[1] : nil)
+            case "gallery": Gallery.show()
+            case "deed": Deed.run(parts.last ?? "")
             case "report": try? Doctor.report().write(toFile: parts.last ?? "", atomically: true, encoding: .utf8)
             case "crash": fatalError("essai")
             case "query": LauncherModel.shared.query = parts.last ?? ""

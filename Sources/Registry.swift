@@ -1,0 +1,151 @@
+import AppKit
+import SwiftUI
+
+/// Traduction : le texte français sert de clé.
+func tr(_ s: String) -> String { Lang.table[s] ?? Bundle.main.localizedString(forKey: s, value: s, table: nil) }
+enum Lang {
+    /// Traductions personnelles : ~/Library/Application Support/Bulle/traductions.json, { "texte français": "autre texte" }.
+    static let file = Store.folder.appending(path: "traductions.json")
+    static var table: [String: String] = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: file))) ?? [:]
+    static func edit() {
+        if !FileManager.default.fileExists(atPath: file.path) {
+            let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try? e.encode(Dictionary(Command.all.map { ($0.name, $0.name) }, uniquingKeysWith: { a, _ in a })).write(to: file)
+        }
+        NSWorkspace.shared.open([file], withApplicationAt: URL(fileURLWithPath: "/System/Applications/TextEdit.app"), configuration: NSWorkspace.OpenConfiguration())
+    }
+}
+
+func cmd(_ name: String, _ symbol: String, _ words: String = "", _ run: @escaping () -> Void) -> Command { Command(name: name, symbol: symbol, words: words, run: run) }
+
+/// Une action écrite en texte : la même forme sert aux widgets, aux règles, aux raccourcis, aux tuiles et aux liens bulle://.
+enum Deed {
+    static let help = "Une app, un site (https://…), un fichier (/…), ou une commande de Bulle. Aussi : raccourci:Nom, reglage:Nom, profil:Nom, disposition:Nom, attendre:5, message:Texte, script:commande."
+
+    static func find(_ s: String) -> Command? {
+        let q = LauncherModel.fold(s), all = Command.all
+        return all.first { LauncherModel.fold($0.name) == q } ?? all.first { LauncherModel.fold($0.name).trimmingCharacters(in: CharacterSet(charactersIn: "…. ")) == q }
+    }
+
+    /// Une suite : « action ; attendre:3 ; action ».
+    static func run(_ s: String, trusted: Bool = true) { chain(s.components(separatedBy: " ; ").flatMap { $0.split(separator: "\n") }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }, trusted) }
+
+    private static func chain(_ list: [String], _ trusted: Bool) {
+        guard let first = list.first else { return }
+        let rest = Array(list.dropFirst())
+        if let s = first.wholeMatch(of: /attendre:\s*([\d.,]+)\s*s?/).flatMap({ Double(fr: String($0.1)) }) { DispatchQueue.main.asyncAfter(deadline: .now() + min(s, 86_400)) { chain(rest, trusted) }; return }
+        one(first, trusted)
+        if !rest.isEmpty { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { chain(rest, trusted) } }
+    }
+
+    /// Ce que l'action ferait, sans rien faire.
+    static func describe(_ s: String) -> String {
+        let p = s.split(separator: ":", maxSplits: 1).map(String.init)
+        switch p[0].lowercased() {
+        case "http", "https", "mailto": return "ouvrir \(s)"
+        case "raccourci" where p.count > 1: return "lancer le raccourci « \(p[1]) »"
+        case "script" where p.count > 1: return "lancer la commande « \(p[1]) »"
+        case "message" where p.count > 1: return "afficher « \(p[1]) »"
+        case "attendre" where p.count > 1: return "attendre \(p[1]) s"
+        case "profil" where p.count > 1: return "passer au profil « \(p[1]) »"
+        case "disposition" where p.count > 1: return "appliquer la disposition « \(p[1]) »"
+        case "reglage" where p.count > 1: return "ouvrir le réglage « \(p[1]) »"
+        default: break
+        }
+        if s.hasPrefix("/") || s.hasPrefix("~") { return "ouvrir \(s)" }
+        if let c = find(s) { return "commande « \(c.name) »" }
+        return app(s) == nil ? "INCONNU : « \(s) »" : "ouvrir l'app \(s)"
+    }
+    static func known(_ s: String) -> Bool { !describe(s).hasPrefix("INCONNU") }
+
+    static func app(_ name: String) -> String? {
+        let q = LauncherModel.fold(name.hasSuffix(".app") ? String(name.dropLast(4)) : name)
+        if let e = LauncherModel.shared.apps.first(where: { LauncherModel.fold($0.name) == q }) { return e.id }
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: name)?.path
+    }
+
+    private static func one(_ s: String, _ trusted: Bool) {
+        // Un lien bulle:// peut venir de n'importe quelle page web : jamais de script, et toujours une question.
+        if !trusted {
+            guard !s.lowercased().hasPrefix("script:"), known(s), AskMore.confirm("Un lien demande une action à Bulle", "Il veut : \(describe(s)).", ok: "Autoriser") else { return }
+        }
+        let p = s.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }, arg = p.count > 1 ? p[1] : ""
+        switch p[0].lowercased() {
+        case "http", "https", "mailto", "facetime", "tel": if let u = URL(string: s) { NSWorkspace.shared.open(u) }
+        case "raccourci": Shell.run("/usr/bin/shortcuts", ["run", arg], timeout: 600) { if $0 == nil { Toast.show("xmark.octagon", "Le raccourci « \(arg) » a échoué") } }
+        case "script": Shell.run("/bin/zsh", ["-lc", arg], timeout: 600) { d in
+            let t = String(decoding: d ?? Data(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            if d == nil { Toast.show("xmark.octagon", "La commande a échoué"); Journal.note("Script", arg) } else if !t.isEmpty { Toast.show("terminal", String(t.prefix(140))) }
+        }
+        case "message": Toast.show("bubble.left.fill", arg)
+        case "profil": if let x = Profiles.shared.list.first(where: { LauncherModel.fold($0.name) == LauncherModel.fold(arg) }) { Profiles.shared.select(x.id) }
+        case "disposition": if let l = Layouts.shared.list.first(where: { LauncherModel.fold($0.name) == LauncherModel.fold(arg) }) { Layouts.shared.apply(l) }
+        case "reglage": Run.settings(MacPanes.find(arg)?.id ?? arg)
+        default:
+            if s.hasPrefix("/") || s.hasPrefix("~") { NSWorkspace.shared.open(URL(fileURLWithPath: (s as NSString).expandingTildeInPath)) }
+            else if let c = find(s) { c.run() } else if let a = app(s) { DockModel.shared.open(a) }
+            else { Toast.show("questionmark.circle", "Action inconnue : \(s)") }
+        }
+    }
+}
+
+/// Pages des réglages de macOS, cherchables et épinglables.
+enum MacPanes {
+    static let list: [(name: String, id: String, words: String)] = [
+        ("Wi-Fi", "com.apple.wifi-settings-extension", "reseau internet"), ("Bluetooth", "com.apple.BluetoothSettings", "casque souris"), ("Réseau", "com.apple.Network-Settings.extension", "ethernet dns proxy vpn"),
+        ("Batterie", "com.apple.Battery-Settings.extension", "energie charge limite"), ("Général", "com.apple.systempreferences.GeneralSettings", ""), ("Mise à jour de logiciels", "com.apple.Software-Update-Settings.extension", "macos version"),
+        ("Stockage", "com.apple.settings.Storage", "disque espace"), ("Partage", "com.apple.Sharing-Settings.extension", "fichiers ecran connexion"), ("Time Machine", "com.apple.Time-Machine-Settings.extension", "sauvegarde"),
+        ("Ouverture", "com.apple.LoginItems-Settings.extension", "demarrage login"), ("Langue et région", "com.apple.Localization-Settings.extension", "format date"), ("Date et heure", "com.apple.Date-Time-Settings.extension", "fuseau"),
+        ("Accessibilité", "com.apple.Accessibility-Settings.extension", "voiceover zoom contraste"), ("Apparence", "com.apple.Appearance-Settings.extension", "sombre clair accent"), ("Centre de contrôle", "com.apple.ControlCenter-Settings.extension", "barre menus"),
+        ("Bureau et Dock", "com.apple.Desktop-Settings.extension", "stage manager coins"), ("Moniteurs", "com.apple.Displays-Settings.extension", "ecran resolution night shift true tone"), ("Fond d'écran", "com.apple.Wallpaper-Settings.extension", "image"),
+        ("Notifications", "com.apple.Notifications-Settings.extension", "alertes"), ("Son", "com.apple.Sound-Settings.extension", "audio sortie entree"), ("Concentration", "com.apple.Focus-Settings.extension", "ne pas deranger"),
+        ("Temps d'écran", "com.apple.Screen-Time-Settings.extension", ""), ("Écran verrouillé", "com.apple.Lock-Screen-Settings.extension", "veille"), ("Confidentialité et sécurité", "com.apple.settings.PrivacySecurity.extension", "autorisations camera micro"),
+        ("Touch ID et mot de passe", "com.apple.Touch-ID-Settings.extension", "empreinte"), ("Clavier", "com.apple.Keyboard-Settings.extension", "raccourcis saisie"), ("Trackpad", "com.apple.Trackpad-Settings.extension", "gestes"), ("Souris", "com.apple.Mouse-Settings.extension", ""),
+        ("Imprimantes et scanners", "com.apple.Print-Scan-Settings.extension", "impression"), ("AirDrop et Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "partage iphone")]
+    static func find(_ s: String) -> (name: String, id: String, words: String)? { let q = LauncherModel.fold(s); return list.first { LauncherModel.fold($0.name) == q } }
+    static func matching(_ q: String) -> [(name: String, id: String, words: String)] { list.filter { let w = LauncherModel.fold($0.name + " " + $0.words); return w.hasPrefix(q) || w.contains(" " + q) } }
+}
+
+// MARK: - Lignes de réglages
+
+struct OptRows: View {
+    @ObservedObject private var o = Opts.shared
+    var group: OptGroup
+    var filter = ""
+    var body: some View { Section(tr(group.name)) { ForEach(group.list.filter { filter.isEmpty || OptRows.hit($0, filter) }) { OptRow(o: $0) } } }
+    static func hit(_ o: Opt, _ q: String) -> Bool { LauncherModel.fold(tr(o.name) + " " + tr(o.help) + " " + o.name).contains(LauncherModel.fold(q)) }
+}
+
+struct OptRow: View {
+    @ObservedObject private var store = Opts.shared
+    var o: Opt
+    var body: some View {
+        control.help(tr(o.help.isEmpty ? o.name : o.help))
+            .contextMenu { Button(tr("Valeur d'origine")) { store.reset(o.id) }.disabled(store.isStandard(o.id)) }
+    }
+    private func bind<T>(_ get: @escaping () -> T) -> Binding<T> { Binding(get: get, set: { store.set(o.id, $0) }) }
+    @ViewBuilder private var label: some View {
+        Text(tr(o.name))
+        if !o.help.isEmpty { Text(tr(o.help)).font(.caption).foregroundStyle(.secondary) }
+    }
+    @ViewBuilder private var control: some View {
+        switch o.kind {
+        case .toggle: Toggle(isOn: bind { opt(o.id) }) { label }
+        case .number(let r, let step, let unit):
+            LabeledContent {
+                HStack {
+                    Slider(value: Binding(get: { min(max(optN(o.id), r.lowerBound), r.upperBound) }, set: { store.set(o.id, ($0 / step).rounded() * step) }), in: r).labelsHidden().frame(minWidth: 120).accessibilityLabel(tr(o.name))
+                    Text("\(Fmt.n(optN(o.id), 5)) \(unit)").monospacedDigit().foregroundStyle(.secondary).frame(width: 76, alignment: .trailing)
+                }
+            } label: { label }
+        case .choice(let l): Picker(selection: bind { optI(o.id) }) { ForEach(l.indices, id: \.self) { Text(tr(l[$0])).tag($0) } } label: { label }
+        case .text(let prompt): LabeledContent { TextField("", text: bind { optS(o.id) }, prompt: Text(tr(prompt))).labelsHidden().multilineTextAlignment(.trailing) } label: { label }
+        case .lines:
+            VStack(alignment: .leading, spacing: 4) {
+                label
+                TextEditor(text: bind { optS(o.id) }).font(.system(size: 12, design: .monospaced)).frame(height: 74).scrollContentBackground(.hidden).padding(4).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
+            }
+        case .color: ColorPicker(selection: Binding(get: { optC(o.id) }, set: { store.set(o.id, Opts.hex(RGB($0))) }), supportsOpacity: false) { label }
+        }
+    }
+}

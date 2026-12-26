@@ -67,6 +67,13 @@ final class Agenda: ObservableObject {
         if remindersAllowed { loadReminders() }
     }
 
+    /// Nombre d'événements par jour du mois.
+    func load(month start: Date) -> [Int: Int] {
+        guard eventsAllowed, let end = Calendar.current.date(byAdding: .month, value: 1, to: start) else { return [:] }
+        return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil)).filter { $0.status != .canceled && $0.startDate >= start }
+            .reduce(into: [:]) { $0[Calendar.current.component(.day, from: $1.startDate), default: 0] += 1 }
+    }
+
     var eventsAllowed: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
     var remindersAllowed: Bool { EKEventStore.authorizationStatus(for: .reminder) == .fullAccess }
 

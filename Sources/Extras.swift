@@ -43,11 +43,11 @@ final class Weather: ObservableObject {
     private func get(_ base: String, _ query: [String: String]) async -> [String: Any]? {
         var u = URLComponents(string: base)!
         u.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
-        guard let url = u.url, let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+        guard let url = u.url, let data = await Web.data(url, "météo") else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    private static func describe(_ code: Int, day: Bool) -> (String, String) {
+    static func describe(_ code: Int, day: Bool) -> (String, String) {
         switch code {
         case 0: (day ? "sun.max.fill" : "moon.stars.fill", "ciel clair")
         case 1, 2: (day ? "cloud.sun.fill" : "cloud.moon.fill", "peu nuageux")
@@ -84,8 +84,9 @@ final class Currency {
     }
 
     private func load(_ done: @escaping () -> Void) {
-        guard !loading, let url = URL(string: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml") else { return }
+        guard !loading, !Web.blocked, let url = URL(string: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml") else { return }
         loading = true
+        Journal.note("Réseau", "www.ecb.europa.eu : taux de change")
         URLSession.shared.dataTask(with: url) { data, _, _ in
             var found: [String: Double] = [:]
             let text = String(decoding: data ?? Data(), as: UTF8.self)
@@ -172,6 +173,8 @@ struct Command {
     let run: () -> Void
 
     static var settings: () -> Void = {}
+    /// Commandes ajoutées par chaque thème.
+    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }]
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },
@@ -195,6 +198,7 @@ struct Command {
             Command(name: "Concentration", symbol: "moon.circle.fill", words: "concentration focus ne pas deranger") { Focus.toggle() },
             Command(name: "Enregistrer la disposition des fenêtres…", symbol: "macwindow.on.rectangle", words: "disposition enregistrer fenetres") { Layouts.shared.capture() },
         ]
+        list += more.flatMap { $0() }
         list += Layouts.shared.list.map { l in Command(name: "Disposition « \(l.name) »", symbol: "macwindow.on.rectangle", words: "disposition \(l.name)") { Layouts.shared.apply(l) } }
         list += Profiles.shared.list.map { p in Command(name: "Profil « \(p.name) »", symbol: "rectangle.stack", words: "profil \(p.name)") { Profiles.shared.select(p.id) } }
         return list

@@ -123,6 +123,9 @@ final class LauncherModel: ObservableObject {
         }
         guard !raw.isEmpty else { results = []; return }
         let calc = Calc.answer(raw).map { [Entry(id: "calcul", name: $0.text, kind: .calc, symbol: "equal", detail: "Entrée pour copier le résultat", value: $0.copy)] } ?? []
+        let science = Science.answers(raw).enumerated().map { i, f in Entry(id: "science:\(i)", name: f.name, kind: .command, symbol: f.symbol, detail: f.detail, run: { if let r = f.run { r() } else if !f.copy.isEmpty { Clipboard.shared.copy(f.copy); Toast.show("doc.on.doc", "Résultat copié", seconds: 2) } }) }
+        let panes = raw.count < 3 ? [] : MacPanes.matching(q).prefix(2).map { p in Entry(id: "reglage:" + p.id, name: "Réglage : " + p.name, kind: .command, symbol: "gearshape", detail: "Réglages Système") { Run.settings(p.id) } }
+        let formulas = Formulas.shared.matching(raw).prefix(2).map { f in Entry(id: "formule:" + f.name, name: f.formula, kind: .command, symbol: "function", detail: f.name + " · " + f.note) { Clipboard.shared.copy(f.formula) } }
         let copied = raw.count < 2 ? [] : (board.pins + board.items).filter { Self.fold($0.text ?? $0.title).contains(q) }.prefix(2).map(Self.clip)
         let commands = Command.matching(q).prefix(4).map { c in Entry(id: "cmd:" + c.name, name: c.name, kind: .command, symbol: c.symbol, detail: "Commande", run: c.run) }
         let ranked = apps.compactMap { a -> (Int, Entry)? in
@@ -131,7 +134,7 @@ final class LauncherModel: ObservableObject {
             if n.split(whereSeparator: { " -".contains($0) }).contains(where: { $0.hasPrefix(q) }) { return (1, a) }
             return n.contains(q) ? (2, a) : nil
         }
-        let matches = special(raw) + calc + ranked.sorted { $0.0 < $1.0 }.prefix(5).map(\.1) + commands
+        let matches = special(raw) + (science.isEmpty ? calc : science) + ranked.sorted { $0.0 < $1.0 }.prefix(5).map(\.1) + commands + panes + formulas
         let web = Entry(id: "web", name: "Rechercher « \(raw) » sur le web", kind: .web)
         results = matches + copied + [web]
         guard raw.count >= 2 else { return }
@@ -188,7 +191,9 @@ final class LauncherModel: ObservableObject {
         switch e.kind {
         case .app: DockModel.shared.open(e.id)
         case .file: NSWorkspace.shared.open(URL(fileURLWithPath: e.id))
-        case .calc: Calc.last = Calc.pending; Clipboard.shared.copy(e.value)
+        case .calc:
+            if let n = Calc.answer(query)?.variable { Calc.vars[n] = Calc.pending }
+            Calc.last = Calc.pending; Clipboard.shared.copy(e.value)
         case .clip: if let c = e.clip { Clipboard.shared.paste(c.content) }
         case .command: DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { e.run?() }
         case .word: if !e.value.isEmpty, let w = e.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics), let u = URL(string: "dict://" + w) { NSWorkspace.shared.open(u) }

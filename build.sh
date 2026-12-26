@@ -1,12 +1,24 @@
 #!/bin/zsh
-# Compile Bulle.app. Usage : ./build.sh [debug]
+# Compile Bulle.app.
+#   ./build.sh          version à installer, optimisée
+#   ./build.sh debug    version d'essai, optimisée, avec les essais
+#   ./build.sh vite     version d'essai rapide : seuls les fichiers modifiés sont recompilés
 set -e
 cd "${0:A:h}"
 flags=(-O); [[ "$1" == debug ]] && flags=(-O -D DEBUG)
 rm -rf build/Bulle.app; mkdir -p build/Bulle.app/Contents/{MacOS,Resources}
-swiftc $flags -swift-version 5 -enable-bare-slash-regex -target arm64-apple-macosx26.0 Sources/*.swift -o build/Bulle.app/Contents/MacOS/Bulle
+common=(-swift-version 5 -enable-bare-slash-regex -target arm64-apple-macosx26.0 -module-name Bulle)
+if [[ "$1" == vite ]]; then
+  mkdir -p build/objets
+  { echo '{"": {"swift-dependencies": "build/objets/module.swiftdeps"}'
+    for f in Sources/*.swift; do n=${f:t:r}; echo ", \"$f\": {\"object\": \"build/objets/$n.o\", \"swift-dependencies\": \"build/objets/$n.swiftdeps\"}"; done
+    echo '}'; } > build/objets/carte.json
+  swiftc -Onone -D DEBUG -incremental -enable-batch-mode -j 8 -output-file-map build/objets/carte.json $common Sources/*.swift -o build/Bulle.app/Contents/MacOS/Bulle
+else
+  swiftc $flags $common Sources/*.swift -o build/Bulle.app/Contents/MacOS/Bulle
+fi
 cp Info.plist build/Bulle.app/Contents/
-if [[ "$1" == debug ]]; then plutil -remove LSUIElement build/Bulle.app/Contents/Info.plist; fi
+if [[ -n "$1" ]]; then plutil -remove LSUIElement build/Bulle.app/Contents/Info.plist; fi
 if [[ -f AppIcon.icns ]]; then cp AppIcon.icns build/Bulle.app/Contents/Resources/; fi
 # Signature fixe : macOS garde les autorisations d'une version à l'autre. Sans le trousseau, signature ad hoc.
 sig="$HOME/Library/Application Support/Bulle/signature"

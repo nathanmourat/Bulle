@@ -9,6 +9,8 @@ import SwiftUI
 final class Box<T>: ObservableObject {
     @Published var v: T
     init(_ v: T) { self.v = v }
+    /// Écriture hors du fil principal, avant que quiconque observe la boîte.
+    func raw(_ n: T) { v = n }
 }
 
 // MARK: - Son

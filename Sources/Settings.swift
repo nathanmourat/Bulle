@@ -27,22 +27,44 @@ final class Permissions: ObservableObject {
     }
 }
 
-enum SettingsTab { case look, profiles, widgets, functions, keys, system
+enum SettingsTab: Hashable { case look, profiles, widgets, functions, keys, system, group(String)
     static let shared = Box(SettingsTab.look)
+    static let main: [(SettingsTab, String, String)] = [(.look, "Apparence", "paintbrush"), (.profiles, "Profils", "rectangle.stack"), (.widgets, "Widgets", "photo.stack"), (.functions, "Fonctions", "switch.2"), (.keys, "Raccourcis", "keyboard"), (.system, "Système", "gearshape")]
 }
 
 struct SettingsView: View {
     @ObservedObject private var tab = SettingsTab.shared
+    @StateObject private var query = Box("")
+    private var groups: [OptGroup] { Opts.groups.filter { !$0.list.isEmpty && $0.name != widgetOptions.name } }
     var body: some View {
-        TabView(selection: $tab.v) {
-            LookTab().tabItem { Label("Apparence", systemImage: "paintbrush") }.tag(SettingsTab.look)
-            ProfilesTab().tabItem { Label("Profils", systemImage: "rectangle.stack") }.tag(SettingsTab.profiles)
-            WidgetsTab().tabItem { Label("Widgets", systemImage: "photo.stack") }.tag(SettingsTab.widgets)
-            FunctionsTab().tabItem { Label("Fonctions", systemImage: "switch.2") }.tag(SettingsTab.functions)
-            KeysTab().tabItem { Label("Raccourcis", systemImage: "keyboard") }.tag(SettingsTab.keys)
-            SystemTab().tabItem { Label("Système", systemImage: "gearshape") }.tag(SettingsTab.system)
+        HStack(spacing: 0) {
+            VStack(spacing: 6) {
+                TextField(tr("Rechercher un réglage"), text: $query.v).textFieldStyle(.roundedBorder).padding([.horizontal, .top], 10)
+                List(selection: Binding(get: { Optional(tab.v) }, set: { if let t = $0 { tab.v = t; query.v = "" } })) {
+                    Section { ForEach(SettingsTab.main, id: \.0) { t in Label(tr(t.1), systemImage: t.2).tag(t.0) } }
+                    Section(tr("Options")) { ForEach(groups, id: \.name) { g in Label(tr(g.name), systemImage: g.symbol).tag(SettingsTab.group(g.name)) } }
+                }.listStyle(.sidebar)
+            }.frame(width: 215)
+            Divider()
+            page.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 700, height: 660)
+        .frame(width: 900, height: 660)
+    }
+    @ViewBuilder private var page: some View {
+        if !query.v.isEmpty {
+            let hits = Opts.groups.filter { g in g.list.contains { OptRows.hit($0, query.v) } }
+            if hits.isEmpty { Text(tr("Aucun réglage trouvé")).foregroundStyle(.secondary) } else { Form { ForEach(hits, id: \.name) { OptRows(group: $0, filter: query.v) } }.formStyle(.grouped) }
+        } else {
+            switch tab.v {
+            case .look: LookTab()
+            case .profiles: ProfilesTab()
+            case .widgets: WidgetsTab()
+            case .functions: FunctionsTab()
+            case .keys: KeysTab()
+            case .system: SystemTab()
+            case .group(let n): if let g = groups.first(where: { $0.name == n }) { Form { OptRows(group: g) }.formStyle(.grouped).id(n) }
+            }
+        }
     }
 }
 
