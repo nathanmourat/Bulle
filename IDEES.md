@@ -118,7 +118,7 @@
 22. Teinter l'image selon le fond d'écran → ✅
 23. Widget différent selon l'heure, clair le jour et sombre la nuit → ✅
 24. Widget différent selon le profil actif → ✅
-25. Afficher un widget sur un seul bureau virtuel *(difficile)* → 🟡 en partie : un widget reste sur le bureau où il est posé ; pas de choix par numéro de bureau
+25. Afficher un widget sur un seul bureau virtuel *(difficile)* → ✅
 26. Regrouper plusieurs widgets pour les déplacer ensemble → ✅
 27. Enregistrer une composition complète de widgets et la rappeler → ✅
 28. Exporter et importer les widgets avec leurs images → ✅
@@ -390,7 +390,7 @@
 276. Historique des dernières fenêtres fermées → ✅
 277. Marquer une fenêtre favorite avec une touche → ✅
 278. Vue d'ensemble de toutes les fenêtres par app → ✅
-279. Vue d'ensemble de tous les bureaux *(difficile)* → 🟡 en partie : toutes les fenêtres de tous les bureaux, rangées par app et non par bureau
+279. Vue d'ensemble de tous les bureaux *(difficile)* → ✅
 280. Miniature flottante d'une fenêtre à surveiller → ✅
 
 ### Menus des apps dans le dock
@@ -455,7 +455,7 @@
 335. Glisser un résultat vers une autre app → ✅
 336. Recherche dans les fenêtres ouvertes → ✅
 337. Recherche dans les onglets du navigateur → ✅
-338. Recherche dans les favoris du navigateur → 🟡 en partie : Chrome et Brave ; Safari demande l'accès complet au disque
+338. Recherche dans les favoris du navigateur → ✅
 339. Recherche dans les contacts → ✅
 340. Recherche dans les événements du calendrier → ✅
 341. Recherche dans les rappels → ✅
@@ -516,7 +516,7 @@
 393. Rendement de Carnot et COP d'une machine → ✅
 394. Propriétés de l'eau et de l'air selon la température → ✅
 395. Nombre de Reynolds avec le régime indiqué → ✅
-396. Productible solaire estimé à partir d'une ville → ✅ écrit, 🔸 non essayé : source solaire indisponible pendant l'essai
+396. Productible solaire estimé à partir d'une ville → ✅
 397. Émissions de CO2 selon l'énergie utilisée → ✅
 398. Masse molaire à partir d'une formule chimique → ✅
 399. Convertir le calcul en LaTeX → ✅
@@ -718,7 +718,7 @@
 580. Vitesse du pointeur différente pour souris et trackpad → ✅
 581. Sens de défilement différent pour souris et trackpad → ✅
 582. Boutons de souris personnalisés → ✅
-583. Gestes de trackpad personnalisés → ✅ écrit, 🔸 non essayé : geste non essayé
+583. Gestes de trackpad personnalisés → ✅ écrit, 🔸 non essayé : bibliothèque trouvée et trackpad lu ; reconnaissance vérifiée avec des doigts simulés seulement
 584. Touches de clavier externe réaffectées → ✅
 585. Disposition du clavier selon le clavier branché → ✅
 586. Liste des appareils USB branchés → ✅
@@ -993,7 +993,7 @@
 837. Comparer deux captures → ✅
 838. Mesurer un élément dans une capture → ✅
 839. Extraire la palette de couleurs d'une image → ✅
-840. Traceur de courbe : récupérer les points d'un graphique → 🟡 en partie : axes linéaires seulement
+840. Traceur de courbe : récupérer les points d'un graphique → ✅
 
 ### Automatisation et profils
 

@@ -2,7 +2,7 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 4.0 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
+<p align="center">Version 4.3 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
 
 <p align="center"><img src="docs/images/dock.gif" alt="La loupe du dock suit le curseur" width="900"></p>
 
@@ -48,7 +48,8 @@ Bulle ajoute un deuxième dock, en verre, au bord de l'écran. Le Dock de macOS 
 | **Son** | sortie, micro, volume par app |
 | **Fenêtres** | aperçu au survol, placement au clavier, dispositions enregistrées |
 | **Recherche** | apps, fichiers, calculs, unités, devises, dictionnaire, commandes, sites |
-| **Travail** | minuteurs, Pomodoro, agenda, rappels, note, compte à rebours |
+| **Travail** | minuteurs, Pomodoro, agenda, rappels, tâches et projets, note, compte à rebours |
+| **Assistant** | une demande en français, et Bulle propose la bonne commande ; tout se passe sur le Mac |
 
 ### En images
 
@@ -185,6 +186,10 @@ Premier bouton du dock, ou <kbd>⇧</kbd><kbd>⌥</kbd><kbd>Espace</kbd>. Flèch
 
 **Sites** : `yt` YouTube, `w` Wikipédia, `gh` GitHub, `maps` Plans, `wa` WolframAlpha, `sch` Google Scholar, `hal` HAL, `tr` DeepL, `img` Google Images, `sp` Spotify.
 
+**Suites** : `notes de cours > majuscules > copier` enchaîne des actions, le résultat de l'une sert à la suivante.
+
+**Images** : un mot comme `chat` ou `plage` retrouve les images par ce qu'elles montrent. **Historique des navigateurs** : éteint au départ, lu sur le Mac seulement.
+
 ## Le presse-papiers
 
 <kbd>⌃</kbd><kbd>⌥</kbd><kbd>V</kbd> ouvre l'historique : les 50 dernières copies, textes, images et fichiers. Un clic colle directement dans l'app active. Une copie épinglée reste après un redémarrage.
@@ -200,6 +205,8 @@ L'historique vit **en mémoire** et disparaît quand Bulle se ferme. Seules les 
 - **Dispositions** : enregistre la place de toutes les fenêtres, puis rappelle-la d'un clic ou depuis la recherche.
 - **Sélecteur** : <kbd>⌥</kbd><kbd>⇥</kbd> passe d'une fenêtre à l'autre, <kbd>⇧</kbd> en plus pour revenir en arrière.
 - **Bureau** : <kbd>⌃</kbd><kbd>⌥</kbd><kbd>D</kbd>.
+- **Espaces de travail** : apps, fichiers, onglets et fenêtres rouverts ensemble. La session d'avant un redémarrage se reprend aussi.
+- **Toutes les fenêtres** : rangées par app ou par bureau, avec recherche dans le texte affiché.
 
 ## Travail et cours
 
@@ -210,6 +217,10 @@ L'historique vit **en mémoire** et disparaît quand Bulle se ferme. Seules les 
 - **Note rapide** : enregistrée toute seule.
 - **Compte à rebours** : « Partiel J-12 » près de l'heure.
 - **Texte à l'écran** : <kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd>, sélectionne une zone, le texte est copié. Marche sur une image, une vidéo ou un PDF scanné.
+- **Tâches et projets** : `Rapport vendredi 17h pendant 2h !! #Stage` donne l'échéance, la durée, la priorité et le projet. Vue en liste ou en Gantt.
+- **Placer mes tâches** : Bulle propose des séances dans les trous de l'agenda. Rien n'est écrit sans accord.
+- **Ma journée** : agenda, rappels, rendus et séances dans une seule liste.
+- **Fiches** : révision au clavier au-dessus du dock, lecture et création de paquets Anki (`.apkg`), images comprises.
 - **Étagère** : pendant un glisser, une zone apparaît en haut de l'écran pour poser des fichiers ou les envoyer par AirDrop.
 
 ## Menus de l'app dans le dock
@@ -303,13 +314,26 @@ Un GIF long est converti une fois en vidéo, que la puce graphique lit presque s
 
 ## Vie privée
 
-Pas de compte, pas de statistiques, pas de serveur propre à Bulle. Les seules connexions :
+Pas de compte, pas de statistiques, pas de serveur propre à Bulle. Les accès web de Bulle sont notés dans un journal, et un réglage coupe toutes les connexions automatiques vers Internet. Les connexions possibles :
 
 | Service | Quand | Ce qui est envoyé |
 |---|---|---|
-| open-meteo.com | une ville est saisie pour la météo | le nom de la ville, puis ses coordonnées |
+| open-meteo.com | une ville est saisie pour la météo ou le solaire | le nom de la ville, puis ses coordonnées |
 | ecb.europa.eu | conversion de devises | rien, simple lecture des taux |
-| github.com | recherche d'une nouvelle version de Bulle, à l'ouverture puis une fois par jour (réglable) | rien, simple lecture |
+| github.com | recherche d'une nouvelle version, à l'ouverture puis une fois par jour (réglable) ; bibliothèques de thèmes et de widgets ; widget « dépôt » | rien, ou le nom du dépôt suivi |
+| re.jrc.ec.europa.eu, power.larc.nasa.gov | calcul de production solaire demandé | les coordonnées de la ville et la puissance |
+| energy-charts.info, opendatasoft.com | widgets et mesures d'électricité allumés | le code du pays |
+| meteoalarm.org | un département est choisi pour la vigilance | rien : le département reste sur le Mac |
+| thesportsdb.com | une équipe est suivie | le nom de l'équipe |
+| suggestqueries.google.com | suggestions de recherche allumées | le texte tapé |
+| itunes.apple.com | recherche des nouvelles versions de tes apps, à la demande | le nom technique de chaque app |
+| ipinfo.io | clic sur « Mon adresse IP publique » | ton adresse, comme pour tout site |
+| doi.org | citation d'un article demandée | le numéro de l'article |
+| 1.1.1.1 (Cloudflare) | suivi de la qualité de connexion allumé, ou diagnostic demandé | des paquets de mesure vides |
+| captive.apple.com | recherche d'un portail de connexion | rien, simple lecture |
+| Flux et adresses que tu ajoutes | widgets « flux » et « donnée » | ce que contient l'adresse |
+| Tes autres Mac | copies ou messages partagés allumés, sur le réseau local | le contenu, chiffré avec votre code |
+| Dépôts Git | clic sur « Vérifier en ligne » | ce que Git envoie d'habitude |
 | Test de vitesse d'Apple | clic sur le test | l'outil `networkQuality` de macOS |
 | Site choisi | recherche web validée | le texte tapé, dans le navigateur |
 
@@ -323,6 +347,8 @@ Fichiers écrits sur le Mac, dans `~/Library/Application Support/Bulle` :
 | `dispositions.json` | dispositions de fenêtres |
 | `icones/` | icônes personnelles |
 | `widgets.json`, `widgets/` | widgets et copies de leurs images |
+| `taches.json`, `regles.json`, `Fiches/` | tâches, règles, images des fiches |
+| `coffre.bulle` | notes secrètes, chiffrées ; s'ouvre avec Touch ID ou ta phrase de secours |
 | `signature/` | certificat local de signature, **à ne jamais partager** |
 
 Les réglages sont dans les préférences macOS `local.bulle.dock`. Le mot de passe d'un réseau Wi-Fi est transmis à macOS sans être gardé. La position ne sert qu'à lire le nom des réseaux.
@@ -362,7 +388,7 @@ tccutil reset Accessibility local.bulle.dock
 
 ## Architecture du code
 
-Environ 19 900 lignes, aucune bibliothèque externe.
+Environ 30 000 lignes, aucune bibliothèque externe.
 
 | Fichier | Rôle |
 |---|---|
@@ -395,7 +421,12 @@ Environ 19 900 lignes, aucune bibliothèque externe.
 | `AccessPlus.swift` | accessibilité, langues, commande vocale |
 | `LabPlus.swift` | mesures, animations allégées, extensions isolées |
 | `…Plus.swift` | suite du fichier du même nom |
-| `Tests.swift` | tests, version d'essai seulement |
+| `Assistant.swift`, `Find.swift`, `Filing.swift` | assistant, recherche enchaînée, fichiers à deux volets et rangement |
+| `Workspace.swift`, `Share.swift`, `ShotPlus.swift` | espaces de travail, bibliothèques, longues captures |
+| `Quality.swift`, `Hungry.swift`, `Vault.swift` | qualité de connexion, apps gourmandes, coffre de notes |
+| `Anki.swift`, `Zstd.swift`, `Revise.swift`, `Tasks.swift` | paquets Anki, leur décompression, révision au clavier, tâches et Gantt |
+| `RuleBlocks.swift`, `Dev.swift` | éditeur de règles à blocs, dépôts Git et serveurs locaux |
+| `Tests.swift`, `Bench.swift` | tests, essais de clics et mesures, version d'essai seulement |
 
 Trois principes :
 
@@ -419,7 +450,9 @@ Trois principes :
 | `Bulle --album dossier` | dessine les fenêtres dans des images, sans rien afficher (version d'essai) |
 | `Outils/fuites.sh` | suit la mémoire de Bulle pendant quelques minutes |
 | `Outils/notes.sh` | note de version à partir des changements |
-| `Outils/etat.py` | met à jour l'état des idées dans `IDEES.md` |
+| `Outils/essais.sh` | tests, clics dans les vraies fenêtres, temps d'ouverture et mémoire |
+| `Outils/video.swift` | compose le film du site à partir des images |
+| `Outils/etat.py` | met à jour l'état des idées dans `IDEES.md` et `IDEES-2.md` |
 
 Lancer les tests :
 
@@ -496,6 +529,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
+- **Pas encore publié** : 54 des 61 idées prioritaires de [IDEES-2.md](IDEES-2.md). Assistant, espaces de travail, thèmes et widgets partagés, tâches et Gantt, paquets Anki, règles à blocs, coffre de notes, dépôts Git.
 - **4.3** (26 décembre 2026) : batterie et nom des écouteurs corrigés.
 - **4.2** (26 décembre 2026) : mises à jour sans compte ni outil à installer.
 - **4.1** (26 décembre 2026) : mises à jour depuis Bulle, sorties de son inutilisables masquées.

@@ -918,7 +918,7 @@ enum Tests {
                 same(Trace.map(CGPoint(x: 50, y: 50), a, [1, 100, 0, 10], [true, false]).map { [Fmt.n($0.x, 6), Fmt.n($0.y, 6)] }, ["10", "5"], "un seul axe logarithmique")
                 same(Trace.map(.zero, a, [0, 100, 0, 10], [true, false]) == nil, true, "zéro refusé sur un axe logarithmique")
             let m = ["JAN": 1.7618, "FEB": 2.773, "MAR": 3.7097, "APR": 4.7568, "MAY": 4.831, "JUN": 5.0674, "JUL": 5.0028, "AUG": 4.6838, "SEP": 4.4628, "OCT": 3.1865, "NOV": 2.0347, "DEC": 1.6435]
-            let sun: [String: Any] = ["properties": ["parameter": ["SI_TILTED_AVG_OPTIMAL": ["ANN": 3.7416], "SI_TILTED_AVG_OPTIMAL_ANG": ["ANN": 34.0], "SI_TILTED_AVG_LATITUDE": m]]], y = Solar.nasa(sun, 3, lat: 48.85)
+            let sun: [String: Any] = ["properties": ["parameter": ["SI_TILTED_AVG_OPTIMAL": ["ANN": 3.7416], "SI_TILTED_AVG_OPTIMAL_ANG": ["ANN": 34.0], "SI_TILTED_AVG_LATITUDE": m]]], y = Solar.nasa(try JSONSerialization.jsonObject(with: JSONSerialization.data(withJSONObject: sun)) as? [String: Any] ?? [:], 3, lat: 48.85)
                 same(y.map { Int($0.year.rounded()) }, 3198, "production solaire de secours : 3 × 3,7416 × 365,25 × 0,78")
                 same(y.map { abs($0.months.reduce(0, +) - $0.year) < 0.01 && $0.months.count == 12 && $0.months[5] > $0.months[11] * 2 }, true, "mois et année d'accord")
                 same(y?.note.contains("face au sud"), true, "orientation au nord de l'équateur")

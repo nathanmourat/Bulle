@@ -1,6 +1,6 @@
 # Bulle : 949 nouvelles idées
 
-Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette liste n'est encore fait. Les numéros continuent à partir de 1001.
+Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ possibles sur ce Mac sont faites ; les autres ne sont pas commencées. Les numéros continuent à partir de 1001.
 
 ## Lire la liste
 
@@ -46,14 +46,14 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### À réparer ou finir d'abord
 
-1001. ★ Alléger les GIF moyens : un GIF de 65 images coûte environ 75 Mo, la conversion en vidéo ne se déclenche qu'au-dessus
-1002. ★ Sauvegarder la clé de signature ailleurs que sur ce Mac : si elle est perdue, plus aucune mise à jour ne s'installe chez personne
-1003. ★ Permettre de changer de clé de signature un jour, avec une version de transition signée par l'ancienne
-1004. ★ Revenir seul à la version d'avant si la nouvelle plante trois fois au démarrage
-1005. ★ Laisser tourner Bulle 24 heures et suivre sa mémoire, au lieu d'un contrôle de quelques secondes
-1006. ★ Essayer en vrai les 11 idées encore marquées « non essayé »
-1007. ★ Relire les 48 idées faites en partie et finir celles que macOS permet
-1008. ★ Essayer chaque fenêtre en cliquant vraiment dedans, et pas seulement sur des images
+1001. ★ Alléger les GIF moyens : un GIF de 65 images coûte environ 75 Mo, la conversion en vidéo ne se déclenche qu'au-dessus → ✅
+1002. ★ Sauvegarder la clé de signature ailleurs que sur ce Mac : si elle est perdue, plus aucune mise à jour ne s'installe chez personne → ✅ 🔸 outil prêt ; à toi de copier la clé et de choisir le mot de passe
+1003. ★ Permettre de changer de clé de signature un jour, avec une version de transition signée par l'ancienne → ✅
+1004. ★ Revenir seul à la version d'avant si la nouvelle plante trois fois au démarrage → ✅
+1005. ★ Laisser tourner Bulle 24 heures et suivre sa mémoire, au lieu d'un contrôle de quelques secondes → ✅ 🔸 outil prêt et essai accéléré : toutes les fenêtres ouvertes 240 fois ; jamais 24 heures d'affilée
+1006. ★ Essayer en vrai les 11 idées encore marquées « non essayé » → 🟡 en partie : production solaire et trackpad vérifiés ; les autres demandent une manette, une imprimante, un scanner, un iPad ou un second Mac
+1007. ★ Relire les 48 idées faites en partie et finir celles que macOS permet → ✅
+1008. ★ Essayer chaque fenêtre en cliquant vraiment dedans, et pas seulement sur des images → ✅
 1009. Choisir quoi faire du casque favori quand l'appareil préféré a changé
 1010. Suivre le bord réel du dock sur chaque écran dans la recherche et le compagnon
 1011. Traduire les messages qui contiennent un nombre ou un nom, encore en français dans les autres langues
@@ -72,14 +72,14 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Assistant intelligent sur le Mac (hors ligne, sans compte)
 
-1024. ★ Demander à Bulle en français ce que tu veux faire, et elle choisit la bonne commande
-1025. ★ Résumer un texte copié en trois phrases
-1026. ★ Reformuler un texte : plus court, plus poli, plus simple
-1027. ★ Corriger l'orthographe et la grammaire d'un texte sélectionné dans n'importe quelle app
-1028. ★ Créer un événement à partir d'un message ou d'un e-mail copié
-1029. ★ Résumer un PDF de cours page par page
-1030. ★ Créer des fiches de révision à partir d'un PDF ou d'une note
-1031. ★ Poser une question sur un document ouvert, avec la page de la réponse
+1024. ★ Demander à Bulle en français ce que tu veux faire, et elle choisit la bonne commande → ✅
+1025. ★ Résumer un texte copié en trois phrases → ✅
+1026. ★ Reformuler un texte : plus court, plus poli, plus simple → ✅
+1027. ★ Corriger l'orthographe et la grammaire d'un texte sélectionné dans n'importe quelle app → ✅
+1028. ★ Créer un événement à partir d'un message ou d'un e-mail copié → ✅
+1029. ★ Résumer un PDF de cours page par page → ✅
+1030. ★ Créer des fiches de révision à partir d'un PDF ou d'une note → ✅
+1031. ★ Poser une question sur un document ouvert, avec la page de la réponse → ✅
 1032. Répondre à un message copié avec trois propositions
 1033. Transformer un texte en liste à cocher
 1034. Extraire les dates, montants et noms d'un document
@@ -135,8 +135,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Lien avec macOS
 
-1084. ★ Vraies actions Bulle dans l'app Raccourcis, sans passer par le terminal 🧰
-1085. ★ Actions de Bulle proposées dans Spotlight 🧰
+1084. ★ Vraies actions Bulle dans l'app Raccourcis, sans passer par le terminal 🧰 → ⬜ demande Xcode
+1085. ★ Actions de Bulle proposées dans Spotlight 🧰 → ⬜ demande Xcode
 1086. Commander Bulle avec Siri 🧰
 1087. Widgets Bulle dans le centre de notifications 🧰
 1088. Boutons Bulle dans le centre de contrôle de macOS 🧰
@@ -166,8 +166,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Dock
 
-1112. ★ Dock différent pour chaque bureau virtuel
-1113. ★ Dernier document de chaque app ouvert d'un seul clic
+1112. ★ Dock différent pour chaque bureau virtuel → ✅
+1113. ★ Dernier document de chaque app ouvert d'un seul clic → ✅
 1114. Dock séparé pour chaque profil sur chaque écran
 1115. Deux docks à la fois : apps en bas, dossiers sur le côté
 1116. Dock replié en une seule icône
@@ -225,8 +225,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Apparence et animations
 
-1168. ★ Éditeur de thème complet, avec aperçu à côté
-1169. ★ Bibliothèque de thèmes prêts à installer depuis GitHub
+1168. ★ Éditeur de thème complet, avec aperçu à côté → ✅
+1169. ★ Bibliothèque de thèmes prêts à installer depuis GitHub → ✅ 🔸 la bibliothèque n'est en ligne qu'après l'envoi du code
 1170. Thème créé à partir d'une photo
 1171. Verre qui change légèrement selon la météo
 1172. Verre qui change avec la musique
@@ -269,8 +269,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Widgets
 
-1209. ★ Créer un widget sans coder : texte, image, donnée et action
-1210. ★ Widgets partagés par d'autres, installés en un clic après contrôle
+1209. ★ Créer un widget sans coder : texte, image, donnée et action → ✅
+1210. ★ Widgets partagés par d'autres, installés en un clic après contrôle → ✅ 🔸 la bibliothèque n'est en ligne qu'après l'envoi du code
 1211. Widget qui montre une cellule d'un fichier Excel
 1212. Widget graphique à partir d'un CSV mis à jour
 1213. Widget jauge à partir d'un nombre dans un fichier
@@ -342,9 +342,9 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Fenêtres et bureaux
 
-1279. ★ Espaces de travail complets : apps, fichiers, onglets et fenêtres rouverts ensemble
-1280. ★ Reprendre exactement la session d'avant un redémarrage
-1281. ★ Raccourci pour envoyer une fenêtre vers un autre bureau ❓
+1279. ★ Espaces de travail complets : apps, fichiers, onglets et fenêtres rouverts ensemble → ✅
+1280. ★ Reprendre exactement la session d'avant un redémarrage → ✅
+1281. ★ Raccourci pour envoyer une fenêtre vers un autre bureau ❓ → ⬜ à essayer d'abord : macOS peut l'empêcher
 1282. Nommer chaque bureau virtuel
 1283. Couleur propre à chaque bureau virtuel
 1284. Fond d'écran propre à chaque bureau virtuel
@@ -389,9 +389,9 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Recherche et lanceur
 
-1323. ★ Actions enchaînées : le résultat d'une recherche devient l'entrée de la suivante
-1324. ★ Fichiers trouvés par ce qu'on voit dans l'image, pas seulement le nom
-1325. ★ Recherche dans l'historique du navigateur, éteinte au départ
+1323. ★ Actions enchaînées : le résultat d'une recherche devient l'entrée de la suivante → ✅
+1324. ★ Fichiers trouvés par ce qu'on voit dans l'image, pas seulement le nom → ✅
+1325. ★ Recherche dans l'historique du navigateur, éteinte au départ → ✅ 🔸 essayé sur des historiques fabriqués
 1326. Recherche dans les e-mails de Mail
 1327. Recherche dans les messages, si l'accès est donné ❓
 1328. Recherche dans les pièces jointes
@@ -459,8 +459,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Presse-papiers et texte
 
-1390. ★ Historique partagé entre deux Mac du même réseau, chiffré
-1391. ★ Actions automatiques selon ce qui est copié, choisies par toi
+1390. ★ Historique partagé entre deux Mac du même réseau, chiffré → ✅ 🔸 essayé entre deux Bulle du même Mac, jamais entre deux vrais Mac
+1391. ★ Actions automatiques selon ce qui est copié, choisies par toi → ✅
 1392. Garder la mise en forme riche dans l'historique
 1393. Garder les fichiers copiés dans l'historique
 1394. Épingler une copie dans le dock
@@ -495,9 +495,9 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Fichiers et dossiers
 
-1423. ★ Gestionnaire de fichiers à deux volets dans une fenêtre Bulle
-1424. ★ Règles de rangement automatique par dossier, avec aperçu avant d'agir
-1425. ★ Annuler le dernier rangement en un clic
+1423. ★ Gestionnaire de fichiers à deux volets dans une fenêtre Bulle → ✅
+1424. ★ Règles de rangement automatique par dossier, avec aperçu avant d'agir → ✅
+1425. ★ Annuler le dernier rangement en un clic → ✅
 1426. Comparer deux dossiers et voir les différences
 1427. Synchroniser deux dossiers, avec confirmation
 1428. Carte de l'espace disque en rectangles
@@ -543,8 +543,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Navigateur et web
 
-1468. ★ Extension de navigateur pour envoyer onglets et liens à Bulle ❓
-1469. ★ Enregistrer un groupe d'onglets et le rouvrir plus tard
+1468. ★ Extension de navigateur pour envoyer onglets et liens à Bulle ❓ → ⬜ à essayer d'abord : règles des navigateurs
+1469. ★ Enregistrer un groupe d'onglets et le rouvrir plus tard → ✅ 🔸 essayé sur des onglets fabriqués
 1470. Choisir le navigateur selon le lien
 1471. Choisir le profil du navigateur selon le lien
 1472. Fermer les onglets en double
@@ -566,7 +566,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Son et musique
 
-1488. ★ Égaliseur propre à chaque app
+1488. ★ Égaliseur propre à chaque app → ✅ 🔸 calcul vérifié, jamais écouté
 1489. Égaliseur automatique selon le type de musique ❓
 1490. Préréglages d'égaliseur importés d'un fichier
 1491. Correction selon une mesure de casque publique
@@ -601,8 +601,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Écrans, images et captures
 
-1520. ★ Capture avec tout le contenu défilant assemblé plus proprement
-1521. ★ Bibliothèque de captures avec recherche par texte et par app
+1520. ★ Capture avec tout le contenu défilant assemblé plus proprement → ✅ 🔸 essayé sur des images fabriquées, pas sur une vraie page
+1521. ★ Bibliothèque de captures avec recherche par texte et par app → ✅
 1522. Refaire une capture avec les mêmes annotations
 1523. Capture de chaque état d'un menu
 1524. Capture avec le curseur ou sans
@@ -639,7 +639,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Réseau
 
-1555. ★ Suivre la qualité de la connexion toute la journée et montrer les heures difficiles
+1555. ★ Suivre la qualité de la connexion toute la journée et montrer les heures difficiles → ✅
 1556. Tester le débit entre deux appareils de la maison
 1557. Voir quel appareil est nouveau sur le réseau
 1558. Donner un nom à chaque appareil du réseau
@@ -667,8 +667,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Batterie, performance et entretien
 
-1580. ★ Dire précisément quelle app vide la batterie et proposer une action
-1581. ★ Alerte quand une app reste gourmande plus de dix minutes
+1580. ★ Dire précisément quelle app vide la batterie et proposer une action → ✅
+1581. ★ Alerte quand une app reste gourmande plus de dix minutes → ✅
 1582. Limite de processeur pour une app ❓
 1583. Priorité basse pour une tâche longue
 1584. Graphique d'une seule app pendant une heure
@@ -700,8 +700,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Confidentialité et sécurité
 
-1610. ★ Coffre de notes chiffré, ouvert par Touch ID
-1611. ★ Verrouiller le Mac quand le téléphone s'éloigne ❓
+1610. ★ Coffre de notes chiffré, ouvert par Touch ID → ✅ 🔸 la fenêtre Touch ID n'a pas été essayée
+1611. ★ Verrouiller le Mac quand le téléphone s'éloigne ❓ → ⬜ à essayer d'abord : macOS peut l'empêcher
 1612. Alerte si la caméra s'allume sans raison attendue
 1613. Historique de l'usage de la caméra et du micro
 1614. Mode invité : dock réduit et données masquées
@@ -728,9 +728,9 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Études et sciences
 
-1635. ★ Lire et créer de vrais paquets Anki, pas seulement du texte
-1636. ★ Révision au clavier directement depuis le dock
-1637. ★ Suivi d'un projet avec tâches, durées et diagramme de Gantt
+1635. ★ Lire et créer de vrais paquets Anki, pas seulement du texte → ✅ 🔸 relu par Bulle, jamais ouvert dans l'app Anki
+1636. ★ Révision au clavier directement depuis le dock → ✅
+1637. ★ Suivi d'un projet avec tâches, durées et diagramme de Gantt → ✅
 1638. Fiches avec image à trous
 1639. Fiches avec formule et calcul aléatoire
 1640. Fiches lues à voix haute
@@ -816,9 +816,9 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Agenda, tâches et notes
 
-1720. ★ Vue du jour qui mélange agenda, rappels et rendus
-1721. ★ Tâches avec priorité, durée et projet
-1722. ★ Placer automatiquement les tâches dans les créneaux libres
+1720. ★ Vue du jour qui mélange agenda, rappels et rendus → ✅
+1721. ★ Tâches avec priorité, durée et projet → ✅
+1722. ★ Placer automatiquement les tâches dans les créneaux libres → ✅
 1723. Tâches qui se répètent
 1724. Sous-tâches
 1725. Tableau de tâches en colonnes
@@ -857,8 +857,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Automatisation et outils
 
-1758. ★ Éditeur visuel de règles, avec blocs à glisser
-1759. ★ Bibliothèque de règles prêtes à l'emploi
+1758. ★ Éditeur visuel de règles, avec blocs à glisser → ✅
+1759. ★ Bibliothèque de règles prêtes à l'emploi → ✅
 1760. Enregistrer tes clics et tes touches pour les rejouer
 1761. Règle selon la position du Mac, à activer soi-même
 1762. Règle selon la luminosité ambiante
@@ -895,8 +895,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Outils pour coder
 
-1793. ★ État des dépôts Git du Mac : modifié, en retard, à envoyer
-1794. ★ Voir et arrêter les serveurs locaux ouverts
+1793. ★ État des dépôts Git du Mac : modifié, en retard, à envoyer → ✅
+1794. ★ Voir et arrêter les serveurs locaux ouverts → ✅
 1795. Compilation GitHub affichée dans le dock
 1796. Demandes de fusion à relire
 1797. Notifications GitHub dans la pastille
@@ -971,7 +971,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Accessibilité et langues
 
-1857. ★ Vérification complète avec VoiceOver par une personne qui l'utilise
+1857. ★ Vérification complète avec VoiceOver par une personne qui l'utilise → ⬜ demande une personne qui utilise VoiceOver
 1858. Interface en portugais
 1859. Interface en allemand
 1860. Interface en italien
@@ -997,7 +997,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Partage, communauté et site
 
-1880. ★ Site de présentation avec vidéo courte et téléchargement
+1880. ★ Site de présentation avec vidéo courte et téléchargement → ✅ 🔸 prêt sur ce Mac, pas en ligne
 1881. Choisir une licence pour le code
 1882. Canal stable et canal d'essai
 1883. Mises à jour plus légères, avec seulement ce qui change
@@ -1035,10 +1035,10 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Rien de cette l
 
 ### Vitesse, solidité et code
 
-1912. ★ Mesurer automatiquement le temps de réponse de chaque panneau avant chaque version
-1913. ★ Comparer la mémoire de chaque version à la précédente et bloquer si elle monte
-1914. ★ Couper les plus gros fichiers du code et les lignes trop longues
-1915. ★ Tests qui cliquent vraiment dans l'interface
+1912. ★ Mesurer automatiquement le temps de réponse de chaque panneau avant chaque version → ✅
+1913. ★ Comparer la mémoire de chaque version à la précédente et bloquer si elle monte → ✅
+1914. ★ Couper les plus gros fichiers du code et les lignes trop longues → ✅
+1915. ★ Tests qui cliquent vraiment dans l'interface → ✅
 1916. Séparer Bulle en modules compilés à part
 1917. Compiler deux fois plus vite avec un cache
 1918. Couche unique pour lire et écrire les réglages

@@ -1,6 +1,6 @@
 # Réglages et commandes de Bulle
 
-Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de recherche.
+Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de recherche.
 
 ## Réglages
 
@@ -165,7 +165,10 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Suggestions du web pendant la frappe** : Envoie à Google ce que tu tapes, lettre après lettre.
 - **Fenêtres ouvertes**
 - **Onglets de Safari, Chrome et Brave** : macOS demande l'accord une fois par navigateur.
-- **Favoris de Chrome et Brave** : Ceux de Safari demandent l'accès complet au disque.
+- **Favoris des navigateurs** : Chrome, Brave, Edge, Vivaldi et Arc. Ceux de Safari demandent l'accès complet au disque.
+- **Historique des navigateurs** : Pages déjà vues dans Chrome, Brave, Edge, Vivaldi, Arc et Firefox, lues sur ce Mac seulement. Safari demande l'accès complet au disque.
+- **Images retrouvées par ce qu'on y voit** : Bulle lit tes images sur ce Mac, sur secteur, par petits lots. Rien n'est envoyé.
+- **Dossiers d'images à lire** : Un dossier par ligne. macOS peut demander ton accord pour chacun.
 - **Contacts**
 - **Événements et rappels** : Si Bulle a déjà accès au calendrier.
 
@@ -184,6 +187,8 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Garder l'historique après un redémarrage** : Écrit chiffré sur ce Mac. La clé est dans ton trousseau.
 - **Ne jamais retenir ces apps** : Un nom d'app par ligne. Les gestionnaires de mots de passe sont déjà ignorés.
 - **Retirer le suivi des adresses copiées** : utm_source, fbclid, gclid… sont ôtés de l'historique de Bulle.
+- **Partager les copies de texte avec un autre Mac** : Même réseau, chiffré avec un code. Règle-le dans « Relier les copies de deux Mac ».
+- **Une copie de l'autre Mac est prête à coller** : Sinon elle va seulement dans l'historique.
 - **Confirmer chaque copie, discrètement**
 - **Titre des pages pour les liens copiés** : Bulle ouvre alors chaque adresse copiée pour lire son titre.
 - **Remplacer les abréviations pendant la frappe** : Bulle lit alors les touches pour reconnaître tes abréviations. Rien n'est enregistré. Les champs de mot de passe restent invisibles pour elle.
@@ -219,6 +224,9 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Message discret au branchement**
 - **Son au branchement**
 - **Bilan de batterie le dimanche soir**
+- **Prévenir quand une app consomme beaucoup en arrière-plan** : Après dix minutes de suite, une fois toutes les trois heures par app.
+- **Beaucoup, à partir de**
+- **Apps à ne pas signaler** : Un nom d'app par ligne.
 - **Suspendre ces apps sur batterie** : Un nom d'app par ligne. Suspendues dès qu'elles passent en arrière-plan, réveillées quand tu y reviens. N'y mets ni musique, ni messagerie, ni app en train d'enregistrer.
 
 ### Réseau
@@ -238,6 +246,7 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Partages de fichiers** : Nom = smb://serveur/dossier
 - **Serveurs SSH** : Nom = utilisateur@serveur
 - **Ordinateurs à réveiller** : Nom = adresse MAC
+- **Suivre la qualité de la connexion** : Toutes les cinq minutes, quelques petits paquets vers ta box et vers 1.1.1.1 (Cloudflare).
 - **Sites à surveiller** : Une adresse par ligne. Vérifiés toutes les 5 minutes, avec un message quand l'un tombe ou revient.
 - **Ouvrir les portails de connexion dans une petite fenêtre**
 
@@ -326,6 +335,8 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Dossier à sauvegarder le soir** : Un fichier zip par jour de la semaine, soit sept au maximum.
 - **Où ranger ces sauvegardes**
 - **Heure de cette sauvegarde**
+- **Raccourci pour réviser au clavier** : Une combinaison, par exemple ⌃⌥F. Vide : aucun.
+- **Proposer de réviser chaque jour à** : Un message, seulement s'il reste des fiches. 0 : jamais.
 - **Nom écrit dans les comptes rendus**
 
 ### Agenda et notes
@@ -356,6 +367,15 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Créer une note chaque jour**
 - **Montrer la note liée à une app quand elle s'ouvre**
 - **Liste de courses** : Nom d'une liste de Rappels, partagée ou non.
+
+### Tâches
+
+- **Séance la plus longue** : Une tâche plus longue est coupée en plusieurs séances.
+- **Pause entre deux séances**
+- **Durée d'une tâche sans durée**
+- **Heures de travail par jour, pour le Gantt**
+- **Calendrier où placer les séances** : Vide : le calendrier par défaut.
+- **Placer aussi le week-end**
 
 ### Fiabilité et vie privée
 
@@ -391,6 +411,7 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Marge autour d'une fenêtre**
 - **Fond autour d'une fenêtre**
 - **Captures gardées dans l'historique**
+- **Lire le texte des captures pour les retrouver** : Sur ce Mac, quand tu ouvres la bibliothèque.
 - **GIF : largeur maximale**
 - **GIF : images par seconde**
 - **GIF : taille maximale** : Bulle réduit l'image jusqu'à passer dessous.
@@ -500,6 +521,24 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - **Fichier du compagnon** : Chemin d'un GIF, pour « Mon GIF ».
 - **Dépôt GitHub par défaut** : Sous la forme propriétaire/nom.
 
+### Espaces de travail
+
+- **Garder aussi les onglets** : Safari, Chrome et ses cousins. macOS demande une autorisation par navigateur. Les fenêtres privées de Chrome sont ignorées ; Safari ne permet pas de les reconnaître.
+- **Masquer les autres apps à l'ouverture d'un espace**
+- **Se souvenir de la session** : Relève les fenêtres et documents ouverts toutes les cinq minutes, sur ce Mac seulement. Après un redémarrage, Bulle propose de les rouvrir.
+
+### Assistant
+
+- **Proposer l'assistant dans la recherche** : Dès trois mots. Le modèle d'Apple tourne sur ce Mac : rien n'est envoyé.
+- **Ton proposé en premier pour reformuler**
+- **Pages lues au plus dans un document** : Environ deux secondes par page pour un résumé.
+
+### Code
+
+- **Dossiers où chercher les dépôts Git** : Un chemin par ligne. Bulle descend de trois niveaux.
+- **Ouvrir un dépôt avec**
+- **Montrer aussi les serveurs de macOS**
+
 ### Mesures et essais
 
 - **Alléger les longues images animées** : Elles sont converties une fois en vidéo, que la puce graphique lit presque sans mémoire.
@@ -536,6 +575,9 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - Annuler le dernier changement de widget
 - Enregistrer la composition de widgets…
 - Fiches de révision
+- Réviser au clavier
+- Ouvrir un paquet Anki…
+- Créer un paquet Anki…
 - Formulaire
 - Dock au clavier
 - Mini-dock sous le curseur
@@ -785,7 +827,7 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - Capturer après un délai
 - Refaire la dernière capture
 - Capturer à taille fixe
-- Captures récentes
+- Bibliothèque de captures
 - Annoter une image…
 - Annoter l'image copiée
 - Filmer une zone
@@ -831,7 +873,47 @@ Fait par `Bulle --catalogue` (version d'essai). 434 réglages, 323 commandes de 
 - Disposition pour droitier
 - Raccourcis de la main gauche seulement
 - Raccourcis de la main droite seulement
+- Espaces de travail
+- Enregistrer l'espace de travail…
+- Reprendre la session d'avant le redémarrage
+- Éditeur de thème
+- Bibliothèque de thèmes
+- Créer un widget…
+- Widgets partagés
+- Ouvrir un widget partagé…
+- Images par contenu
+- Enchaîner des actions
+- Actions automatiques sur les copies
+- Relier les copies de deux Mac…
+- Fichiers à deux volets
+- Règles de rangement
+- Annuler le dernier rangement
+- Enregistrer mes onglets en groupe…
+- Groupes d'onglets
+- Qualité de ma connexion
+- Apps qui vident la batterie
+- Coffre de notes
+- Tâches et projets
+- Diagramme de Gantt
+- Ma journée
+- Placer mes tâches…
+- Nouvelle tâche…
+- Éditeur de règles à blocs
+- Règles prêtes à l'emploi
+- Dépôts Git
+- Serveurs locaux
+- Demander à Bulle…
+- Résumer le texte copié
+- Reformuler le texte copié
+- Corriger le texte sélectionné
+- Créer un événement depuis le texte copié
+- Résumer un document…
+- Poser une question à un document…
+- Créer des fiches depuis un document…
+- Créer des fiches depuis le texte copié
+- Santé de Bulle
 - Coût de chaque fonction
 - Journal en direct
 - Libérer la mémoire de Bulle
 - Ajouter une extension…
+- Copier la clé de signature…

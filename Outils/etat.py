@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reporte l'état de chaque idée dans IDEES.md : fait, partiel, impossible ou pas encore. À relancer après chaque changement."""
+"""Reporte l'état de chaque idée dans IDEES.md et IDEES-2.md : fait, partiel, impossible ou pas encore. À relancer après chaque changement."""
 import re, sys, pathlib
 racine = pathlib.Path(__file__).resolve().parent.parent
 IMPOSSIBLE = {
@@ -11,13 +11,10 @@ IMPOSSIBLE = {
  991: "demande un compte développeur Apple payant",
 }
 PARTIEL = {
- 25: "un widget reste sur le bureau où il est posé ; pas de choix par numéro de bureau",
  227: "la fenêtre est réduite à sa hauteur minimale : beaucoup d'apps gardent une hauteur imposée",
  260: "bouton à régler soi-même par app, dans « Actions rapides par app »",
- 279: "toutes les fenêtres de tous les bureaux, rangées par app et non par bureau",
  293: "icônes des menus Pomme et Services seulement",
  296: "seulement les icônes que macOS laisse lire", 297: "seulement les icônes que macOS laisse lire", 298: "le menu s'ouvre à sa place d'origine",
- 338: "Chrome et Brave ; Safari demande l'accès complet au disque",
  353: "mots de sens proche calculés sur le Mac ; les contraires ouvrent le Wiktionnaire",
  454: "ouvre le réglage de macOS",
  465: "état thermique et capteurs lisibles ; ce Mac n'a pas de ventilateur",
@@ -39,7 +36,6 @@ PARTIEL = {
  781: "l'app est masquée tant que Touch ID n'est pas validé : ce n'est pas un vrai coffre",
  782: "partage d'écran reconnu avec Zoom et l'outil de macOS ; sinon à la main",
  784: "la plupart des outils de capture, pas tous",
- 840: "axes linéaires seulement",
  842: "par la commande « bulle » dans « Exécuter un script shell », et par les liens bulle://",
  848: "par une automatisation de Raccourcis",
  901: "temps écoulé et fin ; pas de pourcentage",
@@ -56,7 +52,7 @@ PARTIEL = {
 }
 A_FAIRE = {}
 ESSAI = {   # écrits, jamais essayés pour de vrai : matériel, réseau, son ou autorisation
- 985: "outil prêt ; contrôle de quelques secondes seulement, sans fuite", 396: "source solaire indisponible pendant l'essai", 564: "les écouteurs essayés n'ont pas de réduction de bruit", 583: "geste non essayé", 595: "aucune manette essayée", 597: "aucune imprimante essayée", 598: "aucun scanner essayé",
+ 985: "outil prêt ; contrôle de quelques secondes seulement, sans fuite", 564: "les écouteurs essayés n'ont pas de réduction de bruit", 583: "bibliothèque trouvée et trackpad lu ; reconnaissance vérifiée avec des doigts simulés seulement", 595: "aucune manette essayée", 597: "aucune imprimante essayée", 598: "aucun scanner essayé",
  679: "aucun iPad essayé", 766: "un seul Mac", 919: "dépend de ton raccourci", 933: "Contrôle de sélection non essayé",
 }
 def note(n):
@@ -73,3 +69,32 @@ nums = [int(x) for x in re.findall(r"(?m)^(\d+)\. ", liste)]
 assert sorted(nums) == list(range(1, 1001)), len(nums)
 p.write_text(tete + liste)
 print(f"{1000 - len(IMPOSSIBLE) - len(PARTIEL) - len(A_FAIRE)} faites dont {len(ESSAI)} non essayées, {len(PARTIEL)} en partie, {len(IMPOSSIBLE)} impossibles, {len(A_FAIRE)} pas faites")
+
+# Deuxième liste : seules les idées commencées portent un état.
+FAIT2 = [*range(1001, 1006), 1007, 1008, *range(1024, 1032), 1112, 1113, 1168, 1169, 1209, 1210, 1279, 1280, 1323, 1324, 1325, 1390, 1391, 1423, 1424, 1425, 1469, 1488, 1520, 1521, 1555, 1580, 1581, 1610,
+         1635, 1636, 1637, 1720, 1721, 1722, 1758, 1759, 1793, 1794, 1880, 1912, 1913, 1914, 1915]
+LIMITE2 = {
+ 1002: "outil prêt ; à toi de copier la clé et de choisir le mot de passe",
+ 1005: "outil prêt et essai accéléré : toutes les fenêtres ouvertes 240 fois ; jamais 24 heures d'affilée",
+ 1006: "production solaire et trackpad vérifiés ; les autres demandent une manette, une imprimante, un scanner, un iPad ou un second Mac",
+ 1169: "la bibliothèque n'est en ligne qu'après l'envoi du code", 1210: "la bibliothèque n'est en ligne qu'après l'envoi du code",
+ 1325: "essayé sur des historiques fabriqués", 1390: "essayé entre deux Bulle du même Mac, jamais entre deux vrais Mac",
+ 1469: "essayé sur des onglets fabriqués", 1488: "calcul vérifié, jamais écouté", 1520: "essayé sur des images fabriquées, pas sur une vraie page",
+ 1610: "la fenêtre Touch ID n'a pas été essayée", 1635: "relu par Bulle, jamais ouvert dans l'app Anki", 1880: "prêt sur ce Mac, pas en ligne",
+}
+PAS2 = {
+ 1084: "demande Xcode", 1085: "demande Xcode", 1281: "à essayer d'abord : macOS peut l'empêcher", 1468: "à essayer d'abord : règles des navigateurs",
+ 1611: "à essayer d'abord : macOS peut l'empêcher", 1857: "demande une personne qui utilise VoiceOver",
+}
+def note2(n):
+    if n in PAS2: return " → ⬜ " + PAS2[n]
+    if n == 1006: return " → 🟡 en partie : " + LIMITE2[n]
+    if n in FAIT2: return " → ✅" + (" 🔸 " + LIMITE2[n] if n in LIMITE2 else "")
+    return ""
+p = racine / "IDEES-2.md"; s = p.read_text()
+s = re.sub(r"(?m)^(\d{4})\. (.*?)(?: → .*)?$", lambda m: f"{m[1]}. {m[2]}{note2(int(m[1]))}", s)
+etoiles = [int(x) for x in re.findall(r"(?m)^(\d{4})\. ★", s)]
+assert set(etoiles) == set(FAIT2) | set(PAS2) | {1006}, set(etoiles) ^ (set(FAIT2) | set(PAS2) | {1006})
+s = re.sub(r"(?m)^(Suite de \[IDEES\.md\]\(IDEES\.md\), qui contient les 1000 premières\.).*$", rf"\1 Les idées ★ possibles sur ce Mac sont faites ; les autres ne sont pas commencées. Les numéros continuent à partir de 1001.", s)
+p.write_text(s)
+print(f"Deuxième liste : {len(FAIT2)} ★ faites dont {len(set(LIMITE2) - {1006})} avec une réserve, 1 en partie, {len(PAS2)} pas faites")
