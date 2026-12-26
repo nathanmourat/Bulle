@@ -249,7 +249,9 @@ enum Tests {
 
         // Fiabilité
         same(Versions.newer("v4.10", than: "4.9"), true, "version plus récente"); same(Versions.newer("4.0", than: "4.0"), false, "même version")
-        same(SelfCheck.run().filter { !$0.1 }.map(\.0), [], "tout ce dont Bulle dépend existe"); same(Versions.expiry.map { $0 > Date() }, true, "date du certificat local")
+        same(SelfCheck.run().filter { !$0.1 }.map(\.0), [], "tout ce dont Bulle dépend existe"); 
+        // Le certificat de signature ne quitte jamais le Mac de l'utilisateur : GitHub ne l'a pas.
+        if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" { print("Sauté sur GitHub : date du certificat local") } else { same(Versions.expiry.map { $0 > Date() }, true, "date du certificat local") }
         same(Opts.groups.flatMap(\.list).filter { !$0.accepts($0.standard) }.map(\.id), [], "type des réglages d'origine"); same(tog("x", "x").accepts("oui"), false, "réglage abîmé repéré")
         same(Set(Opts.groups.flatMap(\.list).map(\.id)).count, Opts.groups.flatMap(\.list).count, "aucun réglage en double")
         let lab = FileManager.default.temporaryDirectory.appending(path: "bulle-essai-\(UUID().uuidString)"); for p in ["Library/Caches/com.essai.app", "Library/Caches/com.essai.autre", "Library/Preferences"] { try? FileManager.default.createDirectory(at: lab.appending(path: p), withIntermediateDirectories: true) }
