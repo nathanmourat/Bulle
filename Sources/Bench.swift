@@ -172,23 +172,28 @@ enum Bench {
     /// Compare chaque panneau à la référence du projet ; sort en erreur s'il est devenu bien plus lent ou si la mémoire monte.
     private static func panels(references: Bool) {
         Album.folder = Store.folder
-        var ms: [String: Double] = [:]
-        all() { n, s, v in ms[n] = open(s, v) }
-        wait(1)
+        let old = references ? [:] : (try? JSONDecoder().decode([String: Double].self, from: Data(contentsOf: reference))) ?? [:]
+        var ms: [String: Double] = [:], grew: [(String, Double)] = []
+        // La mémoire se compare sur les mêmes panneaux que la référence ; les nouveaux s'ouvrent après.
+        all { n, s, v in if references || old[n] != nil { let m = megabytes; ms[n] = open(s, v); grew.append((n, megabytes - m)) } }
+        // Sans ce rappel, les pages déjà libérées comptent encore, et le total varie de 30 Mo selon l'état du Mac.
+        wait(1); malloc_zone_pressure_relief(nil, 0); wait(0.2)
         ms["mémoire (Mo)"] = megabytes
         if references {
             let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
             try? e.encode(ms.mapValues { ($0 * 10).rounded() / 10 }).write(to: reference)
+        } else {
+            all { n, s, v in if old[n] == nil { let m = megabytes; ms[n] = open(s, v); grew.append((n, megabytes - m)) } }
         }
-        let old = (try? JSONDecoder().decode([String: Double].self, from: Data(contentsOf: reference))) ?? [:]
+        if CommandLine.arguments.contains("--detail") { for (n, m) in grew.sorted(by: { $0.1 > $1.1 }).prefix(14) { print("  garde \(Fmt.n(m, 3)) Mo : \(n)") } }
         var bad = 0
         for (n, v) in ms.sorted(by: { $0.value > $1.value }) {
-            guard let o = old[n] else { print("nouveau : \(n), \(Int(v))"); continue }
+            guard let o = old[n] else { if !references { print("nouveau : \(n), \(Int(v))") }; continue }
             let limit = n.hasPrefix("mémoire") ? o * 1.2 + 10 : max(o * 2.5, o + 30)
             if v > limit { bad += 1; print("TROP : \(n), \(Int(v)) au lieu de \(Int(o))") }
         }
         let slow = ms.filter { !$0.key.hasPrefix("mémoire") }.max { $0.value < $1.value }
-        print("\(ms.count - 1) panneaux, le plus lent : \(slow?.key ?? "?") (\(Int(slow?.value ?? 0)) ms), mémoire \(Int(megabytes)) Mo, \(bad) au-dessus de la limite")
+        print("\(ms.count - 1) panneaux, le plus lent : \(slow?.key ?? "?") (\(Int(slow?.value ?? 0)) ms), mémoire \(Int(ms["mémoire (Mo)"] ?? 0)) Mo, \(bad) au-dessus de la limite")
         exit(bad == 0 ? 0 : 1)
     }
 
