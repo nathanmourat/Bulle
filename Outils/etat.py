@@ -57,7 +57,7 @@ PARTIEL = {
 A_FAIRE = {}
 ESSAI = {   # écrits, jamais essayés pour de vrai : matériel, réseau, son ou autorisation
  985: "outil prêt ; contrôle de quelques secondes seulement, sans fuite", 396: "source solaire indisponible pendant l'essai", 564: "aucun AirPods essayé", 583: "geste non essayé", 595: "aucune manette essayée", 597: "aucune imprimante essayée", 598: "aucun scanner essayé",
- 679: "aucun iPad essayé", 762: "aucune version publiée", 764: "aucune version publiée", 766: "un seul Mac", 919: "dépend de ton raccourci", 933: "Contrôle de sélection non essayé",
+ 679: "aucun iPad essayé", 766: "un seul Mac", 919: "dépend de ton raccourci", 933: "Contrôle de sélection non essayé",
 }
 def note(n):
     if n in IMPOSSIBLE: return "❌ impossible : " + IMPOSSIBLE[n]

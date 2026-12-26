@@ -912,9 +912,9 @@
 ### Fiabilité, sécurité et vie privée
 
 761. ★ Sauvegarde automatique des réglages avec retour en arrière → ✅
-762. ★ Avertir quand une nouvelle version est disponible → ✅ écrit, 🔸 non essayé : aucune version publiée
+762. ★ Avertir quand une nouvelle version est disponible → ✅
 763. ★ Assistant de premier lancement pour les autorisations → ✅
-764. Installer une mise à jour sans perdre les réglages → ✅ écrit, 🔸 non essayé : aucune version publiée
+764. Installer une mise à jour sans perdre les réglages → ✅
 765. Revenir à la version précédente → ✅
 766. Synchroniser les réglages entre deux Mac par iCloud Drive → ✅ écrit, 🔸 non essayé : un seul Mac
 767. Importer les apps du Dock macOS → ✅
