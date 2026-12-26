@@ -147,7 +147,7 @@ fn place(b: &mut Bulle, c: &Context, whole: Rect, bar: Rect, shown: bool) {
     if d.placed != Some((base.min, base.size())) { c.send_viewport_cmd(ViewportCommand::InnerSize(base.size())); c.send_viewport_cmd(ViewportCommand::OuterPosition(base.min)); d.placed = Some((base.min, base.size())); }
     let o = base.min.to_vec2() - whole.min.to_vec2(); let real = bar.translate(o); d.right = real.right(); d.top = real.top();
     let live = if shown { real.expand2(vec2(10.0, 6.0)) } else { Rect::from_min_max(pos2(real.left(), base.bottom() - 3.0), pos2(real.right(), base.bottom() + 2.0)) }; *b.zone.lock().unwrap() = Some(Rect::from_min_max((live.min.to_vec2() * k).to_pos2(), (live.max.to_vec2() * k).to_pos2()));
-    let pass = !(b.near.load(Ordering::Relaxed) || d.menu || d.drag.is_some()); if d.pass != Some(pass) { d.pass = Some(pass); c.send_viewport_cmd(ViewportCommand::MousePassthrough(pass)) }
+    let pass = !(b.near.load(Ordering::Relaxed) || d.menu || d.drag.is_some()); if d.pass != Some(pass) { d.pass = Some(pass); c.send_viewport_cmd(ViewportCommand::MousePassthrough(pass)); c.request_repaint_after(std::time::Duration::from_millis(30)) }
     let want = if b.set.reserve && !b.set.hide { ((m.y - real.top() + 6.0) * k) as u32 } else { 0 }; if d.reserved.unwrap_or(0) != want && (d.reserved.is_some() || want > 0) { d.reserved = Some(want); let w = (m.x * k) as u32; b.job(move |_| sys::reserve(crate::TITLE, want, 0, w)) }
 }
 pub fn matches(a: &App, q: &str) -> i32 {

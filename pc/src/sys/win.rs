@@ -167,6 +167,8 @@ unsafe extern "system" fn whole(w: HWND, m: u32, a: WPARAM, b: LPARAM, id: usize
 /// Enlève le liseré et l'ombre que Windows ajoute aux fenêtres sans barre de titre : le dock, la recherche, les widgets. À appeler depuis le fil des fenêtres.
 pub fn bare() {
     unsafe extern "system" fn one(w: HWND, _: LPARAM) -> BOOL { unsafe {
+        // Une fenêtre qui laisse passer les clics reste invisible tant que son opacité n'est pas dite, et l'oublie à chaque changement.
+        if GetWindowLongPtrW(w, GWL_EXSTYLE) as u32 & WS_EX_LAYERED.0 != 0 && GetLayeredWindowAttributes(w, None, None, None).is_err() { let _ = SetLayeredWindowAttributes(w, COLORREF(0), 255, LWA_ALPHA); }
         if !GetPropW(w, w!("Bulle.nue")).0.is_null() { return true.into() } let (mut a, mut c) = (RECT::default(), RECT::default()); if GetWindowRect(w, &mut a).is_err() || GetClientRect(w, &mut c).is_err() || !IsWindowVisible(w).as_bool() { return true.into() }
         let _ = SetPropW(w, w!("Bulle.nue"), Some(HANDLE(1 as *mut c_void))); if (a.bottom - a.top) - (c.bottom - c.top) > 12 { return true.into() }
         let set = |k: DWMWINDOWATTRIBUTE, v: u32| { let _ = DwmSetWindowAttribute(w, k, &v as *const u32 as *const c_void, 4); }; set(DWMWA_BORDER_COLOR, 0xFFFF_FFFE); set(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND.0 as u32); set(DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
