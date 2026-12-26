@@ -68,6 +68,7 @@ struct ImageWidget: Codable, Identifiable, Equatable {
     var from = 0, to = 0, profile = "", group = "", parallax = false
     var slides = "", every = 20.0, shuffle = false
     var stick = "", oneSpace = false
+    var alt = ""                         // description lue par VoiceOver
 
     var isImage: Bool { kind == "image" }
     var natural: Bool { shape == .natural || !isImage }
@@ -162,6 +163,7 @@ struct Picture {
             kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: pixels] as CFDictionary)
     }
 
+    var signature: String { (order ?? []).isEmpty ? "0" : String(order!.first!) + "x\(order!.count)" }
     func ordered(_ o: [Int]) -> Picture { var p = self; p.delays = o.map { delays[$0] }; p.order = o; return p }
 
     /// Toute l'animation, chaque image du fichier lue une seule fois.
@@ -230,6 +232,11 @@ final class PictureView: NSView {
 
     func loadMovie(_ u: URL, speed: Double) {
         load(nil, pixels: 0)
+        rate = speed
+        addMovie(u)
+    }
+    private var shared: Shared.Frames?
+    private func addMovie(_ u: URL) {
         let q = AVQueuePlayer()
         q.isMuted = true
         q.preventsDisplaySleepDuringVideoPlayback = false
@@ -238,8 +245,8 @@ final class PictureView: NSView {
         l.videoGravity = .resizeAspectFill
         l.frame = picture.bounds
         picture.addSublayer(l)
-        player = q; movie = l; rate = speed
-        if playing { q.playImmediately(atRate: Float(speed)) }
+        player = q; movie = l
+        if playing { q.playImmediately(atRate: Float(rate)) }
     }
 
     private var zoom = (1.0, 0.0, 0.0), shift = CGPoint.zero, mirrored = false
@@ -247,7 +254,7 @@ final class PictureView: NSView {
     /// Léger déplacement selon le curseur.
     func lean(_ p: CGPoint) { shift = p; needsLayout = true }
 
-    func load(_ p: Picture?, pixels px: Int, speed: Double = 1, way: Int = 0, effect: ((CGImage) -> CGImage)? = nil) {
+    func load(_ p: Picture?, pixels px: Int, speed: Double = 1, way: Int = 0, file: URL? = nil, effect: ((CGImage) -> CGImage)? = nil) {
         player?.pause(); movie?.removeFromSuperlayer(); player = nil; looper = nil; movie = nil
         rate = speed
         let p = p.map { Self.arranged($0, way) }
@@ -255,17 +262,23 @@ final class PictureView: NSView {
         current = p
         pixels = px
         token += 1
-        streaming = false
+        streaming = false; shared = nil
         guard let p else { picture.removeAllAnimations(); picture.contents = nil; return }
         let mine = token, small = p.fit(px)
         Self.queue.async {
             let fx = self.effect, first = p.frame(p.index, px).map { fx?($0) ?? $0 }
             DispatchQueue.main.async { if mine == self.token { self.show(first); self.picture.removeAllAnimations() } }
             guard p.delays.count > 1 else { return }
+            // Longue animation sans filtre : une vidéo lue par la puce graphique remplace les images en mémoire.
+            if opt("lab.movie"), effect == nil, small == nil || p.weight(px) > GifMovie.heavy, !opt("access.flashing") || !Flashing.risky(p.delays.indices.map { i in p.frame(i, 16).map(Flashing.light) ?? 0 }, p.delays), let u = GifMovie.url(p, file, min(px, 1600)) {
+                DispatchQueue.main.async { if mine == self.token { self.current = nil; self.addMovie(u) } }
+                return
+            }
             if let small {
-                let frames = p.frames(small, fx)
+                let set = Shared.frames(effect == nil ? file.flatMap(Shared.stamp).map { "\($0) \(small) \(p.signature)" } : nil) { p.frames(small, fx) }, frames = set.list
                 guard frames.count == p.delays.count else { return }
-                DispatchQueue.main.async { if mine == self.token { self.animate(frames, p.delays) } }
+                if opt("access.flashing"), Flashing.risky(frames.map(Flashing.light), p.delays) { DispatchQueue.main.async { if mine == self.token { Toast.show("eye.trianglebadge.exclamationmark", "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité.", seconds: 8) } }; return }
+                DispatchQueue.main.async { if mine == self.token { self.shared = set; self.animate(frames, p.delays) } }
             } else {
                 DispatchQueue.main.async { if mine == self.token { self.streaming = true; self.stream(0, mine) } }
             }
@@ -616,7 +629,7 @@ private final class WidgetPanel: NSPanel {
         if !w.stick.isEmpty { f.origin = frame.origin }
         if frame != f { setFrame(f, display: true) }
         view.style(w)
-        view.setAccessibilityLabel(w.name)
+        view.setAccessibilityLabel(w.alt.isEmpty ? w.name : w.alt)
         guard w.isImage else { return }
         view.card.picture.crop(w.zoom, w.cx, w.cy, mirror: w.mirror)
         if !w.slides.isEmpty { startSlides() } else { slideTimer?.invalidate(); slideTimer = nil; slides = [] }
@@ -632,9 +645,10 @@ private final class WidgetPanel: NSPanel {
         guard shown != key else { return }
         shown = key
         if Widgets.isMovie(url) { view.card.picture.loadMovie(url, speed: w.speed); return }
-        view.card.picture.load(Picture(url), pixels: px, speed: w.speed, way: w.way, effect: Effects.make(w.filter, tint: w.tintWall ? NSColor(Wallpaper.shared.color) : nil))
+        view.card.picture.load(Picture(url), pixels: px, speed: w.speed, way: w.way, file: url, effect: Effects.make(w.filter, tint: w.tintWall ? NSColor(Wallpaper.shared.color) : nil))
     }
 
+    func again() { shown = ""; if item.isImage { show(slides[safe: slide] ?? item.url) } }
     private func startSlides() {
         let types = Picture.types, dir = URL(fileURLWithPath: (item.slides as NSString).expandingTildeInPath)
         slides = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []).filter { u in UTType(filenameExtension: u.pathExtension).map { t in types.contains { t.conforms(to: $0) } } ?? false }.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
@@ -650,7 +664,8 @@ private final class WidgetPanel: NSPanel {
         slideTimer?.tolerance = 1
     }
 
-    @objc func refreshPlay() { view.card.picture.play(!item.paused && !Motion.reduced && occlusionState.contains(.visible) && (!item.hoverPlay || view.hovered) && !(opt("power.pauseWidgets") && Pulse.shared.weak)) }
+    var veiled = false { didSet { if veiled != oldValue { refreshPlay() } } }
+    @objc func refreshPlay() { view.card.picture.play(!item.paused && !Motion.reduced && occlusionState.contains(.visible) && !veiled && (!item.hoverPlay || view.hovered) && !(opt("power.pauseWidgets") && Pulse.shared.weak)) }
 }
 
 // MARK: - Liste
@@ -815,9 +830,15 @@ final class Widgets: NSObject, ObservableObject {
             follow?.tolerance = 0.05
         }
     }
+    /// Un widget caché à plus de 80 % n'a pas besoin de bouger. `rects` : fenêtres, origine en haut de l'écran principal.
+    func veil(_ rects: [CGRect], _ top: CGFloat) {
+        let on = opt("lab.hidden")
+        for w in list where w.isImage { guard let p = panels[w.id] else { continue }; let f = p.frame; p.veiled = on && !w.front && w.stick.isEmpty && WinList.seen(CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height), under: rects) < 0.2 }
+    }
+    func reload() { for p in panels.values { p.again() } }
     private func stickNow() {
         guard !Pulse.shared.paused else { return }
-        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? [], top = NSScreen.screens.first?.frame.height ?? 0
+        let all = WinList.get(), top = NSScreen.screens.first?.frame.height ?? 0
         for w in list where !w.stick.isEmpty {
             guard let p = panels[w.id] else { continue }
             let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: w.stick).map(\.processIdentifier))
@@ -1126,7 +1147,7 @@ private struct PetView: View {
     var body: some View {
         Group {
             if kind == 5 { GifView(url: URL(fileURLWithPath: (optS("widget.petFile") as NSString).expandingTildeInPath)) }
-            else { Text(["", "🐈", "🐢", "🦆", "🐌"][min(kind, 4)]).font(.system(size: 26)) }
+            else { Text(["", "🐈", "🐢", "🦆", "🐌"][min(kind, 4)]).font(.bulle(size: 26)) }
         }
         .scaleEffect(x: facing.v != (kind == 5) ? -1 : 1).frame(width: 34, height: 34)
     }
@@ -1136,7 +1157,7 @@ private struct PetView: View {
 struct GifView: NSViewRepresentable {
     var url: URL
     var pixels = 160
-    func makeNSView(context: Context) -> PictureView { let v = PictureView(frame: .zero); v.load(Picture(url), pixels: pixels); v.play(!Motion.reduced); return v }
+    func makeNSView(context: Context) -> PictureView { let v = PictureView(frame: .zero); v.load(Picture(url), pixels: pixels, file: url); v.play(!Motion.reduced); return v }
     func updateNSView(_ v: PictureView, context: Context) {}
 }
 
@@ -1253,6 +1274,7 @@ private struct WidgetRow: View {
         Picker("Filtre", selection: bind(\.filter)) { ForEach(ImageWidget.filters.indices, id: \.self) { Text(ImageWidget.filters[$0]).tag($0) } }
         Toggle("Teinter selon le fond d'écran", isOn: bind(\.tintWall))
         slider("Zoom", bind(\.zoom), 1...4, "×\(Fmt.n(w.zoom, 2))")
+        if w.isImage { TextField("Description pour VoiceOver", text: bind(\.alt), prompt: Text(w.name)) }
         slider("Rotation", bind(\.angle), -180...180, "\(Int(w.angle))°")
         Toggle("Miroir", isOn: bind(\.mirror))
         slider("Vitesse", bind(\.speed), 0.1...2, "×\(Fmt.n(w.speed, 2))")

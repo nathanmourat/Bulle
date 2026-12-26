@@ -192,12 +192,12 @@ struct BatteryMore: View {
             if let t = Hardware.temperature { row("thermometer.medium", "Température de la batterie", String(format: "%.1f °C", t).replacingOccurrences(of: ".", with: ",")) }
             if let d = today { row("bolt", "Aujourd'hui", "\(Fmt.n(d.mac, 3)) Wh, soit \(Fmt.n(d.mac / 1000 * optN("calc.kwh") * 100, 2)) centimes et \(Fmt.n(d.mac / 1000 * optN("calc.co2"), 2)) g de CO2") }
             row("display", "Écran allumé depuis la dernière charge", Fmt.hm(e.screenSinceCharge))
-            Text("Puissance en direct").font(.system(size: 12, weight: .semibold)).opacity(0.75)
+            Text("Puissance en direct").font(.bulle(size: 12, weight: .semibold)).opacity(0.75)
             Chart(Array(live.v.enumerated()), id: \.offset) { LineMark(x: .value("t", $0.element.0), y: .value("W", $0.element.1)) }.frame(height: 80).chartXAxis(.hidden)
-            Button("Bilan complet sur 30 jours") { BatteryReport.show() }.buttonStyle(PressStyle()).font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(14)
+            Button("Bilan complet sur 30 jours") { BatteryReport.show() }.buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(14)
         }.onReceive(tick) { d in live.v = Array((live.v + [(d, Hardware.load ?? abs(p.watts))]).suffix(60)) }
     }
-    private func row(_ s: String, _ n: String, _ v: String) -> some View { HStack(spacing: 10) { Image(systemName: s).frame(width: 24); VStack(alignment: .leading, spacing: 1) { Text(n).font(.system(size: 11)).opacity(0.75); Text(v).font(.system(size: 13, weight: .semibold)) }; Spacer(minLength: 0) }.padding(9).tile(14) }
+    private func row(_ s: String, _ n: String, _ v: String) -> some View { HStack(spacing: 10) { Image(systemName: s).frame(width: 24); VStack(alignment: .leading, spacing: 1) { Text(n).font(.bulle(size: 11)).opacity(0.75); Text(v).font(.bulle(size: 13, weight: .semibold)) }; Spacer(minLength: 0) }.padding(9).tile(14) }
 }
 struct BatteryReport: View {
     @ObservedObject private var e = Energy.shared
@@ -235,9 +235,9 @@ struct BatteryMark: View {
     var body: some View {
         let v = p.percent ?? 0
         switch optI("power.style") {
-        case 1: ZStack { RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.25)); GeometryReader { g in RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.85)).frame(width: g.size.width * CGFloat(v) / 100) }; Text("\(v)").font(.system(size: 10, weight: .bold)).foregroundStyle(v > 45 ? (Look.light ? Color.white : .black) : tint) }.frame(width: 28, height: 15)
-        case 2: ZStack { Circle().stroke(tint.opacity(0.25), lineWidth: 2.5); Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(tint, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)); Text("\(v)").font(.system(size: 9, weight: .bold)) }.frame(width: 24, height: 24)
-        case 3: Text("\(v) %").font(.system(size: 13, weight: .semibold)).monospacedDigit()
+        case 1: ZStack { RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.25)); GeometryReader { g in RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.85)).frame(width: g.size.width * CGFloat(v) / 100) }; Text("\(v)").font(.bulle(size: 10, weight: .bold)).foregroundStyle(v > 45 ? (Look.light ? Color.white : .black) : tint) }.frame(width: 28, height: 15)
+        case 2: ZStack { Circle().stroke(tint.opacity(0.25), lineWidth: 2.5); Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(tint, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)); Text("\(v)").font(.bulle(size: 9, weight: .bold)) }.frame(width: 24, height: 24)
+        case 3: Text("\(v) %").font(.bulle(size: 13, weight: .semibold)).monospacedDigit()
         default: Image(systemName: p.symbol)
         }
     }

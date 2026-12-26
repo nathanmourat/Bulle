@@ -167,8 +167,8 @@ struct AirPanel: View {
         HStack(spacing: 18) {
             ForEach(Self.parts(d.battery ?? ""), id: \.0) { n, v in
                 VStack(spacing: 5) {
-                    ZStack { Circle().stroke(Look.ink.opacity(0.18), lineWidth: 5); Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(v <= 20 ? Color.red : .green, style: .init(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text("\(v)").font(.system(size: 14, weight: .bold)).monospacedDigit() }.frame(width: 52, height: 52)
-                    Text(n).font(.system(size: 10.5)).opacity(0.8)
+                    ZStack { Circle().stroke(Look.ink.opacity(0.18), lineWidth: 5); Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(v <= 20 ? Color.bad : .good, style: .init(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text("\(v)").font(.bulle(size: 14, weight: .bold)).monospacedDigit() }.frame(width: 52, height: 52)
+                    Text(n).font(.bulle(size: 10.5)).opacity(0.8)
                 }.accessibilityElement().accessibilityLabel("\(n), \(v) %")
             }
         }.frame(maxWidth: .infinity).padding(10).tile(16)
@@ -460,7 +460,7 @@ enum Accessories {
         on(NSWorkspace.didMountNotification) { if let u = $0.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL { USB.mounted(u) } }
         on(NSWorkspace.didUnmountNotification) { _ in if opt("usb.dock") { DockModel.each { $0.refresh() } } }
         Hooks.onLaunch.append { a in for (n, d) in optPairs("bt.apps") where LauncherModel.fold(n) == LauncherModel.fold(a.localizedName ?? "") { if let x = BTMore.named(d) { BTMore.connect(x) } } }
-        Hooks.everyMinute += [BTMore.minute, USB.minute]
+        Hooks.everyMinute.add([BTMore.minute, USB.minute])
         Pointer.speed(); Pointer.update(); Trackpad.update(); Keyboards.start(); Pads.shared.update()
     }
 }

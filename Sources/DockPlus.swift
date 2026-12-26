@@ -146,7 +146,7 @@ enum DockDeed {
 struct DockClock: View {
     @ObservedObject private var s = Status.shared
     var height: CGFloat
-    var body: some View { Text(Style.now.time.isEmpty ? s.now.formatted(.dateTime.hour().minute()) : Style.text(s.now, Style.now.time)).font(.system(size: height * 0.62, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5) }
+    var body: some View { Text(Style.now.time.isEmpty ? s.now.formatted(.dateTime.hour().minute()) : Style.text(s.now, Style.now.time)).font(.bulle(size: height * 0.62, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5) }
 }
 
 extension DockModel {

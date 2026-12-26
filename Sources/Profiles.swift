@@ -101,7 +101,7 @@ enum AutoProfile {
 
     static func evaluate() {
         let p = Profiles.shared
-        let match = p.list.first { $0.rule?.matches(Date(), ssid: Net.shared.ssid) == true }?.id
+        let match = p.list.first { let w = ProfileExtras.shared[$0.id].when; return $0.rule?.matches(Date(), ssid: Net.shared.ssid) == true || !w.isEmpty && Cond.check(w) }?.id
         guard match != active else { return }
         if let match {
             if active == nil { before = p.current }
@@ -396,7 +396,7 @@ final class DockModel: ObservableObject {
               let from = profile.apps.firstIndex(of: app.path), let to = profile.apps.firstIndex(of: apps[index].path) else { return }
         profile.apps.insert(profile.apps.remove(at: from), at: to)
         Profiles.shared.save()
-        if Prefs.shared.haptics { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        Access.tap()
         withAnimation(Motion.spring(0.3, 0.2)) { refresh() }
     }
 

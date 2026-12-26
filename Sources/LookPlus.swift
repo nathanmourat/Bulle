@@ -77,7 +77,7 @@ struct Style {
     /// Cases touchées de chaque côté du curseur.
     var reach: CGFloat { [2.6, 1.7, 3.6][curve] }
     var room: CGFloat { [3.2, 2.1, 4.5][curve] }
-    var font: Font { .system(size: label, weight: .medium, design: [.default, .rounded, .serif, .monospaced][labelFont]) }
+    var font: Font { .bulle(size: label, weight: .medium, design: [.default, .rounded, .serif, .monospaced][labelFont]) }
     var foot: CGFloat { names ? 13 : 0 }
 
     static func text(_ d: Date, _ pattern: String) -> String {
@@ -174,7 +174,7 @@ struct DockBack: View {
     }
     private var season: some View {
         let set = [["❄️", "☃️", "❄️"], ["🍂", "🍁", "🍄"], ["🌸", "🌷", "🌼"], ["🎃", "🕸️", "🦇"], ["🔴", "🟡", "🟢", "🔵"]][min(style.season, 5) - 1]
-        return HStack { ForEach(0..<max(3, Int(layout.length / 110)), id: \.self) { i in Text(set[i % set.count]).font(.system(size: style.season == 5 ? 8 : 15)).offset(y: i % 2 == 0 ? -9 : -5); if i < max(3, Int(layout.length / 110)) - 1 { Spacer(minLength: 0) } } }.padding(.horizontal, 18).accessibilityHidden(true)
+        return HStack { ForEach(0..<max(3, Int(layout.length / 110)), id: \.self) { i in Text(set[i % set.count]).font(.bulle(size: style.season == 5 ? 8 : 15)).offset(y: i % 2 == 0 ? -9 : -5); if i < max(3, Int(layout.length / 110)) - 1 { Spacer(minLength: 0) } } }.padding(.horizontal, 18).accessibilityHidden(true)
     }
 }
 

@@ -12,6 +12,8 @@ struct GroupExtras: View {
         case menuOptions.name: MenuListsSection()
         case controlOptions.name: CtlSection()
         case safetyOptions.name: SafetySection()
+        case autoOptions.name: RulesSection()
+        case labOptions.name: LabSection()
         default: EmptyView()
         }
     }
@@ -56,7 +58,7 @@ struct SettingsView: View {
                 TextField(tr("Rechercher un réglage"), text: $query.v).textFieldStyle(.roundedBorder).padding([.horizontal, .top], 10)
                 List(selection: Binding(get: { Optional(tab.v) }, set: { if let t = $0 { tab.v = t; query.v = "" } })) {
                     Section { ForEach(SettingsTab.main, id: \.0) { t in Label(tr(t.1), systemImage: t.2).tag(t.0) } }
-                    Section(tr("Options")) { ForEach(groups, id: \.name) { g in Label(tr(g.name), systemImage: g.symbol).tag(SettingsTab.group(g.name)) } }
+                    Section(tr("Options")) { ForEach(opt("access.simple") ? groups.filter { [accessOptions.name, safetyOptions.name].contains($0.name) } : groups, id: \.name) { g in Label(tr(g.name), systemImage: g.symbol).tag(SettingsTab.group(g.name)) } }
                 }.listStyle(.sidebar)
             }.frame(width: 215)
             Divider()
@@ -156,6 +158,7 @@ private struct ProfilesTab: View {
                             .buttonStyle(.plain).disabled(store.list.count < 2).accessibilityLabel("Supprimer le profil \(profile.name)")
                     }
                     rule(Binding(get: { profile.rule ?? ProfileRule() }, set: { profile.rule = $0; store.save(); AutoProfile.evaluate() }))
+                    ProfileExtraRows(id: profile.id)
                 }
             }
             Button("Ajouter un profil à partir de celui-ci") { store.duplicate() }
@@ -314,7 +317,7 @@ private struct SystemTab: View {
             Section("Autorisations") {
                 ForEach(perms.rows) { r in
                     LabeledContent {
-                        if r.ok { Label("Accordée", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                        if r.ok { Label("Accordée", systemImage: "checkmark.circle.fill").foregroundStyle(.good) }
                         else {
                             if Doctor.blocked(r.service, r.ok), ["Accessibility", "ScreenCapture", "Calendar", "Reminders"].contains(r.service) { Button("Réparer…") { Doctor.repair(r.service, then: r.ask) } }
                             Button("Autoriser…", action: r.ask)

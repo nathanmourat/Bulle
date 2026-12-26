@@ -161,7 +161,7 @@ struct ControlView: View {
         .padding(18)
         .frame(width: 370)
         .background { if opt("ctl.art") { CtlArt() } }
-        .overlay(alignment: .topTrailing) { Button { model.pinned.toggle() } label: { Image(systemName: model.pinned ? "pin.fill" : "pin").font(.system(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22) }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(3) }
+        .overlay(alignment: .topTrailing) { Button { model.pinned.toggle() } label: { Image(systemName: model.pinned ? "pin.fill" : "pin").font(.bulle(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22) }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(3) }
         .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomTrailing)
         .opacity(model.shown ? 1 : 0)
@@ -183,11 +183,11 @@ private struct Page<C: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Button { ControlModel.shared.go(.main) } label: { Image(systemName: "chevron.left").font(.system(size: 13, weight: .bold)).frame(width: 30, height: 30).tile(15) }
+                Button { ControlModel.shared.go(.main) } label: { Image(systemName: "chevron.left").font(.bulle(size: 13, weight: .bold)).frame(width: 30, height: 30).tile(15) }
                     .buttonStyle(PressStyle()).accessibilityLabel("Retour")
-                Text(title).font(.system(size: 17, weight: .semibold))
+                Text(title).font(.bulle(size: 17, weight: .semibold))
                 Spacer()
-                Button { ControlModel.detach(ControlModel.shared.page, title) } label: { Image(systemName: "macwindow").font(.system(size: 12)).frame(width: 30, height: 30) }.buttonStyle(PressStyle()).help("Ouvrir dans sa fenêtre").accessibilityLabel("Ouvrir dans sa fenêtre").padding(.trailing, 14)
+                Button { ControlModel.detach(ControlModel.shared.page, title) } label: { Image(systemName: "macwindow").font(.bulle(size: 12)).frame(width: 30, height: 30) }.buttonStyle(PressStyle()).help("Ouvrir dans sa fenêtre").accessibilityLabel("Ouvrir dans sa fenêtre").padding(.trailing, 14)
             }
             ScrollView(showsIndicators: false) { VStack(alignment: .leading, spacing: 8) { content }.frame(maxWidth: .infinity, alignment: .leading) }.frame(height: 500)
         }
@@ -204,11 +204,11 @@ private struct Row<T: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 11) {
-                Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).frame(width: 32, height: 32)
+                Image(systemName: symbol).font(.bulle(size: 14, weight: .semibold)).frame(width: 32, height: 32)
                     .foregroundStyle(active ? .white : Look.ink).background(active ? .blue : Look.ink.opacity(0.16), in: .circle)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                    if let detail { Text(detail).font(.system(size: 11)).opacity(0.75).lineLimit(2) }
+                    Text(title).font(.bulle(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    if let detail { Text(detail).font(.bulle(size: 11)).opacity(0.75).lineLimit(2) }
                 }
                 Spacer(minLength: 4)
                 trailing
@@ -227,9 +227,9 @@ extension Row where T == EmptyView {
 private struct Head: View {
     var text: String
     init(_ t: String) { text = t }
-    var body: some View { Text(text).font(.system(size: 12, weight: .semibold)).opacity(0.75).padding(.top, 6).padding(.leading, 4) }
+    var body: some View { Text(text).font(.bulle(size: 12, weight: .semibold)).opacity(0.75).padding(.top, 6).padding(.leading, 4) }
 }
-private func info(_ t: String) -> some View { Text(t).font(.system(size: 12)).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
+private func info(_ t: String) -> some View { Text(t).font(.bulle(size: 12)).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4) }
 
 // MARK: - Page principale
 
@@ -291,11 +291,11 @@ private struct MainPage: View {
             Button(action: open) {
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(title).font(.system(size: 13, weight: .semibold))
-                        Text(detail).font(.system(size: 10.5)).opacity(0.75).lineLimit(1)
+                        Text(title).font(.bulle(size: 13, weight: .semibold))
+                        Text(detail).font(.bulle(size: 10.5)).opacity(0.75).lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).opacity(0.6)
+                    Image(systemName: "chevron.right").font(.bulle(size: 10, weight: .bold)).opacity(0.6)
                 }
                 .frame(maxHeight: .infinity)
             }
@@ -306,7 +306,7 @@ private struct MainPage: View {
 
     @ViewBuilder private func glyph(_ symbol: String, _ size: CGFloat) -> some View {
         if symbol == "bluetooth" { BluetoothGlyph().stroke(style: .init(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: size * 0.6, height: size * 1.1) }
-        else { Image(systemName: symbol).font(.system(size: size, weight: .semibold)) }
+        else { Image(systemName: symbol).font(.bulle(size: size, weight: .semibold)) }
     }
 
     private var music: some View {
@@ -316,8 +316,8 @@ private struct MainPage: View {
                 Spacer()
                 Bars(playing: media.playing)
             }
-            Text(media.title.isEmpty ? "Rien en lecture" : media.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-            Text(media.artist.isEmpty ? "Spotify ou Musique" : media.artist).font(.system(size: 11)).opacity(0.75).lineLimit(1)
+            Text(media.title.isEmpty ? "Rien en lecture" : media.title).font(.bulle(size: 13, weight: .semibold)).lineLimit(1)
+            Text(media.artist.isEmpty ? "Spotify ou Musique" : media.artist).font(.bulle(size: 11)).opacity(0.75).lineLimit(1)
             Transport().frame(maxWidth: .infinity)
         }
         .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity).tile(24)
@@ -327,13 +327,13 @@ private struct MainPage: View {
         HStack(spacing: 7) {
             Button { model.go(.timers) } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: "timer").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white).frame(width: 30, height: 30).background(.orange, in: .circle)
-                    if let i = countdown.items.first { Text(countdown.left(i)).font(.system(size: 13, weight: .semibold)).monospacedDigit() }
+                    Image(systemName: "timer").font(.bulle(size: 14, weight: .semibold)).foregroundStyle(.white).frame(width: 30, height: 30).background(.orange, in: .circle)
+                    if let i = countdown.items.first { Text(countdown.left(i)).font(.bulle(size: 13, weight: .semibold)).monospacedDigit() }
                 }
             }
             .buttonStyle(PressStyle()).accessibilityLabel("Minuteurs")
             ForEach([5, 10, 15, 30, 60], id: \.self) { m in
-                Button { countdown.start(minutes: Double(m)) } label: { Text("\(m)").font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 28).tile(10) }
+                Button { countdown.start(minutes: Double(m)) } label: { Text("\(m)").font(.bulle(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 28).tile(10) }
                     .buttonStyle(PressStyle()).accessibilityLabel("Minuteur \(m) minutes")
             }
         }
@@ -344,7 +344,7 @@ private struct MainPage: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 glyph(symbol, 16).frame(height: 20)
-                if !opt("ctl.compact") { Text(title).font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }
+                if !opt("ctl.compact") { Text(title).font(.bulle(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }
             }
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity).tile(18, active: active)
@@ -362,24 +362,24 @@ private struct WifiPage: View {
     @StateObject private var password = Box("")
 
     var body: some View {
-        Row(symbol: status.wifiSymbol, title: "Wi-Fi", detail: status.wifiLabel, active: status.wifiOn, action: status.toggleWifi) { Text(status.wifiOn ? "Couper" : "Activer").font(.system(size: 11, weight: .medium)).opacity(0.8) }
+        Row(symbol: status.wifiSymbol, title: "Wi-Fi", detail: status.wifiLabel, active: status.wifiOn, action: status.toggleWifi) { Text(status.wifiOn ? "Couper" : "Activer").font(.bulle(size: 11, weight: .medium)).opacity(0.8) }
         if status.wifiOn {
             if !net.located {
                 info("macOS ne donne le nom des réseaux qu'aux apps qui ont accès à la position. Bulle s'en sert seulement pour cette liste.")
                 Row("location.fill", "Autoriser l'accès à la position…") { net.askLocation() }
             } else {
-                HStack { Head(net.scanning ? "Recherche des réseaux…" : "Réseaux"); Spacer(); Button { net.scan() } label: { Image(systemName: "arrow.clockwise").font(.system(size: 12, weight: .bold)) }.buttonStyle(PressStyle()).accessibilityLabel("Actualiser") }
+                HStack { Head(net.scanning ? "Recherche des réseaux…" : "Réseaux"); Spacer(); Button { net.scan() } label: { Image(systemName: "arrow.clockwise").font(.bulle(size: 12, weight: .bold)) }.buttonStyle(PressStyle()).accessibilityLabel("Actualiser") }
                 ForEach(net.networks) { n in
                     Row(symbol: "wifi", title: n.ssid, detail: detail(n), active: n.current, action: { tap(n) }) {
                         if net.joining == n.ssid { ProgressView().controlSize(.small) }
-                        if n.secure { Image(systemName: "lock.fill").font(.system(size: 11)).opacity(0.7) }
-                        Image(systemName: "cellularbars", variableValue: n.rssi >= -55 ? 1 : n.rssi >= -67 ? 0.75 : n.rssi >= -75 ? 0.5 : 0.25).font(.system(size: 12))
+                        if n.secure { Image(systemName: "lock.fill").font(.bulle(size: 11)).opacity(0.7) }
+                        Image(systemName: "cellularbars", variableValue: n.rssi >= -55 ? 1 : n.rssi >= -67 ? 0.75 : n.rssi >= -75 ? 0.5 : 0.25).font(.bulle(size: 12))
                     }
                     .overlay(AltClick { NetTools.menu(n) })
                     if asking.v == n {
                         HStack {
                             SecureField("Mot de passe", text: $password.v).textFieldStyle(.plain).onSubmit(join)
-                            Button("Se connecter", action: join).buttonStyle(PressStyle()).font(.system(size: 12, weight: .semibold)).disabled(password.v.count < 8)
+                            Button("Se connecter", action: join).buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold)).disabled(password.v.count < 8)
                         }
                         .padding(10).tile(14)
                     }
@@ -420,7 +420,7 @@ private struct BluetoothPage: View {
     @ObservedObject var status = Status.shared
     @ObservedObject var prefs = Prefs.shared
     var body: some View {
-        Row(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", detail: status.bluetooth ? "Activé" : "Désactivé", active: status.bluetooth, action: status.toggleBluetooth) { Text(status.bluetooth ? "Couper" : "Activer").font(.system(size: 11, weight: .medium)).opacity(0.8) }
+        Row(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", detail: status.bluetooth ? "Activé" : "Désactivé", active: status.bluetooth, action: status.toggleBluetooth) { Text(status.bluetooth ? "Couper" : "Activer").font(.bulle(size: 11, weight: .medium)).opacity(0.8) }
         if status.bluetooth {
             Head("Appareils jumelés")
             if bt.devices.isEmpty { info("Aucun appareil jumelé.") }
@@ -428,7 +428,7 @@ private struct BluetoothPage: View {
             ForEach(bt.devices) { d in
                 Row(symbol: d.symbol, title: d.name, detail: bt.busy.contains(d.id) ? "Un instant…" : d.connected ? d.battery ?? "Connecté" : "Toucher pour connecter", active: d.connected, action: { bt.toggle(d.id) }) {
                     if bt.busy.contains(d.id) { ProgressView().controlSize(.small) }
-                    Button { prefs.favoriteDevice = prefs.favoriteDevice == d.id ? "" : d.id } label: { Image(systemName: prefs.favoriteDevice == d.id ? "star.fill" : "star").font(.system(size: 13)).frame(width: 26, height: 26) }
+                    Button { prefs.favoriteDevice = prefs.favoriteDevice == d.id ? "" : d.id } label: { Image(systemName: prefs.favoriteDevice == d.id ? "star.fill" : "star").font(.bulle(size: 13)).frame(width: 26, height: 26) }
                         .buttonStyle(PressStyle()).help("Favori : \(Action.headphones.shortcut.label) pour connecter").accessibilityLabel("Appareil favori")
                 }.overlay(AltClick { BTMore.menu(d) })
             }
@@ -454,7 +454,7 @@ private struct SoundPage: View {
             HStack(spacing: 10) {
                 if let i = a.icon { Image(nsImage: i).resizable().frame(width: 26, height: 26) }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(a.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    Text(a.name).font(.bulle(size: 12, weight: .semibold)).lineLimit(1)
                     Level(value: sound.gains[a.id] ?? 1, symbol: nil) { sound.setGain(a.id, $0) }
                 }
             }
@@ -482,7 +482,7 @@ private struct Level: View {
                 .gesture(DragGesture(minimumDistance: 0).onChanged { set(Float(min(max($0.location.x / g.size.width, 0), 1))) })
             }
             .frame(height: 10)
-            Text("\(Int((value * 100).rounded())) %").font(.system(size: 11, weight: .semibold)).monospacedDigit().frame(width: 42, alignment: .trailing)
+            Text("\(Int((value * 100).rounded())) %").font(.bulle(size: 11, weight: .semibold)).monospacedDigit().frame(width: 42, alignment: .trailing)
         }
         .frame(height: 22)
     }
@@ -495,10 +495,10 @@ private struct BatteryPage: View {
     @ObservedObject var bt = Bluetooth.shared
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("\(power.percent ?? 0) %").font(.system(size: 44, weight: .semibold)).monospacedDigit().foregroundStyle(power.color == .white ? Look.ink : power.color)
+            Text("\(power.percent ?? 0) %").font(.bulle(size: 44, weight: .semibold)).monospacedDigit().foregroundStyle(power.color == .white ? Look.ink : power.color)
             VStack(alignment: .leading) {
-                Text(power.charging ? "En charge" : power.plugged ? "Branchée" : "Sur batterie").font(.system(size: 13, weight: .semibold))
-                if let r = power.remaining { Text(opt("power.clock") ? (power.plugged ? "pleine à \(r)" : "jusqu'à \(r)") : power.plugged ? "pleine dans \(r)" : "encore \(r)").font(.system(size: 12)).opacity(0.8) }
+                Text(power.charging ? "En charge" : power.plugged ? "Branchée" : "Sur batterie").font(.bulle(size: 13, weight: .semibold))
+                if let r = power.remaining { Text(opt("power.clock") ? (power.plugged ? "pleine à \(r)" : "jusqu'à \(r)") : power.plugged ? "pleine dans \(r)" : "encore \(r)").font(.bulle(size: 12)).opacity(0.8) }
             }
         }
         .padding(.horizontal, 4)
@@ -517,7 +517,7 @@ private struct BatteryPage: View {
     }
 
     private func stat(_ name: String, _ value: String) -> some View {
-        VStack(spacing: 2) { Text(value).font(.system(size: 15, weight: .semibold)).monospacedDigit(); Text(name).font(.system(size: 10.5)).opacity(0.75) }
+        VStack(spacing: 2) { Text(value).font(.bulle(size: 15, weight: .semibold)).monospacedDigit(); Text(name).font(.bulle(size: 10.5)).opacity(0.75) }
             .frame(maxWidth: .infinity).padding(.vertical, 9).tile(16)
     }
 
@@ -530,11 +530,11 @@ private struct BatteryPage: View {
                 for y in [0.0, 0.5, 1.0] { var l = Path(); l.move(to: CGPoint(x: 0, y: size.height * y)); l.addLine(to: CGPoint(x: size.width, y: size.height * y)); c.stroke(l, with: .color(Look.ink.opacity(0.15)), lineWidth: 0.7) }
                 for (a, b) in zip(power.history, power.history.dropFirst()) where b.t - a.t < 1200 {
                     var l = Path(); l.move(to: point(a)); l.addLine(to: point(b))
-                    c.stroke(l, with: .color(b.c ? .green : Look.ink), style: .init(lineWidth: 2, lineCap: .round))
+                    c.stroke(l, with: .color(b.c ? .good : Look.ink), style: .init(lineWidth: 2, lineCap: .round))
                 }
             }
             .frame(height: 92)
-            HStack { Text("il y a 24 h"); Spacer(); Text(power.history.count < 3 ? "La courbe se remplit au fil de la journée" : "maintenant") }.font(.system(size: 10)).opacity(0.7)
+            HStack { Text("il y a 24 h"); Spacer(); Text(power.history.count < 3 ? "La courbe se remplit au fil de la journée" : "maintenant") }.font(.bulle(size: 10)).opacity(0.7)
         }
         .padding(11).tile(18)
         .accessibilityElement().accessibilityLabel("Niveau de batterie sur 24 heures")
@@ -551,9 +551,9 @@ private struct AgendaPage: View {
         ForEach(agenda.today) { e in
             HStack(spacing: 10) {
                 Capsule().fill(e.color).frame(width: 4, height: 30)
-                VStack(alignment: .leading, spacing: 1) { Text(e.title).font(.system(size: 13, weight: .semibold)).lineLimit(2); Text(e.time).font(.system(size: 11)).opacity(0.75) }
+                VStack(alignment: .leading, spacing: 1) { Text(e.title).font(.bulle(size: 13, weight: .semibold)).lineLimit(2); Text(e.time).font(.bulle(size: 11)).opacity(0.75) }
                 Spacer(minLength: 0)
-                if let l = e.link { Button("Rejoindre") { NSWorkspace.shared.open(l); ControlModel.shared.close() }.buttonStyle(PressStyle()).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13, active: true) }
+                if let l = e.link { Button("Rejoindre") { NSWorkspace.shared.open(l); ControlModel.shared.close() }.buttonStyle(PressStyle()).font(.bulle(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13, active: true) }
             }
             .padding(9).tile(16).opacity(e.past ? 0.55 : 1)
         }
@@ -572,7 +572,7 @@ private struct TimersPage: View {
     var body: some View {
         ForEach(c.items) { i in
             Row(symbol: i.pomodoro ? "brain.head.profile" : "timer", title: c.left(i), detail: i.label, active: true, action: {}) {
-                Button { c.cancel(i.id) } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 28, height: 28).tile(14) }.buttonStyle(PressStyle()).accessibilityLabel("Arrêter")
+                Button { c.cancel(i.id) } label: { Image(systemName: "xmark").font(.bulle(size: 11, weight: .bold)).frame(width: 28, height: 28).tile(14) }.buttonStyle(PressStyle()).accessibilityLabel("Arrêter")
             }
         }
         Head("Nouveau minuteur")
@@ -580,7 +580,7 @@ private struct TimersPage: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             ForEach([1, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180], id: \.self) { m in
                 Button { c.start(minutes: Double(m), label: label.v.isEmpty ? "Minuteur" : label.v); label.v = "" } label: {
-                    Text(m < 60 ? "\(m) min" : "\(m / 60) h\(m % 60 == 0 ? "" : " \(m % 60)")").font(.system(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(12)
+                    Text(m < 60 ? "\(m) min" : "\(m / 60) h\(m % 60 == 0 ? "" : " \(m % 60)")").font(.bulle(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(12)
                 }
                 .buttonStyle(PressStyle())
             }
@@ -596,12 +596,12 @@ private struct TimersPage: View {
 private struct NotePage: View {
     @ObservedObject var note = Note.shared
     var body: some View {
-        TextEditor(text: $note.text).font(.system(size: 14)).scrollContentBackground(.hidden).blur(radius: Safe.sharing ? 14 : 0).frame(height: 420).padding(10).tile(18)
+        TextEditor(text: $note.text).font(.bulle(size: 14)).scrollContentBackground(.hidden).blur(radius: Safe.sharing ? 14 : 0).frame(height: 420).padding(10).tile(18)
         HStack {
             info("Enregistrée toute seule, sur ce Mac.")
             Spacer()
-            Button("Toutes mes notes") { ControlModel.shared.close(); NotebookView.show() }.buttonStyle(PressStyle()).font(.system(size: 12, weight: .semibold))
-            Button("Copier") { Clipboard.shared.copy(note.text); Toast.show("doc.on.doc", "Note copiée", seconds: 2) }.buttonStyle(PressStyle()).font(.system(size: 12, weight: .semibold)).disabled(note.text.isEmpty)
+            Button("Toutes mes notes") { ControlModel.shared.close(); NotebookView.show() }.buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold))
+            Button("Copier") { Clipboard.shared.copy(note.text); Toast.show("doc.on.doc", "Note copiée", seconds: 2) }.buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold)).disabled(note.text.isEmpty)
         }
     }
 }
@@ -615,7 +615,7 @@ private struct WindowsPage: View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 8) {
             ForEach(Action.windows) { a in
                 Button { ControlModel.shared.close(); Snap.apply(a) } label: {
-                    VStack(spacing: 4) { Image(systemName: symbols[a] ?? "rectangle").font(.system(size: 18)); Text(a.shortcut.label).font(.system(size: 9)).opacity(0.75) }.frame(maxWidth: .infinity).frame(height: 50).tile(12)
+                    VStack(spacing: 4) { Image(systemName: symbols[a] ?? "rectangle").font(.bulle(size: 18)); Text(a.shortcut.label).font(.bulle(size: 9)).opacity(0.75) }.frame(maxWidth: .infinity).frame(height: 50).tile(12)
                 }
                 .buttonStyle(PressStyle()).help(a.name).accessibilityLabel(a.name)
             }
@@ -623,7 +623,7 @@ private struct WindowsPage: View {
         Head("Dispositions enregistrées")
         ForEach(layouts.list) { l in
             Row(symbol: "macwindow.on.rectangle", title: l.name, detail: "\(l.places.count) fenêtre\(l.places.count > 1 ? "s" : "")", action: { ControlModel.shared.close(); layouts.apply(l) }) {
-                Button { layouts.list.removeAll { $0.id == l.id } } label: { Image(systemName: "minus.circle").font(.system(size: 14)).frame(width: 26, height: 26) }.buttonStyle(PressStyle()).accessibilityLabel("Supprimer")
+                Button { layouts.list.removeAll { $0.id == l.id } } label: { Image(systemName: "minus.circle").font(.bulle(size: 14)).frame(width: 26, height: 26) }.buttonStyle(PressStyle()).accessibilityLabel("Supprimer")
             }
         }
         Row("plus", "Enregistrer la disposition actuelle…") { ControlModel.shared.close(); layouts.capture() }
@@ -655,10 +655,10 @@ struct LevelSlider: View {
                 Rectangle().fill(Look.ink.opacity(0.14))
                 Rectangle().fill(Look.ink.opacity(0.95)).frame(height: g.size.height * v)
                 VStack {
-                    Text("\(Int((v * 100).rounded())) %").font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                    Text("\(Int((v * 100).rounded())) %").font(.bulle(size: 11, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(v > 0.86 ? (Look.light ? .white : .black) : Look.ink)
                     Spacer()
-                    Image(systemName: symbol).font(.system(size: 18, weight: .medium)).foregroundStyle(v > 0.2 ? (Look.light ? Color.white : .black.opacity(0.75)) : Look.ink)
+                    Image(systemName: symbol).font(.bulle(size: 18, weight: .medium)).foregroundStyle(v > 0.2 ? (Look.light ? Color.white : .black.opacity(0.75)) : Look.ink)
                 }
                 .padding(.vertical, 12)
             }
@@ -678,7 +678,7 @@ struct Artwork: View {
     var body: some View {
         Group {
             if let a = media.artwork { Image(nsImage: a).resizable().scaledToFill() }
-            else { Image(systemName: "music.note").font(.system(size: size * 0.45)).frame(width: size, height: size).background(Look.ink.opacity(0.18)) }
+            else { Image(systemName: "music.note").font(.bulle(size: size * 0.45)).frame(width: size, height: size).background(Look.ink.opacity(0.18)) }
         }
         .frame(width: size, height: size).clipShape(.rect(cornerRadius: size * 0.24, style: .continuous))
     }
@@ -695,7 +695,7 @@ struct Transport: View {
         .opacity(media.app.isEmpty ? 0.4 : 1)
     }
     private func button(_ symbol: String, _ command: String) -> some View {
-        Button { media.command(command) } label: { Image(systemName: symbol).font(.system(size: 15)).frame(width: 24, height: 22) }
+        Button { media.command(command) } label: { Image(systemName: symbol).font(.bulle(size: 15)).frame(width: 24, height: 22) }
             .buttonStyle(PressStyle())
     }
 }

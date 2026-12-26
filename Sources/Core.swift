@@ -4,7 +4,7 @@ import SwiftUI
 // MARK: - Animations (vitesse réglable, « Réduire les animations » respecté)
 
 enum Motion {
-    static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var reduced: Bool { opt("access.still") || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     static func spring(_ duration: Double, _ bounce: Double = 0) -> Animation {
         reduced ? .easeOut(duration: 0.08) : .spring(duration: duration / Prefs.shared.speed, bounce: bounce)
     }
@@ -56,7 +56,7 @@ final class Pulse {
 
     private func beat() {
         tick()
-        if count % 3 == 0 { Trash.shared.refresh(); Badges.shared.refresh() }
+        if count % 3 == 0 { Cost.time("corbeille") { Trash.shared.refresh() }; Cost.time("pastilles") { Badges.shared.refresh() } }
         count += 1
         if interval != (eco ? 4 : 2) { run() }
     }
@@ -81,13 +81,27 @@ final class Toast: ObservableObject {
 
     static func show(_ symbol: String, _ text: String, level: Float? = nil, seconds: Double = 5, button: String? = nil, act: @escaping () -> Void = {}) {
         let t = Toast.shared
+        guard let text = Msg.pass(symbol, tr(text), level: level, button: button, act: act) else { return }
         t.hide?.cancel()
-        withAnimation(Motion.spring(0.35, 0.25)) { t.act = act; t.item = Item(symbol: symbol, text: tr(text), level: level, button: button) }
-        let work = DispatchWorkItem { withAnimation(Motion.spring(0.3)) { t.item = nil } }
+        // Un message avec un bouton revient après un simple message d'information.
+        if let i = t.item, i.button != nil, button == nil, t.until.timeIntervalSinceNow > 3 { t.parked = (i, t.act, t.until) } else if button != nil { t.parked = nil }
+        let seconds = level == nil ? seconds * optN("msg.time") / 100 : seconds
+        t.until = Date().addingTimeInterval(seconds)
+        withAnimation(Motion.spring(0.35, 0.25)) { t.act = act; t.item = Item(symbol: symbol, text: text, level: level, button: button) }
+        let work = DispatchWorkItem { t.next() }
         t.hide = work
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
-    static func dismiss() { shared.hide?.cancel(); withAnimation(Motion.spring(0.3)) { shared.item = nil } }
+    private var until = Date.distantPast, parked: (Item, () -> Void, Date)?
+    private func next() {
+        guard let (i, a, end) = parked, end.timeIntervalSinceNow > 1 else { parked = nil; withAnimation(Motion.spring(0.3)) { item = nil }; return }
+        parked = nil; until = end; act = a
+        withAnimation(Motion.spring(0.3)) { item = i }
+        let work = DispatchWorkItem { [weak self] in self?.next() }
+        hide = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + end.timeIntervalSinceNow, execute: work)
+    }
+    static func dismiss() { shared.parked = nil; shared.hide?.cancel(); withAnimation(Motion.spring(0.3)) { shared.item = nil } }
 }
 
 // MARK: - Outils

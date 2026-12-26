@@ -177,7 +177,7 @@ struct FolderView: View {
     private func groupView(_ g: DockApp) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(g.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                Text(g.name).font(.bulle(size: 16, weight: .semibold)).lineLimit(1)
                 Spacer()
                 small("play.fill", "Tout ouvrir") { model.close(); g.members.forEach { a in model.model.open(a.path, id: a.running ? nil : a.id) } }
                 if g.running { small("xmark", "Tout quitter") { model.close(); model.model.instances(g).forEach { $0.terminate() } } }
@@ -185,7 +185,7 @@ struct FolderView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 10) {
                 ForEach(g.members) { a in
                     Button { model.close(); model.model.click(a) } label: {
-                        VStack(spacing: 5) { IconImage(image: a.icon, size: 54); Text(a.name).font(.system(size: 11)).lineLimit(1) }.frame(maxWidth: .infinity)
+                        VStack(spacing: 5) { IconImage(image: a.icon, size: 54); Text(a.name).font(.bulle(size: 11)).lineLimit(1) }.frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PressStyle())
                     .contextMenu {
@@ -196,28 +196,28 @@ struct FolderView: View {
             }
         }
     }
-    private func small(_ s: String, _ name: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Image(systemName: s).font(.system(size: 12, weight: .semibold)).frame(width: 28, height: 28).tile(14) }.buttonStyle(PressStyle()).help(tr(name)).accessibilityLabel(tr(name)) }
+    private func small(_ s: String, _ name: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Image(systemName: s).font(.bulle(size: 12, weight: .semibold)).frame(width: 28, height: 28).tile(14) }.buttonStyle(PressStyle()).help(tr(name)).accessibilityLabel(tr(name)) }
 
     private var folderView: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(spacing: 7) {
                 if let up = model.trail.dropLast().last { small("chevron.left", "Dossier précédent") { withAnimation(Motion.spring(0.25)) { model.go(up.path) } } }
-                Text(model.trail.last?.name ?? model.folder?.name ?? "").font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                Text(model.trail.last?.name ?? model.folder?.name ?? "").font(.bulle(size: 16, weight: .semibold)).lineLimit(1)
                 Spacer()
                 if model.here.hasPrefix("/") { small("folder.badge.plus", "Nouveau dossier") { model.newFolder() } }
                 small("ellipsis", "Affichage") { options() }
                 if model.here.hasPrefix("/") { small("arrow.up.forward", "Ouvrir dans le Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: model.here)); model.close() } }
             }
             if model.trail.count > 1 {
-                HStack(spacing: 3) { ForEach(model.trail, id: \.path) { t in Button(t.name) { model.go(t.path) }.buttonStyle(.plain).lineLimit(1); if t.path != model.here { Image(systemName: "chevron.right").font(.system(size: 8)) } } }.font(.system(size: 11)).opacity(0.8)
+                HStack(spacing: 3) { ForEach(model.trail, id: \.path) { t in Button(t.name) { model.go(t.path) }.buttonStyle(.plain).lineLimit(1); if t.path != model.here { Image(systemName: "chevron.right").font(.bulle(size: 8)) } } }.font(.bulle(size: 11)).opacity(0.8)
             }
             let fav = optL("folder.favorites").map { ($0 as NSString).expandingTildeInPath }.filter { FileManager.default.fileExists(atPath: $0) }
-            if !fav.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(fav, id: \.self) { p in Button(FileManager.default.displayName(atPath: p)) { model.go(p) }.buttonStyle(PressStyle()).font(.system(size: 11, weight: .medium)).padding(.horizontal, 9).padding(.vertical, 4).tile(10, active: p == model.here) } } } }
-            TextField(tr("Rechercher dans ce dossier"), text: $model.query).textFieldStyle(.plain).font(.system(size: 13)).focused($typing).padding(.horizontal, 11).padding(.vertical, 7).tile(12)
+            if !fav.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(fav, id: \.self) { p in Button(FileManager.default.displayName(atPath: p)) { model.go(p) }.buttonStyle(PressStyle()).font(.bulle(size: 11, weight: .medium)).padding(.horizontal, 9).padding(.vertical, 4).tile(10, active: p == model.here) } } } }
+            TextField(tr("Rechercher dans ce dossier"), text: $model.query).textFieldStyle(.plain).font(.bulle(size: 13)).focused($typing).padding(.horizontal, 11).padding(.vertical, 7).tile(12)
                 .onKeyPress(phases: .down) { key($0) }
             if model.files.isEmpty { message } else { content }
             if model.all.count > model.files.count {
-                Text(model.query.isEmpty ? "Les \(model.files.count) premiers sur \(model.all.count)" : "\(model.matching.count) trouvés sur \(model.all.count)").font(.system(size: 11)).opacity(0.7)
+                Text(model.query.isEmpty ? "Les \(model.files.count) premiers sur \(model.all.count)" : "\(model.matching.count) trouvés sur \(model.all.count)").font(.bulle(size: 11)).opacity(0.7)
             }
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { p in
@@ -261,7 +261,7 @@ struct FolderView: View {
                 Text(model.loading ? "Lecture du dossier…" : model.query.isEmpty ? "Ce dossier est vide." : "Aucun fichier de ce nom.")
             }
         }
-        .font(.system(size: 13)).opacity(0.85)
+        .font(.bulle(size: 13)).opacity(0.85)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -280,7 +280,7 @@ struct FolderView: View {
                 ScrollView(showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(sections, id: \.0) { s in
-                            if !s.0.isEmpty { Text(s.0).font(.system(size: 11, weight: .semibold)).opacity(0.7).padding(.top, 6) }
+                            if !s.0.isEmpty { Text(s.0).font(.bulle(size: 11, weight: .semibold)).opacity(0.7).padding(.top, 6) }
                             if model.view == 1 { LazyVGrid(columns: [GridItem(.adaptive(minimum: optN("folder.size") + 40))], spacing: 8) { ForEach(s.1) { cell($0) } } } else { ForEach(s.1) { row($0) } }
                         }
                     }
@@ -299,19 +299,19 @@ struct FolderView: View {
         HStack(spacing: 10) {
             FileThumb(url: f.url, size: optN("folder.size"))
             VStack(alignment: .leading, spacing: 1) {
-                Text(f.url.lastPathComponent).font(.system(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
-                Text(f.date, format: .relative(presentation: .named)).font(.system(size: 11)).opacity(0.7)
+                Text(f.url.lastPathComponent).font(.bulle(size: 13, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                Text(f.date, format: .relative(presentation: .named)).font(.bulle(size: 11)).opacity(0.7)
             }
             Spacer(minLength: 0)
             dots(f)
-            if f.url.hasDirectoryPath { Image(systemName: "chevron.right").font(.system(size: 10)).opacity(0.6) }
+            if f.url.hasDirectoryPath { Image(systemName: "chevron.right").font(.bulle(size: 10)).opacity(0.6) }
         }
         .padding(.horizontal, 6).padding(.vertical, 5)
         .background(model.picked.contains(f.id) ? Color.accentColor.opacity(0.55) : .clear, in: .rect(cornerRadius: 9))
         .overlay { touch(f) }
     }
     private func cell(_ f: FolderFile) -> some View {
-        VStack(spacing: 4) { FileThumb(url: f.url, size: optN("folder.size") + 16); Text(f.url.lastPathComponent).font(.system(size: 10.5)).lineLimit(2).multilineTextAlignment(.center); dots(f) }
+        VStack(spacing: 4) { FileThumb(url: f.url, size: optN("folder.size") + 16); Text(f.url.lastPathComponent).font(.bulle(size: 10.5)).lineLimit(2).multilineTextAlignment(.center); dots(f) }
             .padding(5).frame(maxWidth: .infinity)
             .background(model.picked.contains(f.id) ? Color.accentColor.opacity(0.55) : .clear, in: .rect(cornerRadius: 9))
             .overlay { touch(f) }
@@ -319,7 +319,7 @@ struct FolderView: View {
     private var fan: some View {
         let l = Array(model.files.prefix(8).enumerated())
         return VStack(alignment: .leading, spacing: 3) { ForEach(l.reversed(), id: \.element.id) { i, f in
-            HStack { FileThumb(url: f.url, size: 36); Text(f.url.lastPathComponent).font(.system(size: 12.5, weight: .medium)).lineLimit(1).truncationMode(.middle).padding(.horizontal, 9).padding(.vertical, 3).tile(9) }
+            HStack { FileThumb(url: f.url, size: 36); Text(f.url.lastPathComponent).font(.bulle(size: 12.5, weight: .medium)).lineLimit(1).truncationMode(.middle).padding(.horizontal, 9).padding(.vertical, 3).tile(9) }
                 .overlay { touch(f) }.rotationEffect(.degrees(Double(i) * 1.3), anchor: .leading).offset(x: pow(Double(i), 1.6) * 2.2)
         } }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading).clipped()
     }

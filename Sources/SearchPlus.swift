@@ -433,8 +433,8 @@ struct EntryPreview: View {
         VStack(alignment: .leading, spacing: 10) {
             if let e = entry {
                 if let i = image.v ?? picture(e) { Image(nsImage: i).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 260).clipShape(.rect(cornerRadius: 10)) }
-                Text(e.name).font(.system(size: 14, weight: .semibold)).lineLimit(3)
-                ScrollView { Text(text(e)).font(.system(size: 12)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
+                Text(e.name).font(.bulle(size: 14, weight: .semibold)).lineLimit(3)
+                ScrollView { Text(text(e)).font(.bulle(size: 12)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
             }
             Spacer(minLength: 0)
         }

@@ -136,7 +136,7 @@ final class LauncherModel: ObservableObject {
         let panes = raw.count < 3 ? [] : MacPanes.matching(q).prefix(2).map { p in Entry(id: "reglage:" + p.id, name: "Réglage : " + p.name, kind: .command, symbol: "gearshape", detail: "Réglages Système") { Run.settings(p.id) } }
         let formulas = Formulas.shared.matching(raw).prefix(2).map { f in Entry(id: "formule:" + f.name, name: f.formula, kind: .command, symbol: "function", detail: f.name + " · " + f.note) { Clipboard.shared.copy(f.formula) } }
         let copied = raw.count < 2 ? [] : (board.pins + board.items).filter { Self.fold($0.text ?? $0.title).contains(q) }.prefix(2).map(Self.clip)
-        let commands = Command.matching(q).prefix(4).map { c in Entry(id: "cmd:" + c.name, name: c.name, kind: .command, symbol: c.symbol, detail: "Commande", run: c.run) }
+        let commands = Command.matching(q).prefix(4).map { c in Entry(id: "cmd:" + c.name, name: tr(c.name), kind: .command, symbol: c.symbol, detail: "Commande", run: c.run) }
         let typos = opt("search.typos"), habits = opt("search.habits"), chosen = habits ? Habits.chosen(q) : nil
         let ranked = apps.compactMap { a -> (Double, Entry)? in Match.rank(q, Self.fold(a.name), a.name, typos: typos).map { (a.id == chosen ? -10 : Double($0) - (habits ? min(Habits.score(a.id), 9) / 10 : 0), a) } }
         let matches = special(raw) + (science.isEmpty ? calc : science) + ranked.sorted { $0.0 < $1.0 }.prefix(5).map(\.1) + commands + panes + formulas
@@ -266,9 +266,9 @@ struct LauncherView: View {
         let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .semibold))
+                Image(systemName: "magnifyingglass").font(.bulle(size: 17, weight: .semibold))
                 TextField("Rechercher", text: $model.query, prompt: Text(model.clips ? "Rechercher dans le presse-papiers" : "Rechercher").foregroundStyle(Look.ink.opacity(0.65)))
-                    .textFieldStyle(.plain).font(.system(size: 18)).focused($focused)
+                    .textFieldStyle(.plain).font(.bulle(size: 18)).focused($focused)
                     .onSubmit { model.openSelection() }
                     .onKeyPress(.downArrow) { model.move(model.grid ? 5 : 1); return .handled }
                     .onKeyPress(.upArrow) { model.move(model.grid ? -5 : -1); return .handled }
@@ -296,12 +296,12 @@ struct LauncherView: View {
 
             HStack(spacing: 10) {
                 Button { model.clips.toggle() } label: {
-                    Image(systemName: "clipboard.fill").font(.system(size: 14, weight: .semibold)).frame(width: 46, height: 32).tile(12, active: model.clips)
+                    Image(systemName: "clipboard.fill").font(.bulle(size: 14, weight: .semibold)).frame(width: 46, height: 32).tile(12, active: model.clips)
                 }
                 .buttonStyle(PressStyle()).help("Presse-papiers").accessibilityLabel("Presse-papiers")
                 if model.clips && !clipboard.items.isEmpty {
                     Button("Effacer l'historique") { clipboard.clear(); model.clips = true }
-                        .buttonStyle(PressStyle()).font(.system(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 32).tile(12)
+                        .buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .medium)).padding(.horizontal, 12).frame(height: 32).tile(12)
                 }
                 Spacer()
                 footer("wifi", "Wi-Fi") { Run.settings("com.apple.wifi-settings-extension") }
@@ -324,13 +324,13 @@ struct LauncherView: View {
             else { ForEach(FileFilter.allCases) { f in chip(f.rawValue, model.filters.contains(f)) { if model.filters.contains(f) { model.filters.remove(f) } else { model.filters.insert(f) } } } }
         } }
     }
-    private func chip(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View { Button(t, action: act).buttonStyle(PressStyle()).font(.system(size: 11.5, weight: .medium)).padding(.horizontal, 10).frame(height: 24).tile(12, active: on) }
+    private func chip(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View { Button(t, action: act).buttonStyle(PressStyle()).font(.bulle(size: 11.5, weight: .medium)).padding(.horizontal, 10).frame(height: 24).tile(12, active: on) }
 
     private var grid: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !SearchHistory.shared.list.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) {
-                    Image(systemName: "clock").font(.system(size: 11)).opacity(0.7)
+                    Image(systemName: "clock").font(.bulle(size: 11)).opacity(0.7)
                     ForEach(SearchHistory.shared.list.prefix(8), id: \.self) { t in chip(t, false) { model.query = t } }
                     chip("Effacer", false) { SearchHistory.shared.clear(); model.openCount += 1 }
                 } }
@@ -341,7 +341,7 @@ struct LauncherView: View {
                         Button { model.open(f) } label: {
                             HStack(spacing: 6) {
                                 if let i = f.icon { Image(nsImage: i).resizable().frame(width: 20, height: 20) }
-                                Text(f.name).font(.system(size: 10.5)).lineLimit(1).truncationMode(.middle)
+                                Text(f.name).font(.bulle(size: 10.5)).lineLimit(1).truncationMode(.middle)
                             }
                             .padding(.horizontal, 7).frame(maxWidth: .infinity).frame(height: 32).tile(11)
                         }
@@ -359,7 +359,7 @@ struct LauncherView: View {
                 Button { model.open(app) } label: {
                     VStack(spacing: 5) {
                         if let icon = app.icon { IconImage(image: icon, size: 58) }
-                        Text(app.name).font(.system(size: 11)).lineLimit(1)
+                        Text(app.name).font(.bulle(size: 11)).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity).padding(.vertical, 7).padding(.horizontal, 3)
                     .background(Look.ink.opacity(i == model.selection ? 0.18 : 0), in: .rect(cornerRadius: 16))
@@ -383,7 +383,7 @@ struct LauncherView: View {
                 Text(model.query.isEmpty ? "Rien de copié depuis l'ouverture de Bulle." : "Aucune copie ne correspond.")
             }
         }
-        .font(.system(size: 14)).opacity(0.85).frame(maxWidth: .infinity).padding(.top, 150)
+        .font(.bulle(size: 14)).opacity(0.85).frame(maxWidth: .infinity).padding(.top, 150)
     }
 
     private var list: some View {
@@ -394,19 +394,19 @@ struct LauncherView: View {
                         if let icon = e.icon {
                             Image(nsImage: icon).resizable().frame(width: 38, height: 38)
                         } else {
-                            Image(systemName: e.symbol).font(.system(size: 18)).frame(width: 38, height: 38).tile(10)
+                            Image(systemName: e.symbol).font(.bulle(size: 18)).frame(width: 38, height: 38).tile(10)
                         }
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(e.name).font(.system(size: 15, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                            Text(e.name).font(.bulle(size: 15, weight: .medium)).lineLimit(1).truncationMode(.middle)
                             if let d = e.kind == .file ? (e.id as NSString).deletingLastPathComponent.replacingOccurrences(of: NSHomeDirectory(), with: "~") : e.detail {
-                                Text(d).font(.system(size: 11)).opacity(0.75).lineLimit(e.kind == .word ? 8 : 1).truncationMode(e.kind == .word ? .tail : .middle).multilineTextAlignment(.leading)
+                                Text(d).font(.bulle(size: 11)).opacity(0.75).lineLimit(e.kind == .word ? 8 : 1).truncationMode(e.kind == .word ? .tail : .middle).multilineTextAlignment(.leading)
                             }
                         }
                         Spacer(minLength: 0)
                         if model.marked.contains(e.id) { Image(systemName: "checkmark.circle.fill") }
-                        if model.clips, i < 9 { Text("⌘\(i + 1)").font(.system(size: 11)).opacity(0.55) }
+                        if model.clips, i < 9 { Text("⌘\(i + 1)").font(.bulle(size: 11)).opacity(0.55) }
                         if model.clips, let c = e.clip, c.text != nil {
-                            Button { clipboard.togglePin(c); model.search() } label: { Image(systemName: clipboard.isPinned(c) ? "pin.slash.fill" : "pin").font(.system(size: 13)).frame(width: 28, height: 28) }
+                            Button { clipboard.togglePin(c); model.search() } label: { Image(systemName: clipboard.isPinned(c) ? "pin.slash.fill" : "pin").font(.bulle(size: 13)).frame(width: 28, height: 28) }
                                 .buttonStyle(PressStyle()).help(clipboard.isPinned(c) ? "Ne plus garder" : "Garder, même après fermeture").accessibilityLabel(clipboard.isPinned(c) ? "Ne plus garder" : "Garder")
                         }
                     }
@@ -422,7 +422,7 @@ struct LauncherView: View {
 
     private func footer(_ symbol: String, _ help: String, _ action: @escaping () -> Void) -> some View {
         Button { action(); model.close() } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).frame(width: 46, height: 32).tile(12)
+            Image(systemName: symbol).font(.bulle(size: 14, weight: .semibold)).frame(width: 46, height: 32).tile(12)
         }
         .buttonStyle(PressStyle()).help(help)
     }

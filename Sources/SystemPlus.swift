@@ -88,7 +88,7 @@ enum CleanKeys {
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, t, 0), .commonModes)
         let w = DispatchWorkItem { stop() }; end = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 120, execute: w)
-        ToolWindow.show("Clavier bloqué", CGSize(width: 340, height: 190), onClose: { stop() }) { VStack(spacing: 14) { Image(systemName: "keyboard").font(.system(size: 34)); Text("Tu peux nettoyer le clavier. Il se débloque seul dans deux minutes.").multilineTextAlignment(.center); Button("Débloquer maintenant") { stop() } }.frame(maxWidth: .infinity) }
+        ToolWindow.show("Clavier bloqué", CGSize(width: 340, height: 190), onClose: { stop() }) { VStack(spacing: 14) { Image(systemName: "keyboard").font(.bulle(size: 34)); Text("Tu peux nettoyer le clavier. Il se débloque seul dans deux minutes.").multilineTextAlignment(.center); Button("Débloquer maintenant") { stop() } }.frame(maxWidth: .infinity) }
     }
     static func stop() { guard let t = tap else { return }; tap = nil; end?.cancel(); CGEvent.tapEnable(tap: t, enable: false); CFMachPortInvalidate(t); ToolWindow.close("Clavier bloqué") }
 }
@@ -344,16 +344,16 @@ struct SystemPage: View {
             line("clock", "Allumé depuis", Machine.uptime)
             line("clock.arrow.circlepath", "Dernière sauvegarde", backup.v)
             line("video", "Caméra et micro", w.camera || !w.mic.isEmpty ? (w.camera ? "caméra allumée" : "") + (w.camera && !w.mic.isEmpty ? ", " : "") + (w.mic.isEmpty ? "" : "micro utilisé par " + w.mic.joined(separator: ", ")) : "personne ne les utilise")
-            HStack { Text("Programmes gourmands").font(.system(size: 12, weight: .semibold)).opacity(0.75); Spacer(); Button(byMemory.v ? "Par mémoire" : "Par processeur") { byMemory.v.toggle() }.buttonStyle(PressStyle()).font(.system(size: 11)) }.padding(.top, 6)
+            HStack { Text("Programmes gourmands").font(.bulle(size: 12, weight: .semibold)).opacity(0.75); Spacer(); Button(byMemory.v ? "Par mémoire" : "Par processeur") { byMemory.v.toggle() }.buttonStyle(PressStyle()).font(.bulle(size: 11)) }.padding(.top, 6)
             ForEach(procs.v.sorted { byMemory.v ? $0.memory > $1.memory : $0.cpu > $1.cpu }.prefix(8)) { p in
-                HStack { Text(p.name).font(.system(size: 12, weight: .medium)).lineLimit(1); Spacer(); Text(byMemory.v ? Fmt.bytes(p.memory) : "\(Int(p.cpu)) %").font(.system(size: 12)).monospacedDigit(); Button { Machine.quit(p) } label: { Image(systemName: "xmark.circle") }.buttonStyle(PressStyle()).accessibilityLabel("Quitter \(p.name)") }.padding(.horizontal, 10).frame(height: 32).tile(12)
+                HStack { Text(p.name).font(.bulle(size: 12, weight: .medium)).lineLimit(1); Spacer(); Text(byMemory.v ? Fmt.bytes(p.memory) : "\(Int(p.cpu)) %").font(.bulle(size: 12)).monospacedDigit(); Button { Machine.quit(p) } label: { Image(systemName: "xmark.circle") }.buttonStyle(PressStyle()).accessibilityLabel("Quitter \(p.name)") }.padding(.horizontal, 10).frame(height: 32).tile(12)
             }
         }
         .onAppear { load(); Maintenance.lastBackup { backup.v = $0 } }
         .onReceive(tick) { _ in load() }
     }
     private func load() { Machine.processes { procs.v = $0 } }
-    private func line(_ s: String, _ n: String, _ v: String) -> some View { HStack(spacing: 10) { Image(systemName: s).frame(width: 24); VStack(alignment: .leading, spacing: 1) { Text(n).font(.system(size: 11)).opacity(0.75); Text(v).font(.system(size: 13, weight: .semibold)).lineLimit(2) }; Spacer(minLength: 0) }.padding(9).tile(14) }
+    private func line(_ s: String, _ n: String, _ v: String) -> some View { HStack(spacing: 10) { Image(systemName: s).frame(width: 24); VStack(alignment: .leading, spacing: 1) { Text(n).font(.bulle(size: 11)).opacity(0.75); Text(v).font(.bulle(size: 13, weight: .semibold)).lineLimit(2) }; Spacer(minLength: 0) }.padding(9).tile(14) }
 }
 
 enum WatchDogs { private static var last = false

@@ -172,7 +172,7 @@ enum ClipActions {
     static func edit(_ t: String) { ToolWindow.show("Modifier la copie", CGSize(width: 520, height: 380)) { ClipEditor(text: Box(t)) } }
     static func compare(_ a: String, _ b: String) {
         let d = TextTools.diff(a, b)
-        ToolWindow.show("Comparer deux copies", CGSize(width: 680, height: 480)) { ScrollView { LazyVStack(alignment: .leading, spacing: 1) { ForEach(Array(d.enumerated()), id: \.offset) { _, l in Text(String(l.0) + " " + l.1).font(.system(size: 12, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).background(l.0 == "+" ? Color.green.opacity(0.22) : l.0 == "-" ? Color.red.opacity(0.22) : .clear) } }.textSelection(.enabled) } }
+        ToolWindow.show("Comparer deux copies", CGSize(width: 680, height: 480)) { ScrollView { LazyVStack(alignment: .leading, spacing: 1) { ForEach(Array(d.enumerated()), id: \.offset) { _, l in Text(String(l.0) + " " + l.1).font(.bulle(size: 12, design: .monospaced)).frame(maxWidth: .infinity, alignment: .leading).background(l.0 == "+" ? Color.good.opacity(0.22) : l.0 == "-" ? Color.bad.opacity(0.22) : .clear) } }.textSelection(.enabled) } }
     }
     static func provider(_ e: Entry) -> NSItemProvider {
         switch e.clip?.content { case .text(let t)?: NSItemProvider(object: t as NSString); case .image(let d)?: NSImage(data: d).map { NSItemProvider(object: $0) } ?? NSItemProvider(); case .files(let u)?: u.first.map { NSItemProvider(object: $0 as NSURL) } ?? NSItemProvider()
@@ -182,7 +182,7 @@ enum ClipActions {
 private struct ClipEditor: View {
     @StateObject var text: Box<String>
     init(text: Box<String>) { _text = StateObject(wrappedValue: text) }
-    var body: some View { VStack(alignment: .leading) { TextEditor(text: $text.v).font(.system(size: 13)); HStack { Text(TextTools.count(text.v)).font(.caption).foregroundStyle(.secondary); Spacer(); Button("Copier") { Clipboard.shared.copy(text.v); ToolWindow.close("Modifier la copie") }; Button("Coller") { let t = text.v; ToolWindow.close("Modifier la copie"); Clipboard.shared.paste(.text(t)) }.keyboardShortcut(.return, modifiers: .command) } } }
+    var body: some View { VStack(alignment: .leading) { TextEditor(text: $text.v).font(.bulle(size: 13)); HStack { Text(TextTools.count(text.v)).font(.caption).foregroundStyle(.secondary); Spacer(); Button("Copier") { Clipboard.shared.copy(text.v); ToolWindow.close("Modifier la copie") }; Button("Coller") { let t = text.v; ToolWindow.close("Modifier la copie"); Clipboard.shared.paste(.text(t)) }.keyboardShortcut(.return, modifiers: .command) } } }
 }
 
 // MARK: - Pile de copies
@@ -227,7 +227,7 @@ private struct SnippetsView: View {
             if let i = s.list.firstIndex(where: { $0.id == pick.v }) {
                 VStack(alignment: .leading) {
                     TextField("Nom", text: $s.list[i].name); TextField("Thème", text: $s.list[i].group); TextField("Abréviation tapée au clavier, par exemple ;adr", text: $s.list[i].abbr)
-                    TextEditor(text: $s.list[i].text).font(.system(size: 13))
+                    TextEditor(text: $s.list[i].text).font(.bulle(size: 13))
                     HStack { Text("{nom} demande une valeur. {date}, {heure} et {copie} se remplissent seuls.").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Copier") { if let t = Snippets.filled(s.list[i].text, ask: { Ask.text($0, "", "") }) { Clipboard.shared.copy(t) } } }
                 }
             } else { Text("Choisis un texte, ou ajoutes-en un.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }

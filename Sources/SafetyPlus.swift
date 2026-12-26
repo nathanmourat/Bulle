@@ -62,7 +62,7 @@ enum Backups {
 }
 enum Relaunch {
     /// Écrit tout, laisse `change` modifier les fichiers, puis sort sans que rien ne réécrive derrière.
-    static func quietly(_ change: () -> Void, open: Bool = true) {
+    static func quietly(_ change: () -> Void = {}, open: Bool = true) {
         Note.shared.flush(); Flush.now(); Hooks.onQuit.forEach { $0() }; Watchdog.stop()
         change(); UserDefaults.standard.synchronize()
         if open {
@@ -330,7 +330,7 @@ struct Welcome: View {
     static func first() { let d = UserDefaults.standard; if !d.bool(forKey: "accueilVu"), d.object(forKey: "autorisationsVues") == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { show() } } }
     var body: some View { VStack(alignment: .leading, spacing: 12) {
         Text("Chaque autorisation est facultative. Donne seulement celles qui te servent, tu pourras changer d'avis.").font(.callout)
-        ScrollView { ForEach(p.rows) { r in HStack(alignment: .top) { Image(systemName: r.ok ? "checkmark.circle.fill" : "circle").foregroundStyle(r.ok ? .green : .secondary); VStack(alignment: .leading, spacing: 2) { Text(r.name).font(.headline); Text("Exemple : " + (Self.why[r.service]?.0 ?? r.use)).font(.callout); Text("Sans elle : " + (Self.why[r.service]?.1 ?? "le reste marche")).font(.caption).foregroundStyle(.secondary) }; Spacer(); if !r.ok { Button("Autoriser…", action: r.ask) } }.padding(.vertical, 5) } }
+        ScrollView { ForEach(p.rows) { r in HStack(alignment: .top) { Image(systemName: r.ok ? "checkmark.circle.fill" : "circle").foregroundStyle(r.ok ? .good : .secondary); VStack(alignment: .leading, spacing: 2) { Text(r.name).font(.headline); Text("Exemple : " + (Self.why[r.service]?.0 ?? r.use)).font(.callout); Text("Sans elle : " + (Self.why[r.service]?.1 ?? "le reste marche")).font(.caption).foregroundStyle(.secondary) }; Spacer(); if !r.ok { Button("Autoriser…", action: r.ask) } }.padding(.vertical, 5) } }
         HStack { Button("Revoir l'état") { p.refresh() }; Button("Mode d'emploi") { Manual.show() }; Spacer(); Button("Terminer") { ToolWindow.close("Bienvenue dans Bulle") }.keyboardShortcut(.defaultAction) }
     } }
 }
@@ -366,7 +366,7 @@ struct SafetySection: View {
 struct Issue: View {
     @StateObject private var t = Box("Ce qui s'est passé :\n\n\nÉtat de Bulle :\n" + Doctor.report() + "\n\nJournal :\n" + Journal.text)
     static func show() { ToolWindow.show("Signaler un problème", CGSize(width: 600, height: 560)) { Issue() } }
-    var body: some View { VStack(alignment: .leading) { Text("Relis et retire ce que tu ne veux pas partager. Rien ne part tout seul.").font(.callout); TextEditor(text: $t.v).font(.system(size: 12, design: .monospaced)).scrollContentBackground(.hidden); HStack { Button("Copier") { Clipboard.shared.copy(t.v); Toast.show("doc.on.doc", "Copié", seconds: 2) }; Button("Enregistrer…") { if let u = AskMore.save("Signalement Bulle.txt") { try? Data(t.v.utf8).write(to: u) } } } } }
+    var body: some View { VStack(alignment: .leading) { Text("Relis et retire ce que tu ne veux pas partager. Rien ne part tout seul.").font(.callout); TextEditor(text: $t.v).font(.bulle(size: 12, design: .monospaced)).scrollContentBackground(.hidden); HStack { Button("Copier") { Clipboard.shared.copy(t.v); Toast.show("doc.on.doc", "Copié", seconds: 2) }; Button("Enregistrer…") { if let u = AskMore.save("Signalement Bulle.txt") { try? Data(t.v.utf8).write(to: u) } } } } }
 }
 var safetyCommands: [Command] {
     [cmd("Sauvegardes des réglages", "clock.arrow.circlepath", "retour arriere restaurer") { Backups.menu() }, cmd("Chercher une nouvelle version de Bulle", "arrow.down.circle", "mise a jour") { Versions.check(quiet: false) }, cmd("Installer une version de Bulle…", "square.and.arrow.down", "mise a jour") { Versions.choose() }, cmd("Revenir à la version précédente de Bulle", "arrow.uturn.backward", "mise a jour") { Versions.back() },

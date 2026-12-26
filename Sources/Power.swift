@@ -103,7 +103,7 @@ final class Power: ObservableObject {
         let b = percent ?? 100
         return b > 87 ? "battery.100percent" : b > 62 ? "battery.75percent" : b > 37 ? "battery.50percent" : b > 12 ? "battery.25percent" : "battery.0percent"
     }
-    var color: Color { charging ? .green : (percent ?? 100) <= 20 && !plugged ? .red : .white }
+    var color: Color { charging ? .good : (percent ?? 100) <= 20 && !plugged ? .bad : .white }
     var remaining: String? { opt("power.clock") ? minutes.map { "\(Date().addingTimeInterval(Double($0) * 60).formatted(date: .omitted, time: .shortened))" } : duration }
     var duration: String? { minutes.map { $0 >= 60 ? "\($0 / 60) h \(String(format: "%02d", $0 % 60))" : "\($0) min" } }
 }

@@ -19,6 +19,7 @@ final class Badges: ObservableObject {
                 if found != self.labels {
                     let more = found.filter { k, v in (Int(v) ?? 1) > (Int(self.labels[k] ?? "0") ?? 0) }.map(\.key)
                     if opt("dock.attention"), !self.labels.isEmpty, !more.isEmpty { DockModel.rebounce(more) }
+                    Msg.badges(self.labels, found)
                     self.labels = found
                 }
             }

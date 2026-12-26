@@ -257,7 +257,7 @@ struct DockView: View {
     private func launcher(_ layout: DockLayout) -> some View {
         let s = layout.size(0)
         return Image(systemName: "circle.grid.3x3.fill")
-            .font(.system(size: s * 0.5))
+            .font(.bulle(size: s * 0.5))
             .frame(width: s, height: s)
             .background(Look.ink.opacity(0.16), in: .rect(cornerRadius: s * 0.27, style: .continuous))
             .modifier(Upright(edge: edge))
@@ -428,7 +428,7 @@ struct AppIcon: View, Equatable {
             .background { if style.dots == 2, app.running { Circle().fill(mark.opacity(0.55)).blur(radius: 9).frame(width: size, height: size) } }
             .overlay(alignment: .topTrailing) { BadgeView(id: app.id, members: app.members.map(\.id), size: size) }
             .overlay { if picked { RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2.5) } }
-            .overlay { if let number { Text("\(number)").font(.system(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(.white).frame(width: size * 0.52, height: size * 0.52).background(.black.opacity(0.72), in: .circle).transition(.opacity) } }
+            .overlay { if let number { Text("\(number)").font(.bulle(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(.white).frame(width: size * 0.52, height: size * 0.52).background(.black.opacity(0.72), in: .circle).transition(.opacity) } }
             .overlay { Slow(on: launching) }
             .overlay { if style.sparks { Sparks(on: launching) } }
             .modifier(Upright(edge: edge))
@@ -440,7 +440,7 @@ struct AppIcon: View, Equatable {
                 }
                 .offset(y: 6).opacity(app.running ? 0.95 : 0)
             }
-            .overlay(alignment: .bottom) { if style.names, edge == .bottom { Text(app.name).font(.system(size: 9.5, weight: .medium)).lineLimit(1).frame(width: size + 10).offset(y: 19) } }
+            .overlay(alignment: .bottom) { if style.names, edge == .bottom { Text(app.name).font(.bulle(size: 9.5, weight: .medium)).lineLimit(1).frame(width: size + 10).offset(y: 19) } }
     }
 }
 
@@ -477,10 +477,10 @@ struct BadgeView: View {
     var size: CGFloat
     var body: some View {
         let k = Style.now.badge
-        if let text = badges.labels[id] ?? members.lazy.compactMap({ badges.labels[$0] }).first {
-            Text(text).font(.system(size: max(10, size * 0.22) * k, weight: .semibold)).lineLimit(1).foregroundStyle(.white)
-                .padding(.horizontal, size * 0.09 * k).frame(minWidth: size * 0.36 * k, minHeight: size * 0.36 * k)
-                .background(Style.now.badgeTheme ? Prefs.shared.themeColor.color : .red, in: .capsule)
+        if !Msg.hiddenBadge(id), let text = badges.labels[id] ?? members.lazy.compactMap({ badges.labels[$0] }).first {
+            Text(opt("msg.dot") ? "" : text).font(.bulle(size: max(10, size * 0.22) * k, weight: .semibold)).lineLimit(1).foregroundStyle(.white)
+                .padding(.horizontal, size * 0.09 * k).frame(minWidth: size * (opt("msg.dot") ? 0.2 : 0.36) * k, minHeight: size * (opt("msg.dot") ? 0.2 : 0.36) * k)
+                .background(Style.now.badgeTheme ? Prefs.shared.themeColor.color : .bad, in: .capsule)
                 .fixedSize()
                 .offset(x: size * 0.08, y: -size * 0.06)
                 .allowsHitTesting(false)
@@ -547,7 +547,7 @@ struct StatusCluster: View {
             Capsule().fill(Look.ink.opacity(0.3)).frame(width: side ? 30 : 1, height: side ? 1 : 30)
             ForEach(StatusPieces.order, id: \.self) { piece($0, side) }
         }
-        .font(.system(size: 14, weight: .medium))
+        .font(.bulle(size: 14, weight: .medium))
         .padding(edge == .bottom ? .leading : .top, 9)
         .contentShape(.rect)
         .onTapGesture { open(.main) }
@@ -560,7 +560,7 @@ struct StatusCluster: View {
         case "menus":
             if prefs.showMenus, opt("menu.inline"), !side { InlineMenus() } else if prefs.showMenus {
                 // Hors de la file principale : l'heure et le dock continuent de vivre pendant que le menu est ouvert.
-                Image(systemName: "filemenu.and.selection").font(.system(size: 16, weight: .medium)).frame(width: 32, height: 32)
+                Image(systemName: "filemenu.and.selection").font(.bulle(size: 16, weight: .medium)).frame(width: 32, height: 32)
                     .background(Look.ink.opacity(0.16), in: .rect(cornerRadius: 9, style: .continuous))
                     .help("Menus de l'app : Fichier, Édition…")
                     .button("Menus de l'app") { RunLoop.main.perform { AppMenus.fromDock() } }
@@ -570,15 +570,15 @@ struct StatusCluster: View {
             if let next = agenda.next, !side {
                 if opt("plan.dot"), let c = next.color { Circle().fill(c).frame(width: 7, height: 7).accessibilityHidden(true) }
                 two(next.title, Agenda.when(next.start, now: status.now) + (opt("study.place") && next.link == nil ? next.place.map { " · " + $0 } ?? "" : "")).frame(maxWidth: 125, alignment: .leading).button("Agenda") { open(.agenda) }
-                if let link = next.link { Image(systemName: "video.fill").foregroundStyle(.green).button("Rejoindre la visio") { NSWorkspace.shared.open(link) } }
+                if let link = next.link { Image(systemName: "video.fill").foregroundStyle(.good).button("Rejoindre la visio") { NSWorkspace.shared.open(link) } }
             }
-        case "exam": if let exam = Exam.label(status.now) { Text(exam).font(.system(size: side ? 9 : 12, weight: .semibold)).lineLimit(1).frame(maxWidth: side ? 48 : 130) }
+        case "exam": if let exam = Exam.label(status.now) { Text(exam).font(.bulle(size: side ? 9 : 12, weight: .semibold)).lineLimit(1).frame(maxWidth: side ? 48 : 130) }
         case "weather":
-            if let w = weather.now { stackPair(side) { Image(systemName: w.symbol); Text("\(w.temperature)°").font(.system(size: 12, weight: .semibold)).monospacedDigit() }.help(w.text) }
+            if let w = weather.now { stackPair(side) { Image(systemName: w.symbol); Text("\(w.temperature)°").font(.bulle(size: 12, weight: .semibold)).monospacedDigit() }.help(w.text) }
         case "rate":
             if prefs.showRate, !side {
                 VStack(alignment: .trailing, spacing: 1) { Text("↑ " + Net.rate(net.up)); Text("↓ " + Net.rate(net.down)) }
-                    .font(.system(size: 9.5, weight: .medium)).monospacedDigit().frame(width: 64, alignment: .trailing).button("Réseau") { open(.wifi) }
+                    .font(.bulle(size: 9.5, weight: .medium)).monospacedDigit().frame(width: 64, alignment: .trailing).button("Réseau") { open(.wifi) }
             }
         case "wifi": if prefs.showWifi { Image(systemName: status.wifiSymbol).frame(width: 20, height: 26).button("Wi-Fi") { open(.wifi) } }
         case "sound": if prefs.showVolume { Image(systemName: status.volumeSymbol).frame(width: 20, height: 26).button("Son") { open(.sound) } }
@@ -596,8 +596,8 @@ struct StatusCluster: View {
                 let words = prefs.showPercent && optI("power.style") == 0
                 if words || prefs.showTimeLeft {
                     VStack(alignment: side ? .center : .leading, spacing: 0) {
-                        if words { Text(side ? "\(p)%" : "\(p) %").font(.system(size: 12, weight: .semibold)) }
-                        if prefs.showTimeLeft, let r = power.remaining { Text(r).font(.system(size: words ? 9.5 : 12, weight: .medium)).opacity(0.85) }
+                        if words { Text(side ? "\(p)%" : "\(p) %").font(.bulle(size: 12, weight: .semibold)) }
+                        if prefs.showTimeLeft, let r = power.remaining { Text(r).font(.bulle(size: words ? 9.5 : 12, weight: .medium)).opacity(0.85) }
                     }
                     .monospacedDigit().contentTransition(.numericText())
                 }
@@ -612,8 +612,8 @@ struct StatusCluster: View {
         return HStack(spacing: 6) {
             if s.dial { Dial(date: status.now).frame(width: 26, height: 26) }
             VStack(alignment: side ? .center : .trailing, spacing: 1) {
-                (s.time.isEmpty ? Text(status.now, format: .dateTime.hour().minute()) : Text(Style.text(status.now, s.time))).font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                if prefs.showDate { (s.date.isEmpty ? Text(status.now, format: side ? .dateTime.day().month(.abbreviated) : .dateTime.weekday(.abbreviated).day().month(.abbreviated)) : Text(Style.text(status.now, s.date))).font(.system(size: 10)).opacity(0.85) }
+                (s.time.isEmpty ? Text(status.now, format: .dateTime.hour().minute()) : Text(Style.text(status.now, s.time))).font(.bulle(size: 13, weight: .semibold)).monospacedDigit()
+                if prefs.showDate { (s.date.isEmpty ? Text(status.now, format: side ? .dateTime.day().month(.abbreviated) : .dateTime.weekday(.abbreviated).day().month(.abbreviated)) : Text(Style.text(status.now, s.date))).font(.bulle(size: 10)).opacity(0.85) }
             }
         }
         .lineLimit(1).fixedSize()
@@ -621,7 +621,7 @@ struct StatusCluster: View {
     }
 
     private func two(_ a: String, _ b: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) { Text(a).font(.system(size: 12, weight: .semibold)); Text(b).font(.system(size: 10)).opacity(0.85) }.lineLimit(1)
+        VStack(alignment: .leading, spacing: 1) { Text(a).font(.bulle(size: 12, weight: .semibold)); Text(b).font(.bulle(size: 10)).opacity(0.85) }.lineLimit(1)
     }
 
     private func stackPair<C: View>(_ side: Bool, @ViewBuilder _ c: () -> C) -> some View {
@@ -833,7 +833,8 @@ final class DockController: NSObject {
             let i = layout.index(at: x)
             if i != hoveredIndex {
                 hoveredIndex = i
-                if i != nil, Prefs.shared.haptics, NSEvent.pressedMouseButtons == 0 { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+                if i != nil, NSEvent.pressedMouseButtons == 0 { Access.tap() }
+                if opt("access.speak"), let i, model.apps.indices.contains(i - 1) { Access.say(model.apps[i - 1].name) }
             }
             let app = i.flatMap { model.apps.indices.contains($0 - 1) ? model.apps[$0 - 1] : nil }
             report(app?.running == true && app?.kind == .app ? app : nil)

@@ -165,7 +165,7 @@ enum NetTools {
 }
 private struct DiagView: View {
     @ObservedObject var b: Box<[(String, String, Bool?)]>
-    var body: some View { VStack(alignment: .leading, spacing: 13) { ForEach(b.v, id: \.0) { r in HStack(spacing: 12) { if let ok = r.2 { Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(ok ? .green : .red) } else { ProgressView().controlSize(.small) }; VStack(alignment: .leading) { Text(r.0).font(.headline); Text(r.1).font(.callout).foregroundStyle(.secondary) } } }; Spacer(); HStack { Button("Recommencer") { NetTools.diagnose() }; if b.v.last?.2 == false { Button("Ouvrir le portail") { NetTools.portal() } } } }.frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { VStack(alignment: .leading, spacing: 13) { ForEach(b.v, id: \.0) { r in HStack(spacing: 12) { if let ok = r.2 { Image(systemName: ok ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(ok ? .good : .bad) } else { ProgressView().controlSize(.small) }; VStack(alignment: .leading) { Text(r.0).font(.headline); Text(r.1).font(.callout).foregroundStyle(.secondary) } } }; Spacer(); HStack { Button("Recommencer") { NetTools.diagnose() }; if b.v.last?.2 == false { Button("Ouvrir le portail") { NetTools.portal() } } } }.frame(maxWidth: .infinity, alignment: .leading) }
 }
 private struct PortalView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView { let c = WKWebViewConfiguration(); c.websiteDataStore = .nonPersistent(); let v = WKWebView(frame: .zero, configuration: c); v.load(URLRequest(url: URL(string: "http://captive.apple.com/hotspot-detect.html")!)); return v }
@@ -293,13 +293,13 @@ struct NetReport: View {
 }
 struct NetMore: View {
     @ObservedObject private var net = Net.shared
-    private func b(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View { Button { a() } label: { VStack(spacing: 4) { Image(systemName: s).font(.system(size: 15)); Text(t).font(.system(size: 9.5)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).frame(height: 48).tile(13) }.buttonStyle(PressStyle()).help(t) }
+    private func b(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View { Button { a() } label: { VStack(spacing: 4) { Image(systemName: s).font(.bulle(size: 15)); Text(t).font(.bulle(size: 9.5)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).frame(height: 48).tile(13) }.buttonStyle(PressStyle()).help(t) }
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             b("stethoscope", "Diagnostic") { NetTools.diagnose() }; b("waveform.path.ecg", "Signal") { WifiDetail.show() }; b("chart.bar", "Bilan") { NetReport.show() }; b("globe.europe.africa", "IP publique") { NetTools.publicIP() }
             b("server.rack", "DNS") { NetTools.dnsMenu() }; b("list.bullet.rectangle", "Profils") { NetTools.profileMenu() }; b("laptopcomputer.and.iphone", "Appareils") { NetTools.neighbours() }; b("arrow.up.arrow.down", "Priorité") { NetTools.order() }
         }
-        if let v = NetWatch.shared.vpnTime { Text("VPN " + v).font(.system(size: 11)).opacity(0.75) }
+        if let v = NetWatch.shared.vpnTime { Text("VPN " + v).font(.bulle(size: 11)).opacity(0.75) }
     }
 }
 var netCommands: [Command] {

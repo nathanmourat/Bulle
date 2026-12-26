@@ -135,7 +135,7 @@ extension Agenda {
         }
     }
     private struct AlertView: View { let n: Next; var body: some View { ZStack { Color.black.opacity(0.82); VStack(spacing: 22) {
-        Text(n.title).font(.system(size: 54, weight: .bold)).multilineTextAlignment(.center); Text("\(Agenda.when(n.start, now: Date()))" + (n.place.map { " · \($0)" } ?? "")).font(.title)
+        Text(n.title).font(.bulle(size: 54, weight: .bold)).multilineTextAlignment(.center); Text("\(Agenda.when(n.start, now: Date()))" + (n.place.map { " · \($0)" } ?? "")).font(.title)
         HStack(spacing: 16) { if let l = n.link { Button("Rejoindre") { NSWorkspace.shared.open(l); Agenda.dismiss() }.controlSize(.extraLarge).keyboardShortcut(.defaultAction) }; Button("Fermer") { Agenda.dismiss() }.controlSize(.extraLarge).keyboardShortcut(.cancelAction) }
     }.foregroundStyle(.white).padding(60) } } }
 }
@@ -191,7 +191,7 @@ enum TimerMore {
         veils = NSScreen.screens.map { let v = Veil($0.frame, clicks: true, RestView()); v.keys = true; v.escape = end; v.orderFrontRegardless(); return v }
     }
     static func end() { veils.forEach { $0.close() }; veils = [] }
-    private struct RestView: View { @ObservedObject private var c = Countdown.shared; var body: some View { ZStack { Color.black.opacity(0.88); VStack(spacing: 20) { Text("Pause").font(.system(size: 60, weight: .bold)); if let i = c.items.first(where: \.pomodoro) { Text(c.left(i)).font(.largeTitle).monospacedDigit() }; Text("Lève-toi, bois un verre d'eau, regarde au loin."); Button("Passer") { TimerMore.end() }.controlSize(.large) }.foregroundStyle(.white) } } }
+    private struct RestView: View { @ObservedObject private var c = Countdown.shared; var body: some View { ZStack { Color.black.opacity(0.88); VStack(spacing: 20) { Text("Pause").font(.bulle(size: 60, weight: .bold)); if let i = c.items.first(where: \.pomodoro) { Text(c.left(i)).font(.largeTitle).monospacedDigit() }; Text("Lève-toi, bois un verre d'eau, regarde au loin."); Button("Passer") { TimerMore.end() }.controlSize(.large) }.foregroundStyle(.white) } } }
 
     private static var eyes = Date(), stand = Date(), rang = ""
     static func minute() {
@@ -230,7 +230,7 @@ struct Stopwatch: View {
     static func text(_ s: Double) -> String { String(format: "%02d:%02d,%02d", Int(s) / 60, Int(s) % 60, Int(s * 100) % 100) }
     private func now(_ d: Date) -> Double { kept.v + (start.v.map { d.timeIntervalSince($0) } ?? 0) }
     var body: some View { VStack(spacing: 14) {
-        TimelineView(.animation(minimumInterval: 0.05, paused: start.v == nil)) { t in Text(Self.text(now(max(t.date, Date())))).font(.system(size: 46, weight: .light)).monospacedDigit() }
+        TimelineView(.animation(minimumInterval: 0.05, paused: start.v == nil)) { t in Text(Self.text(now(max(t.date, Date())))).font(.bulle(size: 46, weight: .light)).monospacedDigit() }
         HStack { Button(start.v == nil ? "Démarrer" : "Arrêter") { if let s = start.v { kept.v += Date().timeIntervalSince(s); start.v = nil } else { start.v = Date() } }.keyboardShortcut(.space, modifiers: []); Button("Tour") { laps.v.append(now(Date())) }.disabled(start.v == nil).keyboardShortcut(.return, modifiers: []); Button("Remettre à zéro") { start.v = nil; kept.v = 0; laps.v = [] } }
         List { ForEach(Array(laps.v.enumerated()).reversed(), id: \.offset) { i, v in HStack { Text("Tour \(i + 1)"); Spacer(); Text(Self.text(v - (i > 0 ? laps.v[i - 1] : 0))).monospacedDigit(); Text(Self.text(v)).monospacedDigit().foregroundStyle(.secondary) } } }.scrollContentBackground(.hidden)
         Button("Copier les tours") { Clipboard.shared.copy(laps.v.map(Self.text).joined(separator: "\n")) }.disabled(laps.v.isEmpty)
@@ -338,7 +338,7 @@ struct NotebookView: View {
                         Spacer()
                         Button { more() } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Autres actions")
                     }
-                    if read.v { ScrollView { MarkdownView(text: n.text, folder: Notebook.folder) { n.text = Notebook.toggle(n.text, line: $0) }.frame(maxWidth: .infinity, alignment: .leading) } } else { TextEditor(text: $n.text).font(.system(size: 14)).scrollContentBackground(.hidden) }
+                    if read.v { ScrollView { MarkdownView(text: n.text, folder: Notebook.folder) { n.text = Notebook.toggle(n.text, line: $0) }.frame(maxWidth: .infinity, alignment: .leading) } } else { TextEditor(text: $n.text).font(.bulle(size: 14)).scrollContentBackground(.hidden) }
                 } else { Text("Choisis une note ou crées-en une.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
         }

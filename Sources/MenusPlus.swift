@@ -169,7 +169,7 @@ struct MenuSearchView: View {
     @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField(m.every ? "Commande, dans toutes les apps ouvertes" : "Commande de \(m.app?.localizedName ?? "l'app")", text: $m.query).textFieldStyle(.plain).font(.system(size: 18)).focused($typing).onAppear { DispatchQueue.main.async { typing = true } }
+            TextField(m.every ? "Commande, dans toutes les apps ouvertes" : "Commande de \(m.app?.localizedName ?? "l'app")", text: $m.query).textFieldStyle(.plain).font(.bulle(size: 18)).focused($typing).onAppear { DispatchQueue.main.async { typing = true } }
                 .onKeyPress(.downArrow) { m.index = min(m.index + 1, max(0, m.shown.count - 1)); return .handled }
                 .onKeyPress(.upArrow) { m.index = max(m.index - 1, 0); return .handled }
                 .onKeyPress(.return) { if let c = m.shown[safe: m.index] { m.run(c) }; return .handled }
@@ -178,7 +178,7 @@ struct MenuSearchView: View {
             ScrollViewReader { p in
                 ScrollView { LazyVStack(spacing: 1) { ForEach(Array(m.shown.enumerated()), id: \.element.id) { i, c in
                     HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) { Text(c.title).font(.system(size: 13, weight: .medium)); Text((m.every ? c.app + " · " : "") + c.path.dropLast().joined(separator: " > ")).font(.system(size: 11)).foregroundStyle(.secondary) }
+                        VStack(alignment: .leading, spacing: 1) { Text(c.title).font(.bulle(size: 13, weight: .medium)); Text((m.every ? c.app + " · " : "") + c.path.dropLast().joined(separator: " > ")).font(.bulle(size: 11)).foregroundStyle(.secondary) }
                         Spacer(); Text(c.keys).monospaced().foregroundStyle(.secondary)
                     }
                     .opacity(c.enabled ? 1 : 0.45).padding(.horizontal, 10).padding(.vertical, 5).background(Color.accentColor.opacity(i == m.index ? 0.4 : 0), in: .rect(cornerRadius: 8)).contentShape(.rect)
@@ -202,7 +202,7 @@ enum CheatSheet {
                 let g = Dictionary(grouping: l) { $0.path[0] }, order = l.map { $0.path[0] }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
                 ToolWindow.show("Raccourcis de \(a.localizedName ?? "l'app")", CGSize(width: 860, height: 600)) {
                     ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) { ForEach(order, id: \.self) { t in
-                        VStack(alignment: .leading, spacing: 4) { Text(t).font(.headline); ForEach(g[t] ?? []) { c in HStack { Text(c.title).lineLimit(1); Spacer(minLength: 6); Text(c.keys).monospaced().foregroundStyle(.secondary) }.font(.system(size: 12)) } }
+                        VStack(alignment: .leading, spacing: 4) { Text(t).font(.headline); ForEach(g[t] ?? []) { c in HStack { Text(c.title).lineLimit(1); Spacer(minLength: 6); Text(c.keys).monospaced().foregroundStyle(.secondary) }.font(.bulle(size: 12)) } }
                     } } }
                 }
             }
@@ -292,8 +292,8 @@ struct AppTitlePiece: View {
     var body: some View {
         if !f.app.isEmpty, opt("menu.showApp") || opt("menu.showDoc") {
             VStack(alignment: .leading, spacing: 1) {
-                if opt("menu.showApp") { Text(f.app).font(.system(size: 12, weight: .semibold)).lineLimit(1) }
-                if opt("menu.showDoc"), !f.title.isEmpty { HStack(spacing: 3) { if f.edited { Circle().fill(.orange).frame(width: 6, height: 6).help("Pas enregistré") }; Text(f.title).font(.system(size: 10)).lineLimit(1).truncationMode(.middle) } }
+                if opt("menu.showApp") { Text(f.app).font(.bulle(size: 12, weight: .semibold)).lineLimit(1) }
+                if opt("menu.showDoc"), !f.title.isEmpty { HStack(spacing: 3) { if f.edited { Circle().fill(.orange).frame(width: 6, height: 6).help("Pas enregistré") }; Text(f.title).font(.bulle(size: 10)).lineLimit(1).truncationMode(.middle) } }
             }.frame(maxWidth: 140, alignment: .leading)
         }
     }
@@ -303,7 +303,7 @@ struct AppButtonsPiece: View {
     var body: some View {
         if opt("menu.buttons"), !f.app.isEmpty {
             HStack(spacing: 3) { ForEach(ButtonSets.of(f.app).filter { !($0.deed == "touche:⌘S" && f.isDocument && !f.edited) }) { b in
-                Image(systemName: b.symbol).font(.system(size: 12, weight: .medium)).frame(width: 25, height: 25).background(Look.ink.opacity(0.13), in: .rect(cornerRadius: 7)).button(b.name) { Deed.run(b.deed); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { f.refresh() } }
+                Image(systemName: b.symbol).font(.bulle(size: 12, weight: .medium)).frame(width: 25, height: 25).background(Look.ink.opacity(0.13), in: .rect(cornerRadius: 7)).button(b.name) { Deed.run(b.deed); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { f.refresh() } }
             } }
         }
         if opt("menu.extras") { HStack(spacing: 3) { ForEach(f.extras) { x in Image(nsImage: x.icon ?? NSImage()).resizable().frame(width: 17, height: 17).frame(width: 23, height: 25).button(x.name) { f.open(x) } } } }
@@ -312,7 +312,7 @@ struct AppButtonsPiece: View {
 struct InlineMenus: View {
     @ObservedObject private var f = Box2.shared
     final class Box2: ObservableObject { static let shared = Box2(); @Published var titles: [String] = []; func refresh() { guard opt("menu.inline"), AXIsProcessTrusted(), let a = AppMenus.app else { return }; DispatchQueue.global(qos: .utility).async { let t = AppMenus.titles(a); DispatchQueue.main.async { if t != self.titles { self.titles = t } } } } }
-    var body: some View { HStack(spacing: 9) { ForEach(f.titles, id: \.self) { t in Text(t).font(.system(size: 12, weight: .medium)).fixedSize().button(t) { RunLoop.main.perform { AppMenus.open(t) } } } } }
+    var body: some View { HStack(spacing: 9) { ForEach(f.titles, id: \.self) { t in Text(t).font(.bulle(size: 12, weight: .medium)).fixedSize().button(t) { RunLoop.main.perform { AppMenus.open(t) } } } } }
 }
 
 // MARK: - Aide aux commandes

@@ -3,14 +3,14 @@ import SwiftUI
 
 // MARK: - Raccourcis personnels : une combinaison, une action écrite en texte
 
-struct CustomKey: Codable, Equatable, Identifiable { var id = UUID(); var name = ""; var key = -1; var mods = 0; var deed = ""; var shortcut: Shortcut { Shortcut(key: key, mods: mods) } }
+struct CustomKey: Codable, Equatable, Identifiable { var id = UUID(); var name = ""; var key = -1; var mods = 0; var deed = "", profile = ""; var shortcut: Shortcut { Shortcut(key: key, mods: mods) } }
 
 final class CustomKeys: Stored<CustomKey> {
     static let shared = CustomKeys("raccourcis", like: CustomKey())
     private var ids: [UInt32] = []
     func register() {
         ids.forEach(HotKeys.unregister)
-        ids = list.filter { $0.key >= 0 && !$0.deed.isEmpty }.map { k in HotKeys.register(k.key, k.mods) { Deed.run(k.deed) } }
+        ids = list.filter { $0.key >= 0 && !$0.deed.isEmpty && ($0.profile.isEmpty || $0.profile == Profiles.shared.current.uuidString) }.map { k in HotKeys.register(k.key, k.mods) { Deed.run(k.deed) } }
     }
     func add(_ name: String, _ deed: String) { list.append(CustomKey(name: name, deed: deed)); SettingsTab.shared.v = .keys; Command.settings() }
 }
@@ -43,8 +43,9 @@ struct CustomKeysSection: View {
         Section("Raccourcis personnels") {
             ForEach($k.list) { $x in
                 HStack {
-                    TextField("", text: $x.deed, prompt: Text("Action : une app, un site, une commande…")).labelsHidden().foregroundStyle(x.deed.isEmpty || Deed.known(x.deed) ? Color.primary : .red).help(x.deed.isEmpty ? Deed.help : Deed.describe(x.deed))
+                    TextField("", text: $x.deed, prompt: Text("Action : une app, un site, une commande…")).labelsHidden().foregroundStyle(x.deed.isEmpty || Deed.known(x.deed) ? Color.primary : .bad).help(x.deed.isEmpty ? Deed.help : Deed.describe(x.deed))
                     KeyRecorder(value: x.shortcut) { s in x.key = s.key; x.mods = s.mods; clash(s, x.id); k.register() }
+                    if Profiles.shared.list.count > 1 { Picker("", selection: $x.profile) { Text("Tous les profils").tag(""); ForEach(Profiles.shared.list) { Text($0.name).tag($0.id.uuidString) } }.labelsHidden().frame(width: 130).onChange(of: x.profile) { k.register() } }
                     Button { k.list.removeAll { $0.id == x.id }; k.register() } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer")
                 }.onChange(of: x.deed) { k.register() }
             }

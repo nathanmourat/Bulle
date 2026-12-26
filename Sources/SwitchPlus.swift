@@ -172,13 +172,13 @@ struct PreviewExtras: View {
             if ["com.apple.Music", "com.spotify.client"].contains(app.id) {
                 b("backward.fill", "Précédent") { Media.shared.command("previous track") }; b("playpause.fill", "Lecture ou pause") { Media.shared.command("playpause") }; b("forward.fill", "Suivant") { Media.shared.command("next track") }
             }
-            if app.id == "com.apple.iCal", let n = agenda.next { Text("\(n.title) · \(Agenda.when(n.start, now: Date()))").font(.system(size: 11, weight: .medium)).lineLimit(1) }
+            if app.id == "com.apple.iCal", let n = agenda.next { Text("\(n.title) · \(Agenda.when(n.start, now: Date()))").font(.bulle(size: 11, weight: .medium)).lineLimit(1) }
             if opt("prev.tabs"), Tabs.handles(app.id) { t("Onglets") { Tabs.menu(app) } }
             ForEach(Self.actions(app), id: \.0) { a in t(a.0) { PreviewModel.shared.close(); if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) } } }
         }.frame(height: 26)
     }
-    private func b(_ s: String, _ n: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Image(systemName: s).font(.system(size: 12)).frame(width: 30, height: 24).tile(9) }.buttonStyle(PressStyle()).help(n).accessibilityLabel(n) }
-    private func t(_ n: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Text(tr(n)).font(.system(size: 11, weight: .medium)).padding(.horizontal, 9).frame(height: 24).tile(9) }.buttonStyle(PressStyle()) }
+    private func b(_ s: String, _ n: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Image(systemName: s).font(.bulle(size: 12)).frame(width: 30, height: 24).tile(9) }.buttonStyle(PressStyle()).help(n).accessibilityLabel(n) }
+    private func t(_ n: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Text(tr(n)).font(.bulle(size: 11, weight: .medium)).padding(.horizontal, 9).frame(height: 24).tile(9) }.buttonStyle(PressStyle()) }
 }
 
 // MARK: - Vue d'ensemble, texte dans les fenêtres, fenêtre à surveiller
@@ -237,7 +237,7 @@ private struct OverviewView: View {
                     Button { ToolWindow.close("Toutes les fenêtres"); if m.away.contains(w.id) { if !Private.bringForward(w.pid, w.id) { AppWindows.activate(w.pid) } } else { SwitcherModel.focus(w) } } label: {
                         VStack(spacing: 6) {
                             ZStack { if let t = m.thumbs[w.id] { Image(decorative: t, scale: 1).resizable().scaledToFit().clipShape(.rect(cornerRadius: 7)) } else if let i = w.icon { Image(nsImage: i).resizable().frame(width: 54, height: 54) } }.frame(height: 120)
-                            HStack(spacing: 4) { if m.away.contains(w.id) { Image(systemName: "rectangle.on.rectangle").help("Autre bureau") }; Text(w.title).lineLimit(1).truncationMode(.middle) }.font(.system(size: 12))
+                            HStack(spacing: 4) { if m.away.contains(w.id) { Image(systemName: "rectangle.on.rectangle").help("Autre bureau") }; Text(w.title).lineLimit(1).truncationMode(.middle) }.font(.bulle(size: 12))
                         }.padding(8).frame(maxWidth: .infinity).tile(14)
                     }.buttonStyle(PressStyle())
                 } }

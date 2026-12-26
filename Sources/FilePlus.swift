@@ -133,7 +133,7 @@ enum FileOps {
         return ["docx", "doc", "odt", "pages", "rtf"].contains(u.pathExtension.lowercased()) ? "Documents" : ["pkg"].contains(u.pathExtension.lowercased()) ? "Installateurs" : "Autres"
     }
     static let tags = ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Violet", "Gris"]
-    static let tagColors: [Color] = [.red, .orange, .yellow, .green, .blue, .purple, .gray]
+    static let tagColors: [Color] = [.bad, .orange, .yellow, .good, .blue, .purple, .gray]
     static func tags(_ u: URL) -> [String] { (try? u.resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? [] }
     static func setTags(_ u: URL, _ t: [String]) { try? (u as NSURL).setResourceValue(t, forKey: .tagNamesKey) }
     static func terminal(_ dir: URL) { NSWorkspace.shared.open([dir], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"), configuration: NSWorkspace.OpenConfiguration()) }
@@ -268,10 +268,10 @@ struct FolderIcon: View {
         IconImage(image: folder.icon, size: size)
             .overlay(alignment: .bottomTrailing) { if opt("folder.latest"), let l = i?.latest { Image(nsImage: NSWorkspace.shared.icon(forFile: l.path)).resizable().frame(width: size * 0.5, height: size * 0.5).shadow(radius: 2) } }
             .overlay(alignment: .topTrailing) {
-                if opt("folder.new"), let n = i?.fresh, n > 0 { bubble("\(n)", .red) } else if opt("folder.count"), let n = i?.count, n > 0 { bubble(n > 999 ? "999+" : "\(n)", .black.opacity(0.65)) }
+                if opt("folder.new"), let n = i?.fresh, n > 0 { bubble("\(n)", .bad) } else if opt("folder.count"), let n = i?.count, n > 0 { bubble(n > 999 ? "999+" : "\(n)", .black.opacity(0.65)) }
             }
     }
-    private func bubble(_ t: String, _ c: Color) -> some View { Text(t).font(.system(size: max(9, size * 0.2), weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: size * 0.34, minHeight: size * 0.34).background(c, in: .capsule).fixedSize().offset(x: 4, y: -3) }
+    private func bubble(_ t: String, _ c: Color) -> some View { Text(t).font(.bulle(size: max(9, size * 0.2), weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: size * 0.34, minHeight: size * 0.34).background(c, in: .capsule).fixedSize().offset(x: 4, y: -3) }
 }
 
 /// Apparence d'un dossier du dock : symbole et couleur choisis.
@@ -450,6 +450,7 @@ struct FileListView: View {
 
 var fileCommands: [Command] { [
     cmd("Doublons dans Téléchargements", "doc.on.doc", "fichiers identiques nettoyer") { Tidy.duplicates() },
+    cmd("Ranger le bureau par type…", "menubar.dock.rectangle", "trier nettoyer") { Tidy.sort(FileManager.default.homeDirectoryForCurrentUser.appending(path: "Desktop")) },
     cmd("Ranger Téléchargements par type…", "folder.badge.gearshape", "trier nettoyer") { Tidy.sort() },
     cmd("Téléchargements jamais ouverts", "clock.badge.questionmark", "oublies fichiers") { Tidy.forgotten() },
     cmd("Reprendre un fichier dans la corbeille…", "arrow.uturn.up", "restaurer corbeille") { Tidy.restore() },

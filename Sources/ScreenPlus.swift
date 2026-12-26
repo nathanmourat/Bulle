@@ -189,7 +189,7 @@ final class Shade {
     }
     /// Première fenêtre ordinaire de l'app, de l'avant vers l'arrière.
     static func window(_ p: pid_t) -> CGWindowID? {
-        (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]])?
+        WinList.get()
             .first { $0[kCGWindowOwnerPID as String] as? pid_t == p && $0[kCGWindowLayer as String] as? Int == 0 }?[kCGWindowNumber as String] as? CGWindowID
     }
     func toggleCinema() { cinema.toggle(); update(); Toast.show("film", cinema ? "Mode cinéma" : "Mode cinéma terminé", seconds: 2) }
@@ -316,7 +316,7 @@ private struct GridLines: View { var body: some View { Canvas { c, s in for (n, 
 private struct RulerLine: View { @ObservedObject private var t = ScreenTools.shared; let screen: NSScreen; var body: some View { let y = ScreenTools.local(t.mouse, screen).y; Color.clear.overlay(alignment: .top) { Rectangle().fill(.yellow.opacity(0.22)).overlay(alignment: .bottom) { Rectangle().fill(.orange).frame(height: 1.5) }.frame(height: 30).offset(y: y - 15) } } }
 private struct SpotView: View { @ObservedObject private var t = ScreenTools.shared; let screen: NSScreen; var body: some View { let p = ScreenTools.local(t.mouse, screen); Canvas { c, s in var q = Path(CGRect(origin: .zero, size: s)); q.addEllipse(in: CGRect(x: p.x - 110, y: p.y - 110, width: 220, height: 220)); c.fill(q, with: .color(.black.opacity(0.62)), style: FillStyle(eoFill: true)) } } }
 private struct ClickDot: View { let right: Bool; @StateObject private var s = Box(0.3); var body: some View { Circle().strokeBorder(right ? Color.orange : .accentColor, lineWidth: 4).scaleEffect(s.v).opacity(1.3 - s.v).onAppear { withAnimation(.easeOut(duration: 0.4)) { s.v = 1 } } } }
-private struct KeysView: View { @ObservedObject private var t = ScreenTools.shared; var body: some View { VStack { Spacer(); if !t.typed.isEmpty { Text(t.typed).font(.system(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 10).background(.black.opacity(0.72), in: .rect(cornerRadius: 18)).padding(.bottom, 170) } } } }
+private struct KeysView: View { @ObservedObject private var t = ScreenTools.shared; var body: some View { VStack { Spacer(); if !t.typed.isEmpty { Text(t.typed).font(.bulle(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 10).background(.black.opacity(0.72), in: .rect(cornerRadius: 18)).padding(.bottom, 170) } } } }
 private struct LoupeView: View { @ObservedObject private var t = ScreenTools.shared; var body: some View { Group { if let i = t.shot { Image(decorative: i, scale: 1).resizable().interpolation(.none) } else { Color.black.opacity(0.3) } }.clipShape(.rect(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.7), lineWidth: 2) } } }
 private struct MeasureView: View {
     let scale: CGFloat
@@ -326,9 +326,9 @@ private struct MeasureView: View {
         ZStack(alignment: .topLeading) {
             Color.black.opacity(0.08).contentShape(.rect).gesture(DragGesture(minimumDistance: 0).onChanged { a.v = $0.startLocation; b.v = $0.location })
             if let a = a.v {
-                Path { $0.addRect(CGRect(x: min(a.x, b.v.x), y: min(a.y, b.v.y), width: abs(a.x - b.v.x), height: abs(a.y - b.v.y))); $0.move(to: a); $0.addLine(to: b.v) }.stroke(.red, lineWidth: 1.5)
+                Path { $0.addRect(CGRect(x: min(a.x, b.v.x), y: min(a.y, b.v.y), width: abs(a.x - b.v.x), height: abs(a.y - b.v.y))); $0.move(to: a); $0.addLine(to: b.v) }.stroke(.bad, lineWidth: 1.5)
                 let w = abs(a.x - b.v.x), h = abs(a.y - b.v.y)
-                Text("\(Int(w)) × \(Int(h)) pt · \(Int(w * scale)) × \(Int(h * scale)) px · diagonale \(Int(hypot(w, h) * scale)) px").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).padding(7).background(.black.opacity(0.75), in: .rect(cornerRadius: 8)).fixedSize().offset(x: b.v.x + 12, y: b.v.y + 12)
+                Text("\(Int(w)) × \(Int(h)) pt · \(Int(w * scale)) × \(Int(h * scale)) px · diagonale \(Int(hypot(w, h) * scale)) px").font(.bulle(size: 13, weight: .semibold)).foregroundStyle(.white).padding(7).background(.black.opacity(0.75), in: .rect(cornerRadius: 8)).fixedSize().offset(x: b.v.x + 12, y: b.v.y + 12)
             } else { Text("Tire un trait pour mesurer. Échap pour finir.").font(.headline).foregroundStyle(.white).padding(12).background(.black.opacity(0.7), in: .rect(cornerRadius: 10)).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
     }
@@ -336,7 +336,7 @@ private struct MeasureView: View {
 private struct DrawView: View {
     struct Line { var points: [CGPoint]; let color: Color; let width: CGFloat }
     @StateObject private var lines = Box<[Line]>([])
-    @StateObject private var color = Box(Color.red)
+    @StateObject private var color = Box(Color.bad)
     @StateObject private var width = Box(CGFloat(4))
     var body: some View {
         ZStack(alignment: .top) {
@@ -344,7 +344,7 @@ private struct DrawView: View {
                 .background(Color.black.opacity(0.01)).contentShape(.rect)
                 .gesture(DragGesture(minimumDistance: 0).onChanged { g in if g.translation == .zero || lines.v.isEmpty { lines.v.append(Line(points: [g.startLocation], color: color.v, width: width.v)) }; lines.v[lines.v.count - 1].points.append(g.location) })
             HStack(spacing: 10) {
-                ForEach([Color.red, .yellow, .green, .blue, .white, .black], id: \.self) { c in Button { color.v = c } label: { Circle().fill(c).frame(width: 22, height: 22).overlay { Circle().strokeBorder(.white, lineWidth: color.v == c ? 3 : 1) } }.buttonStyle(.plain) }
+                ForEach([Color.bad, .yellow, .good, .blue, .white, .black], id: \.self) { c in Button { color.v = c } label: { Circle().fill(c).frame(width: 22, height: 22).overlay { Circle().strokeBorder(.white, lineWidth: color.v == c ? 3 : 1) } }.buttonStyle(.plain) }
                 Button { width.v = width.v == 4 ? 18 : 4 } label: { Image(systemName: width.v == 4 ? "scribble" : "highlighter").foregroundStyle(.white) }.buttonStyle(.plain)
                 Button { _ = lines.v.popLast() } label: { Image(systemName: "arrow.uturn.backward").foregroundStyle(.white) }.buttonStyle(.plain).keyboardShortcut("z")
                 Button { lines.v = [] } label: { Image(systemName: "trash").foregroundStyle(.white) }.buttonStyle(.plain)
@@ -432,7 +432,7 @@ final class Saver {
         var body: some View { TimelineView(.everyMinute) { t in
             let m = Calendar.current.component(.minute, from: t.date)
             ZStack { Color.black; VStack(spacing: 16) {
-                Text(t.date.formatted(date: .omitted, time: .shortened)).font(.system(size: 130, weight: .thin)).monospacedDigit()
+                Text(t.date.formatted(date: .omitted, time: .shortened)).font(.bulle(size: 130, weight: .thin)).monospacedDigit()
                 Text(t.date.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.title2)
                 ForEach(a.today.filter { !$0.past }.prefix(5)) { i in HStack { Circle().fill(i.color).frame(width: 8); Text(i.time); Text(i.title) }.font(.title3) }
             }.foregroundStyle(.white.opacity(0.75)).offset(x: CGFloat(m % 5 - 2) * 40, y: CGFloat(m % 7 - 3) * 24) }     // bouge un peu, pour ne pas marquer l'écran
@@ -444,7 +444,7 @@ enum ScreenHooks {
         Displays.changed(); Corners.load(); Walls.apply()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in Displays.changed() }
         for n in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] { NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { LiveWall.shared.play(); Shade.shared.place() } } }
-        Hooks.everyMinute += [{ Walls.apply(); Warm.update(); LiveWall.shared.play() }, Saver.shared.minute]
+        Hooks.everyMinute.add([{ Walls.apply(); Warm.update(); LiveWall.shared.play() }, Saver.shared.minute])
         Hooks.onProfile.append { _ in Walls.apply() }
         Hooks.onQuit.append(Warm.stop)
     }

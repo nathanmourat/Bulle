@@ -212,7 +212,7 @@ enum ToolText {
     static func show(_ title: String, _ text: String, mono: Bool = false, size: CGSize = CGSize(width: 460, height: 520)) {
         ToolWindow.show(title, size) {
             VStack(alignment: .leading, spacing: 10) {
-                ScrollView { Text(text).font(.system(size: 13, design: mono ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
+                ScrollView { Text(text).font(.bulle(size: 13, design: mono ? .monospaced : .default)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
                 Button(tr("Copier")) { Clipboard.shared.copy(text); Toast.show("doc.on.doc", "Copié", seconds: 1.5) }
             }
         }

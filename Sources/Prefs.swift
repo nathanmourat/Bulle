@@ -121,7 +121,7 @@ final class Prefs: ObservableObject {
     // MARK: Export et import
 
     /// Ce qui ne se transporte pas : suivi interne et historique de batterie.
-    private static let local: Set<String> = ["relances", "historiqueBatterie", "autorisationsVues", "appsRecentes", "demarrages", "demarrage", "macosVu", "minuteursEnCours", "accueilVu", "sansEchec"]
+    private static let local: Set<String> = ["relances", "historiqueBatterie", "autorisationsVues", "appsRecentes", "demarrages", "demarrage", "macosVu", "minuteursEnCours", "accueilVu", "sansEchec", "habitudes", "habitudesDites", "notifs", "matchVu", "conseilVu"]
 
     private static func portable(_ d: [String: Any]) -> [String: Any] { d.filter { !local.contains($0.key) && !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") } }
     static func pack(_ d: UserDefaults, _ domain: String) throws -> Data {
@@ -207,11 +207,12 @@ struct Shortcut: Codable, Equatable {
     }
 
     /// Touche où cette lettre est gravée : « M » n'est pas au même endroit en AZERTY et en QWERTY.
-    static func key(_ letter: String) -> Int { (0..<50).first { character($0) == letter } ?? -1 }
+    static func key(_ letter: String, layout: String? = nil) -> Int { (0..<50).first { character($0, layout) == letter } ?? -1 }
 
     /// Lettre gravée sur la touche dans la disposition actuelle du clavier.
-    private static func character(_ key: Int) -> String {
-        guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+    private static func character(_ key: Int, _ layout: String? = nil) -> String {
+        let named = layout.flatMap { (TISCreateInputSourceList([kTISPropertyInputSourceID as String: $0] as CFDictionary, true)?.takeRetainedValue() as? [TISInputSource])?.first }
+        guard let source = layout == nil ? TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue() : named,
               let raw = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else { return "touche \(key)" }
         let data = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
         var dead: UInt32 = 0, length = 0, chars = [UniChar](repeating: 0, count: 4)

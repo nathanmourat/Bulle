@@ -167,7 +167,7 @@ struct MicView: View {
     static func show() { ToolWindow.show("Micro", CGSize(width: 380, height: 210), onClose: { if !Recorder.shared.recording { Recorder.shared.stop() } }) { MicView() }; Recorder.shared.meter() }
     var body: some View { VStack(alignment: .leading, spacing: 14) {
         Text(Sound.shared.inputs.first { $0.id == Sound.shared.input }?.name ?? "Micro").font(.headline)
-        ProgressView(value: min(1, r.level)).tint(r.level > 0.9 ? .red : .green).accessibilityLabel("Niveau du micro")
+        ProgressView(value: min(1, r.level)).tint(r.level > 0.9 ? .bad : .good).accessibilityLabel("Niveau du micro")
         if g.v >= 0 { HStack { Text("Gain"); Slider(value: Binding(get: { g.v }, set: { g.v = $0; Mic.gain = $0 }), in: 0...1); Text("\(Int(g.v * 100)) %").monospacedDigit() } } else { Text("Ce micro n'a pas de gain réglable.").font(.caption) }
         Button(r.recording ? "Arrêter l'enregistrement" : "Enregistrer") { r.recording ? r.stop() : { r.stop(); r.toggle() }() }
     } }
@@ -428,14 +428,14 @@ private struct VisualBars: View { @ObservedObject private var v = Visual.shared;
 struct SoundMore: View {
     @ObservedObject private var s = Sound.shared
     @StateObject private var pan = Box(Float(0.5))
-    private func b(_ i: String, _ t: String, _ a: @escaping () -> Void) -> some View { Button { a() } label: { VStack(spacing: 4) { Image(systemName: i).font(.system(size: 15)); Text(t).font(.system(size: 9.5)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).frame(height: 48).tile(13) }.buttonStyle(PressStyle()).help(t) }
+    private func b(_ i: String, _ t: String, _ a: @escaping () -> Void) -> some View { Button { a() } label: { VStack(spacing: 4) { Image(systemName: i).font(.bulle(size: 15)); Text(t).font(.bulle(size: 9.5)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).frame(height: 48).tile(13) }.buttonStyle(PressStyle()).help(t) }
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             b("slider.vertical.3", "Égaliseur") { EQView.show() }; b("hifispeaker.2", "Deux sorties") { Duo.menu() }; b("mic", "Micro") { MicView.show() }; b("record.circle", "Enregistrer") { Recorder.shared.toggle() }
             b("cloud.rain", "Ambiance") { Ambience.shared.menu() }; b("moon.zzz", "Arrêt dans…") { MusicPlus.sleep() }; b("speaker.wave.2", "Test G / D") { SpeakerTest.run() }; b("list.bullet", "À suivre") { MusicPlus.queue() }
         }
         if let v = CA.get(s.output, kAudioHardwareServiceDeviceProperty_VirtualMainBalance, kAudioDevicePropertyScopeOutput, Float(0.5)) {
-            HStack { Text("G"); Slider(value: Binding(get: { pan.v }, set: { x in let y = abs(x - 0.5) < 0.03 ? 0.5 : x; pan.v = y; CA.set(s.output, kAudioHardwareServiceDeviceProperty_VirtualMainBalance, kAudioDevicePropertyScopeOutput, y) }), in: 0...1); Text("D") }.font(.system(size: 12, weight: .semibold)).padding(10).tile(14).onAppear { pan.v = v }.accessibilityLabel("Équilibre gauche et droite")
+            HStack { Text("G"); Slider(value: Binding(get: { pan.v }, set: { x in let y = abs(x - 0.5) < 0.03 ? 0.5 : x; pan.v = y; CA.set(s.output, kAudioHardwareServiceDeviceProperty_VirtualMainBalance, kAudioDevicePropertyScopeOutput, y) }), in: 0...1); Text("D") }.font(.bulle(size: 12, weight: .semibold)).padding(10).tile(14).onAppear { pan.v = v }.accessibilityLabel("Équilibre gauche et droite")
         }
     }
 }

@@ -28,18 +28,21 @@ struct IslandView: View {
     @ObservedObject var countdown = Countdown.shared
     @ObservedObject var media = Media.shared
     @ObservedObject var toast = Toast.shared
+    @StateObject private var peek = Box(false)
+    private var place: Alignment { [.top, .topLeading, .topTrailing, .bottomLeading, .bottomTrailing][safe: optI("msg.place")] ?? .top }
 
     var body: some View {
         VStack(spacing: 10) {
             if model.dragging || !model.files.isEmpty || opt("scr.notchDrop") { shelf.transition(.scale(scale: 0.6).combined(with: .opacity)) }
             if let t = toast.item { message(t).transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            if opt("msg.downloads") { TransfersView() }
             if !countdown.items.isEmpty || countdown.finished != nil { timer.transition(.scale(scale: 0.6).combined(with: .opacity)) }
             if media.flash { player.transition(.scale(scale: 0.6).combined(with: .opacity)) }
         }
         .foregroundStyle(Look.ink)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.rect = $0 }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place)
+        .padding(8)
     }
 
     private var shelf: some View {
@@ -47,7 +50,7 @@ struct IslandView: View {
         return Group {
             if model.dragging {
                 Label("Dépose ici pour garder sous la main", systemImage: "tray.and.arrow.down.fill")
-                    .font(.system(size: 14, weight: .semibold)).frame(width: 320, height: 72)
+                    .font(.bulle(size: 14, weight: .semibold)).frame(width: 320, height: 72)
             } else if model.expanded {
                 VStack(spacing: 8) {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -67,7 +70,7 @@ struct IslandView: View {
             } else {
                 HStack(spacing: 9) {
                     Image(nsImage: model.files.last.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage(systemSymbolName: "tray", accessibilityDescription: "Étagère vide")!).resizable().frame(width: 28, height: 28)
-                    Text("\(model.files.count)").font(.system(size: 17, weight: .bold)).monospacedDigit().contentTransition(.numericText())
+                    Text("\(model.files.count)").font(.bulle(size: 17, weight: .bold)).monospacedDigit().contentTransition(.numericText())
                 }
                 .padding(.horizontal, 20).frame(height: 48)
                 .contentShape(.rect)
@@ -83,41 +86,50 @@ struct IslandView: View {
     private func file(_ url: URL) -> some View {
         VStack(spacing: 4) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 46, height: 46)
-            Text(url.lastPathComponent).font(.system(size: 10)).lineLimit(1).truncationMode(.middle)
+            Text(url.lastPathComponent).font(.bulle(size: 10)).lineLimit(1).truncationMode(.middle)
         }
         .frame(width: 76).padding(.vertical, 6).tile(14)
         .overlay(alignment: .topTrailing) {
-            Button { model.remove(url) } label: { Image(systemName: "xmark.circle.fill").font(.system(size: 13)).padding(4) }.buttonStyle(PressStyle())
+            Button { model.remove(url) } label: { Image(systemName: "xmark.circle.fill").font(.bulle(size: 13)).padding(4) }.buttonStyle(PressStyle())
         }
         .onDrag { NSItemProvider(object: url as NSURL) }
-        .onTapGesture(count: 2) { NSWorkspace.shared.open(url) }
+        .onTapGesture(count: opt("access.single") ? 1 : 2) { NSWorkspace.shared.open(url) }
         .help(url.path)
     }
 
     private func pill(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol).font(.system(size: 11, weight: .semibold)).padding(.horizontal, 11).frame(height: 26).tile(13)
+            Label(title, systemImage: symbol).font(.bulle(size: 11, weight: .semibold)).padding(.horizontal, 11).frame(height: 26).tile(13)
         }
         .buttonStyle(PressStyle())
     }
 
     /// Volume, connexion, alerte de batterie…
-    private func message(_ t: Toast.Item) -> some View {
-        HStack(spacing: 11) {
-            Image(systemName: t.symbol).font(.system(size: 15, weight: .semibold)).frame(width: 24)
+    @ViewBuilder private func message(_ t: Toast.Item) -> some View {
+        if opt("msg.thin"), t.level == nil, t.button == nil, !peek.v {
+            Capsule().fill(Msg.kind(t.symbol).color).frame(width: 190, height: 5).padding(.vertical, 6).contentShape(.rect)
+                .onHover { if $0 { peek.v = true } }.accessibilityLabel(t.text)
+        } else { full(t).onHover { if !$0 { peek.v = false } } }
+    }
+    private func full(_ t: Toast.Item) -> some View {
+        let k = optN("msg.size") / 100
+        return HStack(spacing: 11) {
+            Image(systemName: t.symbol).font(.bulle(size: 15 * k, weight: .semibold)).frame(width: 24 * k)
+                .foregroundStyle(opt("msg.colors") ? Msg.kind(t.symbol).color : Look.ink)
             if let level = t.level {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Look.ink.opacity(0.2)).frame(width: 130, height: 7)
                     Capsule().fill(Look.ink).frame(width: 130 * CGFloat(level), height: 7)
                 }
             }
-            Text(t.text).font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(2)
+            Text(t.text).font(.bulle(size: 13 * k, weight: .semibold)).monospacedDigit().lineLimit(3)
             if let b = t.button {
-                Button { let run = toast.act; Toast.dismiss(); run() } label: { Text(tr(b)).font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13) }.buttonStyle(PressStyle())
+                Button { let run = toast.act; Toast.dismiss(); run() } label: { Text(tr(b)).font(.bulle(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13) }.buttonStyle(PressStyle())
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44).frame(maxWidth: 400).fixedSize()
+        .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 44).frame(maxWidth: 420).fixedSize(horizontal: false, vertical: true)
         .bulleGlass(Capsule(), tint: 0.4)
+        .overlay(AltClick { Msg.menu(t) })
     }
 
     private var timer: some View {
@@ -129,10 +141,10 @@ struct IslandView: View {
 
     private func capsule(_ symbol: String, _ text: String, _ close: @escaping () -> Void) -> some View {
         HStack(spacing: 11) {
-            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+            Image(systemName: symbol).font(.bulle(size: 14, weight: .semibold)).foregroundStyle(.white)
                 .frame(width: 30, height: 30).background(.orange, in: .circle)
-            Text(text).font(.system(size: 16, weight: .semibold)).monospacedDigit().lineLimit(1)
-            Button(action: close) { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).frame(width: 26, height: 26).background(Look.ink.opacity(0.2), in: .circle) }
+            Text(text).font(.bulle(size: 16, weight: .semibold)).monospacedDigit().lineLimit(1)
+            Button(action: close) { Image(systemName: "xmark").font(.bulle(size: 11, weight: .bold)).frame(width: 26, height: 26).background(Look.ink.opacity(0.2), in: .circle) }
                 .buttonStyle(PressStyle()).accessibilityLabel("Arrêter")
         }
         .padding(.horizontal, 10).frame(height: 48).bulleGlass(Capsule(), tint: 0.4)
@@ -143,8 +155,8 @@ struct IslandView: View {
             HStack(spacing: 11) {
                 Artwork(size: 42)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(media.title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                    Text(media.artist).font(.system(size: 12)).opacity(0.75).lineLimit(1)
+                    Text(media.title).font(.bulle(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(media.artist).font(.bulle(size: 12)).opacity(0.75).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Bars(playing: media.playing)

@@ -93,7 +93,7 @@ private struct FormulasView: View {
         VStack {
             TextField("Rechercher", text: $q.v).textFieldStyle(.roundedBorder)
             List { ForEach(q.v.isEmpty ? f.all : f.all.filter { LauncherModel.fold($0.name + $0.note).contains(LauncherModel.fold(q.v)) }) { x in
-                HStack { VStack(alignment: .leading) { Text(x.name).font(.headline); Text(x.formula).font(.system(size: 15, design: .serif)).textSelection(.enabled); Text(x.note).font(.caption).foregroundStyle(.secondary) }; Spacer()
+                HStack { VStack(alignment: .leading) { Text(x.name).font(.headline); Text(x.formula).font(.bulle(size: 15, design: .serif)).textSelection(.enabled); Text(x.note).font(.caption).foregroundStyle(.secondary) }; Spacer()
                     Button("Copier") { Clipboard.shared.copy(x.formula) }
                     if f.list.contains(x) { Button { f.list.removeAll { $0.id == x.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } }
             } }

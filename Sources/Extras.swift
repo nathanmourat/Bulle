@@ -21,6 +21,7 @@ final class Weather: ObservableObject {
     private var last = Date.distantPast
     private var place: (city: String, lat: Double, lon: Double)?
 
+    func reload() { Forecast.forget(); refresh(force: true) }
     func refresh(force: Bool = false) {
         let city = Prefs.shared.city.trimmingCharacters(in: .whitespaces)
         guard !city.isEmpty else { if now != nil { now = nil }; return }
@@ -33,7 +34,7 @@ final class Weather: ObservableObject {
                       let p = (r["results"] as? [[String: Any]])?.first, let la = p["latitude"] as? Double, let lo = p["longitude"] as? Double else { now = nil; return }
                 place = (city, la, lo)
             }
-            guard let place, let r = await get("https://api.open-meteo.com/v1/forecast", ["latitude": "\(place.lat)", "longitude": "\(place.lon)", "current": "temperature_2m,weather_code,is_day"]),
+            guard let place, let r = await get("https://api.open-meteo.com/v1/forecast", ["latitude": "\(place.lat)", "longitude": "\(place.lon)", "current": "temperature_2m,weather_code,is_day"].merging(Forecast.units) { a, _ in a }),
                   let c = r["current"] as? [String: Any], let t = c["temperature_2m"] as? Double, let code = c["weather_code"] as? Int else { last = Date().addingTimeInterval(-1500); return }
             let (symbol, text) = Self.describe(code, day: c["is_day"] as? Int != 0)
             now = Now(temperature: Int(t.rounded()), symbol: symbol, text: "\(city) : \(text)")
@@ -181,7 +182,7 @@ struct Command {
 
     static var settings: () -> Void = {}
     /// Commandes ajoutées par chaque thème.
-    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }, { classCommands }, { planCommands }, { safetyCommands }, { captureCommands }]
+    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }, { classCommands }, { planCommands }, { safetyCommands }, { captureCommands }, { autoCommands }, { messageCommands }, { accessCommands }, { labCommands }]
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },
@@ -211,12 +212,18 @@ struct Command {
         return list
     }
 
+    private static var cache: (at: Double, list: [(command: Command, words: String, name: String)]) = (0, [])
+    /// Index gardé quelques secondes : la liste entière n'est pas refaite à chaque lettre tapée.
+    static var index: [(command: Command, words: String, name: String)] {
+        let t = CACurrentMediaTime()
+        if cache.list.isEmpty || t - cache.at > 5 { cache = (t, all.map { c in (c, LauncherModel.fold(c.name + " " + (Lang.french ? "" : tr(c.name) + " ") + c.words), LauncherModel.fold(c.name)) }) }
+        return cache.list
+    }
+    static func forget() { cache = (0, []) }
     static func matching(_ q: String) -> [Command] {
         guard q.count >= 3 else { return [] }
-        return all.filter { c in
-            let words = LauncherModel.fold(c.name + " " + c.words)
-            return words.hasPrefix(q) || words.contains(" " + q)
-        }
+        let middle = " " + q
+        return index.filter { $0.words.hasPrefix(q) || $0.words.contains(middle) }.map(\.command)
     }
 }
 
@@ -255,7 +262,7 @@ enum Doctor {
         perms.refresh()
         let crashes = ((try? FileManager.default.contentsOfDirectory(atPath: NSHomeDirectory() + "/Library/Logs/DiagnosticReports")) ?? []).filter { $0.hasPrefix("Bulle") }.count
         return """
-        Bulle \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
+        Bulle \(Lab.version) · macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
         Écrans : \(NSScreen.screens.map { "\(Int($0.frame.width))×\(Int($0.frame.height)) à \($0.maximumFramesPerSecond) Hz" }.joined(separator: ", "))
         Mémoire : \(Int(Usage.shared.memory)) Mo · mode léger : \(Pulse.shared.eco ? "oui" : "non") · plantages enregistrés : \(crashes)
         Dock : \(p.edge.name.lowercased()), \(DockModel.shared.cells) cases, icônes \(Int(p.iconSize)) pt, loupe \(Int(p.magnify * 100)) %, thème \(p.theme.name.lowercased())

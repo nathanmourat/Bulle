@@ -268,7 +268,7 @@ enum Tables {
         var body: some View { VStack(alignment: .leading) {
             TextField("Rechercher", text: $q.v).textFieldStyle(.roundedBorder)
             HStack { ForEach(head, id: \.self) { Text($0).font(.caption.bold()).frame(maxWidth: .infinity, alignment: .leading) } }
-            ScrollView { LazyVStack(spacing: 0) { ForEach(rows.filter { q.v.isEmpty || LauncherModel.fold($0.joined(separator: " ")).contains(LauncherModel.fold(q.v)) }, id: \.self) { r in Button { let c = r.last!; Clipboard.shared.copy(c); Toast.show("doc.on.doc", "\(c) copié", seconds: 2) } label: { HStack { ForEach(Array(r.enumerated()), id: \.offset) { Text($0.element).font(.system(size: 13)).frame(maxWidth: .infinity, alignment: .leading) } }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain); Divider() } } }
+            ScrollView { LazyVStack(spacing: 0) { ForEach(rows.filter { q.v.isEmpty || LauncherModel.fold($0.joined(separator: " ")).contains(LauncherModel.fold(q.v)) }, id: \.self) { r in Button { let c = r.last!; Clipboard.shared.copy(c); Toast.show("doc.on.doc", "\(c) copié", seconds: 2) } label: { HStack { ForEach(Array(r.enumerated()), id: \.offset) { Text($0.element).font(.bulle(size: 13)).frame(maxWidth: .infinity, alignment: .leading) } }.padding(.vertical, 6).contentShape(.rect) }.buttonStyle(.plain); Divider() } } }
             Text(note.isEmpty ? "Clique une ligne pour copier." : note).font(.caption).foregroundStyle(.secondary)
         } }
     }
@@ -279,10 +279,10 @@ enum Tables {
             HStack { if let e = now.v { Text("\(e.id)  \(e.symbol)  \(e.name)").font(.title2.bold()); Text("\(Fmt.n(e.mass, 6)) g/mol") } else { Text("Passe sur un élément, clique pour copier sa masse molaire.").foregroundStyle(.secondary) } }.frame(height: 34)
             GeometryReader { g in let w = g.size.width / 18, h = g.size.height / 10.4
                 ForEach(elements) { e in let p = e.place
-                    Button { Clipboard.shared.copy(Fmt.n(e.mass, 6)); Toast.show("doc.on.doc", "\(e.name) : \(Fmt.n(e.mass, 6)) g/mol", seconds: 2) } label: { VStack(spacing: 0) { Text("\(e.id)").font(.system(size: 8)); Text(e.symbol).font(.system(size: 15, weight: .bold)); Text(Fmt.n(e.mass, 4)).font(.system(size: 7.5)) }.frame(width: w - 3, height: h - 3).background(color(p), in: .rect(cornerRadius: 5)) }.buttonStyle(.plain).onHover { if $0 { now.v = e } }.position(x: (CGFloat(p.col) - 0.5) * w, y: (CGFloat(p.row) - 0.5) * h - (p.row > 7 ? h * 0.6 : 0)).accessibilityLabel(e.name)
+                    Button { Clipboard.shared.copy(Fmt.n(e.mass, 6)); Toast.show("doc.on.doc", "\(e.name) : \(Fmt.n(e.mass, 6)) g/mol", seconds: 2) } label: { VStack(spacing: 0) { Text("\(e.id)").font(.bulle(size: 8)); Text(e.symbol).font(.bulle(size: 15, weight: .bold)); Text(Fmt.n(e.mass, 4)).font(.bulle(size: 7.5)) }.frame(width: w - 3, height: h - 3).background(color(p), in: .rect(cornerRadius: 5)) }.buttonStyle(.plain).onHover { if $0 { now.v = e } }.position(x: (CGFloat(p.col) - 0.5) * w, y: (CGFloat(p.row) - 0.5) * h - (p.row > 7 ? h * 0.6 : 0)).accessibilityLabel(e.name)
                 } }
         } }
-        private func color(_ p: (col: Int, row: Int)) -> Color { p.row > 7 ? .purple.opacity(0.35) : p.col < 3 ? .red.opacity(0.35) : p.col < 13 ? .blue.opacity(0.3) : p.col == 18 ? .teal.opacity(0.4) : .green.opacity(0.32) }
+        private func color(_ p: (col: Int, row: Int)) -> Color { p.row > 7 ? .purple.opacity(0.35) : p.col < 3 ? .bad.opacity(0.35) : p.col < 13 ? .blue.opacity(0.3) : p.col == 18 ? .teal.opacity(0.4) : .good.opacity(0.32) }
     }
 }
 
@@ -342,7 +342,7 @@ enum Thermal {
             VStack(alignment: .leading, spacing: 8) {
                 Line(t: "Puissance", v: $v.v[0], u: "kW"); Line(t: "Écart départ et retour", v: $v.v[1], u: "K"); Line(t: "Longueur aller et retour", v: $v.v[2], u: "m"); Divider()
                 Text("Débit : \(Fmt.n(q.m3h, 3)) m³/h").font(.headline)
-                ForEach([10.0, 13, 16, 20, 25, 32, 40, 50, 65], id: \.self) { d in let p = Thermal.drop(m3h: q.m3h, mm: d); if p.v < 1.6, p.v > 0.15 { HStack { Text("Ø int. \(Int(d)) mm"); Spacer(); Text("\(Fmt.n(p.v, 2)) m/s · \(Int(p.pam)) Pa/m · \(Fmt.n(p.pam * v.v[2] / 1000, 2)) kPa").foregroundStyle(p.pam <= 150 ? .green : .primary) }.monospacedDigit() } }
+                ForEach([10.0, 13, 16, 20, 25, 32, 40, 50, 65], id: \.self) { d in let p = Thermal.drop(m3h: q.m3h, mm: d); if p.v < 1.6, p.v > 0.15 { HStack { Text("Ø int. \(Int(d)) mm"); Spacer(); Text("\(Fmt.n(p.v, 2)) m/s · \(Int(p.pam)) Pa/m · \(Fmt.n(p.pam * v.v[2] / 1000, 2)) kPa").foregroundStyle(p.pam <= 150 ? .good : .primary) }.monospacedDigit() } }
                 Text("En vert : 150 Pa/m ou moins, un choix courant. Tubes lisses, eau vers 55 °C, sans les coudes ni les vannes.").font(.caption).foregroundStyle(.secondary)
             } }
     }

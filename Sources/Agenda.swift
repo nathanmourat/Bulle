@@ -45,7 +45,7 @@ final class Agenda: ObservableObject {
     }
 
     /// Lien de visio trouvé dans l'adresse, le lieu ou les notes de l'événement.
-    private static func link(_ e: EKEvent) -> URL? {
+    static func link(_ e: EKEvent) -> URL? {
         let text = [e.url?.absoluteString, e.location, e.notes].compactMap { $0 }.joined(separator: " ")
         let hosts = ["zoom.us/", "meet.google.com/", "teams.microsoft.com/", "teams.live.com/", "webex.com/", "bbb.", "bigbluebutton", "whereby.com/", "meet.jit.si/"]
         guard let d = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }

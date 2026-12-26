@@ -96,7 +96,7 @@ final class SwitcherModel: ObservableObject {
     }
 
     static func windows() -> [WindowItem] {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let list = WinList.get()
         return list.compactMap { w in
             guard w[kCGWindowLayer as String] as? Int == 0,
                   let id = w[kCGWindowNumber as String] as? CGWindowID,
@@ -145,7 +145,7 @@ struct SwitcherView: View {
     private var k: CGFloat { optN("prev.size") / 100 }
     var body: some View {
         VStack(spacing: 0) {
-            if !model.query.isEmpty || model.items.isEmpty { Text(model.items.isEmpty ? tr("Aucune fenêtre") + " « \(model.query) »" : model.query).font(.system(size: 17, weight: .semibold)).padding(.top, 16) }
+            if !model.query.isEmpty || model.items.isEmpty { Text(model.items.isEmpty ? tr("Aucune fenêtre") + " « \(model.query) »" : model.query).font(.bulle(size: 17, weight: .semibold)).padding(.top, 16) }
             switch optI("switch.view") {
             case 1:
                 let cols = max(1, min(model.items.count, Int((maxWidth - 40) / (254 * k))))
@@ -167,7 +167,7 @@ struct SwitcherView: View {
     }
     private func line(_ w: WindowItem, _ i: Int) -> some View {
         HStack(spacing: 9) { if let n = w.icon { Image(nsImage: n).resizable().frame(width: 22, height: 22) }; Text(w.title).lineLimit(1); Spacer(); if i < 9 { Text("\(i + 1)").foregroundStyle(.secondary) } }
-            .font(.system(size: 13, weight: .medium)).padding(.horizontal, 10).frame(height: 34).background(Look.ink.opacity(i == model.index ? 0.22 : 0), in: .rect(cornerRadius: 10)).contentShape(.rect).onTapGesture { model.index = i; model.finish() }
+            .font(.bulle(size: 13, weight: .medium)).padding(.horizontal, 10).frame(height: 34).background(Look.ink.opacity(i == model.index ? 0.22 : 0), in: .rect(cornerRadius: 10)).contentShape(.rect).onTapGesture { model.index = i; model.finish() }
     }
     private var row: some View {
         ScrollViewReader { proxy in
@@ -194,8 +194,8 @@ struct SwitcherView: View {
             .frame(width: 216 * k, height: 140 * k)
             HStack(spacing: 7) {
                 if let icon = item.icon { Image(nsImage: icon).resizable().frame(width: 18, height: 18) }
-                if item.minimized { Image(systemName: "arrow.down.right.and.arrow.up.left").font(.system(size: 9, weight: .bold)) }
-                Text(item.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                if item.minimized { Image(systemName: "arrow.down.right.and.arrow.up.left").font(.bulle(size: 9, weight: .bold)) }
+                Text(item.title).font(.bulle(size: 12, weight: .semibold)).lineLimit(1)
             }.help(item.title)
             .frame(width: 216 * k, alignment: .leading)
         }

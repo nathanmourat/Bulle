@@ -51,6 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if Safe.mode { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Toast.show("bandage", "Mode sans échec : ni widgets, ni thème. Relance Bulle pour en sortir.", seconds: 15, button: "Relancer") { Prefs.restart() } } }
         else { Widgets.shared.start(); Shelves.shared.start() }
         Guardian.start()
+        Pressure.start(); Stall.update(); Rate.shared.update(); Extensions.shared.load(); Access.start(); Msg.start(); Hooks.everyMinute.append(Msg.minute)
+        NotificationCenter.default.addObserver(forName: Msg.moved, object: nil, queue: .main) { [weak self] _ in self?.placeIsland(); IslandModel.shared.objectWillChange.send() }
+        Rules.shared.start(); ProfileExtras.shared.start(); Leader.register()
+        Hooks.everyMinute.append(Rules.shared.minute)
+        Hooks.onQuit.append { Leader.caps(false) }
         Welcome.first()
         Placer.start()
         Hooks.onActivate.append(Recall.note)
@@ -64,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Studies.shared.start()
         Notebook.shared.reload()
         TimerMore.restore()
-        Hooks.everyMinute += [Agenda.shared.watch, TimerMore.minute, Notebook.shared.minute]
+        Hooks.everyMinute.add([Agenda.shared.watch, TimerMore.minute, Notebook.shared.minute])
         Hooks.onActivate.append { Notebook.shared.activated($0); TimerMore.block() }
         Hooks.onQuit.append(Notebook.shared.flush)
         Hooks.onQuit.append(Film.shared.stop)
@@ -119,8 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         watchMouse()
         Pulse.shared.tick = { [weak self] in
-            self?.updateVisibility()
-            FrontDoc.shared.refresh()
+            Cost.time("place des fenêtres") { self?.updateVisibility() }
+            Cost.time("document de l'app") { FrontDoc.shared.refresh() }
             if Prefs.shared.showRate || (ControlModel.shared.shown && ControlModel.shared.page == .wifi) { Net.shared.measure() }
         }
         Pulse.shared.minute = {
@@ -145,6 +150,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         debugCommands()
         #endif
     }
+
+    func application(_ application: NSApplication, open urls: [URL]) { urls.forEach(Remote.open) }
 
     func applicationWillTerminate(_ notification: Notification) {
         Note.shared.flush()
@@ -179,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hotKeys += keys.enumerated().map { i, key in HotKeys.register(key, modifiers) { DockModel.shared.openNumber(i + 1) } }
     }
 
-    private func perform(_ a: Action) {
+    func perform(_ a: Action) {
         switch a {
         case .search: toggleLauncher(nil)
         case .menus: AppMenus.popUp { _ in NSEvent.mouseLocation }
@@ -243,7 +250,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func placeIsland() {
         guard let s = NSScreen.main ?? NSScreen.screens.first else { return }
-        island.setFrameOrigin(NSPoint(x: s.frame.midX - 220, y: s.visibleFrame.maxY - 480))
+        let v = s.visibleFrame, p = optI("msg.place")
+        island.setFrameOrigin(NSPoint(x: p == 0 ? s.frame.midX - 220 : p % 2 == 1 ? v.minX : v.maxX - 440, y: p > 2 ? v.minY : v.maxY - 480))
     }
 
     private func buildDocks() {
@@ -276,7 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func updateVisibility() {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let list = WinList.get(fresh: true)
         var rects: [CGRect] = [], counts: [pid_t: Int] = [:]
         for w in list {
             guard w[kCGWindowLayer as String] as? Int == 0, (w[kCGWindowAlpha as String] as? Double ?? 1) > 0,
@@ -285,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             if r.width > 120, r.height > 90, let pid = w[kCGWindowOwnerPID as String] as? pid_t { counts[pid, default: 0] += 1 }
         }
         let mouse = NSEvent.mouseLocation, top = NSScreen.screens.first?.frame.height ?? 0
+        Widgets.shared.veil(rects, top)
         docks.forEach { d in
             d.allowed = optI("dock.screens") != 2 || d.screen.frame.contains(mouse) || docks.count == 1
             let f = d.screen.frame, flipped = CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height)
@@ -393,7 +402,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard let app else { if m.shown { hidePreviewLater() }; return }
         guard Prefs.shared.previews, AXIsProcessTrusted(), !m.pinned, !optL("prev.never").contains(where: { LauncherModel.fold($0) == LauncherModel.fold(app.name) }) else { return }
         if m.shown && m.app == app { return }
-        after(m.shown ? 0.12 : optN("prev.delay")) { [weak self] in
+        after(m.shown ? 0.12 : optN("prev.delay") + optN("access.hover")) { [weak self] in
             m.windows(of: app) { items in
                 guard items.isEmpty, !app.running, app.kind == .app, opt("prev.recent") else { self?.showPreview(dock, app, items); return }
                 RecentDocs.find(URL(fileURLWithPath: app.path)) { l in if !l.isEmpty { m.recents = l; self?.showPreview(dock, app, []) } }
@@ -858,7 +867,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     #endif
 }
 
+if CommandLine.arguments.contains("--extension") { Extensions.child() }
 #if DEBUG
+if CommandLine.arguments.contains("--evasion") { Extensions.tryOut() }
 if CommandLine.arguments.contains("--tests") { Tests.run() }
 #endif
 let app = NSApplication.shared

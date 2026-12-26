@@ -14,6 +14,8 @@ enum Thumbs {
         return cache.filter { ids.contains($0.key) && now.timeIntervalSince($0.value.at) < 5 }.mapValues(\.image)
     }
 
+    static func forget() { Task { @MainActor in cache = [:] } }
+
     @discardableResult
     static func capture(_ ids: [CGWindowID], onScreenOnly: Bool, width: CGFloat = 640, live: Bool = false, each: @escaping @MainActor (CGWindowID, CGImage) -> Void) -> Task<Void, Never>? {
         guard !ids.isEmpty else { return nil }
@@ -104,7 +106,7 @@ final class PreviewModel: ObservableObject {
         let ids = opt("prev.titles") || secret && opt("prev.freeze") ? [] : items.map(\.windowID).filter { $0 != 0 }
         thumbs = Thumbs.recent(ids)
         live?.cancel()
-        live = Thumbs.capture(ids, onScreenOnly: false, live: Prefs.shared.livePreviews && !secret && !Pulse.shared.eco) { id, image in if self.app == app { self.thumbs[id] = image } }
+        live = Thumbs.capture(ids, onScreenOnly: false, live: Prefs.shared.livePreviews && !secret && !Pulse.shared.eco && !Pressure.hot) { id, image in if self.app == app { self.thumbs[id] = image } }
         withAnimation(Motion.spring(0.25)) { shown = true }
     }
 
@@ -148,7 +150,7 @@ struct PreviewView: View {
     var body: some View {
         VStack(spacing: 0) {
             if model.items.isEmpty {
-                VStack(alignment: .leading, spacing: 4) { ForEach(model.recents, id: \.self) { u in Button { if let a = model.app { DockModel.shared.openFiles([u], with: a) }; model.close() } label: { HStack { FileThumb(url: u, size: 22); Text(u.lastPathComponent).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0) } }.buttonStyle(PressStyle()) } }.padding(12)
+                VStack(alignment: .leading, spacing: 4) { ForEach(model.recents, id: \.self) { u in Button { if let a = model.app { DockModel.shared.openFiles([u], with: a) }; model.close() } label: { HStack { FileThumb(url: u, size: 22); Text(u.lastPathComponent).font(.bulle(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0) } }.buttonStyle(PressStyle()) } }.padding(12)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Self.gap) { ForEach(model.items) { i in PreviewCard(item: i, image: model.thumbs[i.windowID], icon: model.app?.icon, chosen: model.items.firstIndex { $0.id == i.id } == model.cursor) } }.padding(Self.pad)
@@ -156,7 +158,7 @@ struct PreviewView: View {
             }
             if let a = model.app, !model.items.isEmpty, PreviewExtras.wanted(a) { PreviewExtras(app: a).padding(.bottom, 6) }
         }
-        .overlay(alignment: .topTrailing) { if model.pinned { Button { model.pinned = false; model.close() } label: { Image(systemName: "pin.fill").font(.system(size: 11)).padding(7) }.buttonStyle(PressStyle()).accessibilityLabel("Ne plus garder ouvert") } }
+        .overlay(alignment: .topTrailing) { if model.pinned { Button { model.pinned = false; model.close() } label: { Image(systemName: "pin.fill").font(.bulle(size: 11)).padding(7) }.buttonStyle(PressStyle()).accessibilityLabel("Ne plus garder ouvert") } }
         .bulleGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.94, anchor: .bottom)
         .opacity(model.shown ? 1 : 0)
@@ -187,9 +189,9 @@ private struct PreviewCard: View {
                 if case .active(let q) = p, NSEvent.modifierFlags.contains(.option) { lens.v = UnitPoint(x: q.x / (PreviewView.card.width - 16), y: q.y / max(1, PreviewView.card.height - 48)) } else if lens.v != nil { lens.v = nil }
             }
             HStack(spacing: 5) {
-                if item.window == nil { Image(systemName: "rectangle.on.rectangle").font(.system(size: 9, weight: .bold)).accessibilityLabel("Autre bureau") }
-                if item.window?.minimized == true { Image(systemName: "arrow.down.right.and.arrow.up.left").font(.system(size: 9, weight: .bold)).accessibilityLabel("Réduite") }
-                Text(item.title).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                if item.window == nil { Image(systemName: "rectangle.on.rectangle").font(.bulle(size: 9, weight: .bold)).accessibilityLabel("Autre bureau") }
+                if item.window?.minimized == true { Image(systemName: "arrow.down.right.and.arrow.up.left").font(.bulle(size: 9, weight: .bold)).accessibilityLabel("Réduite") }
+                Text(item.title).font(.bulle(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
             }
         }
         .padding(8)
@@ -211,9 +213,9 @@ private struct PreviewCard: View {
         .overlay(alignment: .topLeading) {
             if over.v, let w = item.window {
                 HStack(spacing: 6) {
-                    round("xmark", .red, "Fermer") { AppWindows.close(w); model.reload() }
+                    round("xmark", .bad, "Fermer") { AppWindows.close(w); model.reload() }
                     round("minus", .orange, w.minimized ? "Rouvrir" : "Réduire") { AppWindows.minimize(w); model.reload() }
-                    round("arrow.up.left.and.arrow.down.right", .green, "Plein écran") { AppWindows.fullScreen(w); model.close() }
+                    round("arrow.up.left.and.arrow.down.right", .good, "Plein écran") { AppWindows.fullScreen(w); model.close() }
                 }
                 .padding(13)
             }
@@ -239,7 +241,7 @@ private struct PreviewCard: View {
 
     private func round(_ symbol: String, _ color: Color, _ name: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 9, weight: .black)).foregroundStyle(.black.opacity(0.65)).frame(width: 20, height: 20).background(color, in: .circle)
+            Image(systemName: symbol).font(.bulle(size: 9, weight: .black)).foregroundStyle(.black.opacity(0.65)).frame(width: 20, height: 20).background(color, in: .circle)
         }
         .buttonStyle(PressStyle()).help(name).accessibilityLabel(name)
     }

@@ -36,7 +36,7 @@ enum Shots {
     static var folder: URL { var u = URL(fileURLWithPath: NSString(string: optS("cap.folder").nilIfEmpty ?? "~/Pictures/Captures Bulle").expandingTildeInPath); if opt("cap.profile") { u.append(path: Notebook.clean(Profiles.shared.list[Profiles.shared.index(nil)].name)) }; return u }
     static let history = Store.folder.appending(path: "Captures")
     static var allowed: Bool { if CGPreflightScreenCaptureAccess() { return true }; CGRequestScreenCaptureAccess(); Toast.show("hand.raised", "Autorise l'enregistrement de l'écran pour capturer"); return false }
-    static var front: String { let a = NSWorkspace.shared.frontmostApplication; let t = a.flatMap { a in (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]])?.first { $0[kCGWindowOwnerPID as String] as? pid_t == a.processIdentifier && $0[kCGWindowLayer as String] as? Int == 0 }?[kCGWindowName as String] as? String }?.nilIfEmpty; return [a?.localizedName, t].compactMap { $0 }.joined(separator: " - ") }
+    static var front: String { let a = NSWorkspace.shared.frontmostApplication; let t = a.flatMap { a in WinList.get().first { $0[kCGWindowOwnerPID as String] as? pid_t == a.processIdentifier && $0[kCGWindowLayer as String] as? Int == 0 }?[kCGWindowName as String] as? String }?.nilIfEmpty; return [a?.localizedName, t].compactMap { $0 }.joined(separator: " - ") }
     static func name(_ what: String, _ d: Date = Date()) -> String { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"; let w = opt("cap.named") ? Notebook.clean(what) : ""; return (w.isEmpty ? "Capture" : w) + " " + f.string(from: d) }
 
     static func grab(_ r: CGRect, _ then: @escaping (CGImage) -> Void) {
@@ -247,7 +247,7 @@ struct ShotHistory: View {
     static func show() { ToolWindow.show("Captures récentes", CGSize(width: 720, height: 540)) { ShotHistory() } }
     var body: some View { VStack(alignment: .leading) {
         ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 160))]) { ForEach(l.v, id: \.path) { u in VStack { AsyncImage(url: u) { $0.resizable().scaledToFit() } placeholder: { ProgressView() }.frame(height: 100); Text(u.deletingPathExtension().lastPathComponent).font(.caption2).lineLimit(1) }.padding(6).background(two.v.contains(u) ? Color.accentColor.opacity(0.35) : .clear, in: .rect(cornerRadius: 8)).contentShape(.rect)
-            .onTapGesture(count: 2) { if let i = Shots.load(u) { Editor.open(i, u.deletingPathExtension().lastPathComponent) } }.onTapGesture { if two.v.contains(u) { two.v.removeAll { $0 == u } } else { two.v = two.v.suffix(1) + [u] } }.onDrag { NSItemProvider(contentsOf: u) ?? NSItemProvider() } } } }
+            .onTapGesture(count: opt("access.single") ? 1 : 2) { if let i = Shots.load(u) { Editor.open(i, u.deletingPathExtension().lastPathComponent) } }.onTapGesture { if two.v.contains(u) { two.v.removeAll { $0 == u } } else { two.v = two.v.suffix(1) + [u] } }.onDrag { NSItemProvider(contentsOf: u) ?? NSItemProvider() } } } }
         HStack { Text("Double clic pour ouvrir, choisis-en deux pour comparer.").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Comparer") { if let a = Shots.load(two.v[0]), let b = Shots.load(two.v[1]) { Compare.show(a, b) } }.disabled(two.v.count < 2); Button("Vider…") { if AskMore.confirm("Mettre les captures de l'historique à la corbeille ?", "", ok: "Corbeille", danger: true) { for u in l.v { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }; l.v = Shots.recent() } } }
     } }
 }
@@ -341,7 +341,7 @@ struct Trace: View {
     var body: some View { VStack(alignment: .leading) {
         Text(ask).font(.headline); HStack { ForEach(0..<4, id: \.self) { k in Text(["x1", "x2", "y1", "y2"][k]); TextField("", value: $v.v[k], format: .number).frame(width: 64) }; Spacer(); Button("Recommencer") { axis.v = []; points.v = [] }; Button("Copier \(points.v.count) points") { Clipboard.shared.copy("x\ty\n" + points.v.sorted { $0.x < $1.x }.compactMap { Self.map($0, axis.v, v.v) }.map { "\(Fmt.n($0.x, 5))\t\(Fmt.n($0.y, 5))" }.joined(separator: "\n")); Toast.show("doc.on.doc", "Points copiés, à coller dans Excel", seconds: 3) }.disabled(points.v.isEmpty) }
         GeometryReader { g in let k = min(g.size.width / Double(image.width), g.size.height / Double(image.height))
-            Image(decorative: image, scale: 1).resizable().frame(width: Double(image.width) * k, height: Double(image.height) * k).overlay { Canvas { c, _ in for p in axis.v { c.fill(Path(ellipseIn: CGRect(x: p.x * k - 4, y: p.y * k - 4, width: 8, height: 8)), with: .color(.orange)) }; for p in points.v { c.fill(Path(ellipseIn: CGRect(x: p.x * k - 2.5, y: p.y * k - 2.5, width: 5, height: 5)), with: .color(.red)) } } }
+            Image(decorative: image, scale: 1).resizable().frame(width: Double(image.width) * k, height: Double(image.height) * k).overlay { Canvas { c, _ in for p in axis.v { c.fill(Path(ellipseIn: CGRect(x: p.x * k - 4, y: p.y * k - 4, width: 8, height: 8)), with: .color(.orange)) }; for p in points.v { c.fill(Path(ellipseIn: CGRect(x: p.x * k - 2.5, y: p.y * k - 2.5, width: 5, height: 5)), with: .color(.bad)) } } }
                 .onTapGesture { p in let q = CGPoint(x: p.x / k, y: p.y / k); if axis.v.count < 4 { axis.v.append(q) } else if NSEvent.modifierFlags.contains(.option) { points.v = Self.follow(image, q, axis.v) } else { points.v.append(q) } } }
         Text("Axes droits et linéaires.").font(.caption).foregroundStyle(.secondary)
     } }
@@ -365,7 +365,7 @@ final class Film: NSObject, ObservableObject, SCStreamDelegate, SCRecordingOutpu
             do { try s.addRecordingOutput(SCRecordingOutput(configuration: o, delegate: self)); try await s.startCapture(); stream = s; frame(r); Toast.show("record.circle", g ? "GIF en cours" : "Film en cours", seconds: 86_400, button: "Arrêter") { self.stop() } } catch { on = false; clean(); Toast.show("xmark.octagon", "Enregistrement impossible") }
         }
     }
-    private func frame(_ r: CGRect) { let v = Veil(Pick.flip(r).insetBy(dx: -4, dy: -4), Rectangle().stroke(.red, lineWidth: 2)); v.sharingType = .none; v.orderFrontRegardless(); border = v }
+    private func frame(_ r: CGRect) { let v = Veil(Pick.flip(r).insetBy(dx: -4, dy: -4), Rectangle().stroke(.bad, lineWidth: 2)); v.sharingType = .none; v.orderFrontRegardless(); border = v }
     @MainActor private func showFace(_ r: CGRect) async {
         guard await AVCaptureDevice.requestAccess(for: .video), let d = AVCaptureDevice.default(for: .video), let i = try? AVCaptureDeviceInput(device: d) else { Toast.show("video.slash", "Caméra indisponible : film sans médaillon"); return }
         let s = AVCaptureSession(); s.addInput(i); cam = s; let f = Pick.flip(r), z = min(180, f.width / 3)

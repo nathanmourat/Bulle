@@ -7,6 +7,7 @@ enum Lang {
     /// Traductions personnelles : ~/Library/Application Support/Bulle/traductions.json, { "texte français": "autre texte" }.
     static let file = Store.folder.appending(path: "traductions.json")
     static var table: [String: String] = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: file))) ?? [:]
+    static let french = Bundle.main.preferredLocalizations.first.map { $0 == "fr" } ?? true
     static func edit() {
         if !FileManager.default.fileExists(atPath: file.path) {
             let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -18,12 +19,12 @@ enum Lang {
 
 /// Points d'accroche des thèmes : chacun ajoute ce qu'il doit faire chaque minute ou quand une app passe devant.
 enum Hooks {
-    static var everyMinute: [() -> Void] = [{ if opt("shelf.night"), Calendar.current.dateComponents([.hour, .minute], from: Date()) == DateComponents(hour: 23, minute: 0) { IslandModel.shared.clear() } }]
+    static var everyMinute = Beats { if opt("shelf.night"), Calendar.current.dateComponents([.hour, .minute], from: Date()) == DateComponents(hour: 23, minute: 0) { IslandModel.shared.clear() } }
     static var onLaunch: [(NSRunningApplication) -> Void] = []
     static var onProfile: [(String) -> Void] = []
     static var onQuit: [() -> Void] = []
     static var onActivate: [(NSRunningApplication) -> Void] = []
-    static func minute() { everyMinute.forEach { $0() } }
+    static func minute() { everyMinute.fire() }
     static func activated(_ a: NSRunningApplication) { onActivate.forEach { $0(a) } }
 }
 
@@ -50,8 +51,8 @@ enum Deed {
     static let help = "Une app, un site (https://…), un fichier (/…), ou une commande de Bulle. Aussi : raccourci:Nom, reglage:Nom, profil:Nom, disposition:Nom, attendre:5, message:Texte, script:commande."
 
     static func find(_ s: String) -> Command? {
-        let q = LauncherModel.fold(s), all = Command.all
-        return all.first { LauncherModel.fold($0.name) == q } ?? all.first { LauncherModel.fold($0.name).trimmingCharacters(in: CharacterSet(charactersIn: "…. ")) == q }
+        let q = LauncherModel.fold(s), all = Command.index
+        return (all.first { $0.name == q } ?? all.first { $0.name.trimmingCharacters(in: CharacterSet(charactersIn: "…. ")) == q })?.command
     }
 
     /// Préfixes ajoutés par les thèmes : « touche:⌘S », « menu:Fichier > Enregistrer »…
@@ -181,7 +182,7 @@ struct OptRow: View {
         case .lines:
             VStack(alignment: .leading, spacing: 4) {
                 label
-                TextEditor(text: bind { optS(o.id) }).font(.system(size: 12, design: .monospaced)).frame(height: 74).scrollContentBackground(.hidden).padding(4).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
+                TextEditor(text: bind { optS(o.id) }).font(.bulle(size: 12, design: .monospaced)).frame(height: 74).scrollContentBackground(.hidden).padding(4).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
             }
         case .color: ColorPicker(selection: Binding(get: { optC(o.id) }, set: { store.set(o.id, Opts.hex(RGB($0))) }), supportsOpacity: false) { label }
         }

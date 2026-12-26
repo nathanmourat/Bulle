@@ -22,7 +22,7 @@ private struct CalcHistoryView: View {
         VStack(alignment: .leading, spacing: 8) {
             if h.list.isEmpty { Text("Les calculs copiés depuis la recherche apparaissent ici.").foregroundStyle(.secondary) }
             ScrollView { LazyVStack(alignment: .leading, spacing: 6) { ForEach(h.list) { l in
-                HStack { VStack(alignment: .leading) { Text(l.text).font(.system(size: 12)).foregroundStyle(.secondary); Text(l.result).font(.system(size: 15, weight: .semibold)) }; Spacer()
+                HStack { VStack(alignment: .leading) { Text(l.text).font(.bulle(size: 12)).foregroundStyle(.secondary); Text(l.result).font(.bulle(size: 15, weight: .semibold)) }; Spacer()
                     Menu { Button("Copier le résultat") { Clipboard.shared.copy(l.result) }; Button("Copier les étapes") { Clipboard.shared.copy(([l.text] + l.steps + ["Résultat : " + l.result]).joined(separator: "\n")) }; if let t = Latex.of(l.text) { Button("Copier en LaTeX") { Clipboard.shared.copy(t) } } } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).fixedSize()
                 }.padding(8).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 9)).help(l.steps.joined(separator: "\n"))
             } } }

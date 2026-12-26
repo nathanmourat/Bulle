@@ -52,8 +52,9 @@ enum Look {
         }
     }
     static var light: Bool { theme == .light }
-    static var ink: Color { light ? Color(white: 0.08) : .white }
+    static var ink: Color { light ? Color(white: Access.contrast ? 0 : 0.08) : .white }
     static func tint(_ amount: Double) -> Color {
+        let amount = Access.opaque ? 0.94 : Access.contrast ? max(0.72, amount) : amount
         if opt("look.artColor"), let c = AppColor.shared.art { return c.opacity(min(0.9, amount + 0.2)) }
         if opt("look.appColor"), let c = AppColor.shared.color { return c.opacity(min(0.9, amount + 0.2)) }
         return switch theme {
@@ -70,7 +71,7 @@ private struct BulleGlass<S: Shape>: ViewModifier {
     var shape: S
     var tint: Double
     func body(content: Content) -> some View {
-        content.foregroundStyle(Look.ink)
+        content.tracking(Access.spacing).foregroundStyle(Look.ink)
             .glassEffect((Style.now.regular ? Glass.regular : .clear).tint(Look.tint(tint)), in: shape)
             .overlay(Rim(shape: shape))
             .shadow(color: .black.opacity(prefs.shadow), radius: prefs.shadow > 0 ? 12 : 0, y: prefs.shadow > 0 ? 5 : 0)
@@ -83,9 +84,10 @@ extension View {
     func bulleGlass<S: Shape>(_ shape: S, tint: Double = 0.22) -> some View { modifier(BulleGlass(shape: shape, tint: tint)) }
 
     func tile(_ radius: CGFloat = 18, active: Bool = false) -> some View {
-        background(active ? AnyShapeStyle(Color.blue.opacity(0.85)) : AnyShapeStyle(Look.ink.opacity(0.13)),
+        background(active ? AnyShapeStyle(Color.blue.opacity(0.85)) : AnyShapeStyle(Look.ink.opacity(Access.contrast ? 0.24 : 0.13)),
                    in: .rect(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Look.ink.opacity(0.18), lineWidth: 0.8))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Look.ink.opacity(active && Access.outline ? 1 : Access.contrast ? 0.7 : 0.18), lineWidth: active && Access.outline ? 3 : Access.contrast ? 1.4 : 0.8))
+            .overlay(alignment: .topTrailing) { if active, Access.shapes { Image(systemName: "checkmark.circle.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white).padding(3).allowsHitTesting(false).accessibilityHidden(true) } }
     }
 }
 
@@ -93,7 +95,7 @@ extension View {
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .contentShape(.rect)
+            .contentShape(Rectangle().inset(by: Access.big ? -7 : 0))
             .scaleEffect(configuration.isPressed ? 0.93 : 1)
             .animation(Motion.spring(0.2), value: configuration.isPressed)
     }
