@@ -8,6 +8,8 @@ struct BTDevice: Identifiable, Equatable {
     let symbol: String
     var connected: Bool
     var battery: String?
+    /// Niveaux lus dans le texte : « G 80 % · D 75 % · boîtier 40 % ».
+    var levels: [Int] { (battery ?? "").matches(of: /(\d{1,3}) %/).compactMap { Int($0.1) } }
 }
 
 final class Bluetooth: ObservableObject {

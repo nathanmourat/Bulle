@@ -364,6 +364,7 @@ private struct WifiPage: View {
                         if n.secure { Image(systemName: "lock.fill").font(.system(size: 11)).opacity(0.7) }
                         Image(systemName: "cellularbars", variableValue: n.rssi >= -55 ? 1 : n.rssi >= -67 ? 0.75 : n.rssi >= -75 ? 0.5 : 0.25).font(.system(size: 12))
                     }
+                    .overlay(AltClick { NetTools.menu(n) })
                     if asking.v == n {
                         HStack {
                             SecureField("Mot de passe", text: $password.v).textFieldStyle(.plain).onSubmit(join)
@@ -377,6 +378,8 @@ private struct WifiPage: View {
         Head("Connexion")
         Row(symbol: "arrow.up.arrow.down", title: "↓ \(Net.rate(net.down))   ↑ \(Net.rate(net.up))", detail: net.speedTest ?? (net.testing ? "Mesure en cours, environ 15 s…" : "Toucher pour tester la vitesse"), action: net.test) { if net.testing { ProgressView().controlSize(.small) } }
         if let ip = net.ip { Row("number", ip, "Adresse IP, toucher pour copier") { Clipboard.shared.copy(ip); Toast.show("doc.on.doc", "Adresse copiée", seconds: 2) } }
+        if let c = Cable.speed() { Row("cable.connector", c, "Ethernet") { NetTools.order() } }
+        NetMore()
         ForEach(net.vpns, id: \.id) { v in Row("lock.shield", v.name, v.on ? "VPN connecté" : "VPN déconnecté", active: v.on) { net.toggleVPN(v.id, !v.on) } }
         Row("personalhotspot", "Partage de connexion de l'iPhone…", "S'il n'apparaît pas au-dessus, macOS le propose dans ses réglages") { ControlModel.shared.close(); Run.settings("com.apple.wifi-settings-extension") }
     }
@@ -482,7 +485,7 @@ private struct BatteryPage: View {
             Text("\(power.percent ?? 0) %").font(.system(size: 44, weight: .semibold)).monospacedDigit().foregroundStyle(power.color == .white ? Look.ink : power.color)
             VStack(alignment: .leading) {
                 Text(power.charging ? "En charge" : power.plugged ? "Branchée" : "Sur batterie").font(.system(size: 13, weight: .semibold))
-                if let r = power.remaining { Text(power.plugged ? "pleine dans \(r)" : "encore \(r)").font(.system(size: 12)).opacity(0.8) }
+                if let r = power.remaining { Text(opt("power.clock") ? (power.plugged ? "pleine à \(r)" : "jusqu'à \(r)") : power.plugged ? "pleine dans \(r)" : "encore \(r)").font(.system(size: 12)).opacity(0.8) }
             }
         }
         .padding(.horizontal, 4)
@@ -492,6 +495,7 @@ private struct BatteryPage: View {
             stat("Capacité", power.health.map { $0.replacingOccurrences(of: "%", with: " %") } ?? "…")
             stat("Cycles", power.cycles.map(String.init) ?? "?")
         }
+        BatteryMore()
         Row("leaf.fill", "Mode économie d'énergie", power.lowPower ? "Activé" : "Désactivé : macOS demandera ton mot de passe", active: power.lowPower) { power.toggleLowPower() }
         let others = bt.devices.filter { $0.connected && $0.battery != nil }
         if !others.isEmpty { Head("Appareils") }

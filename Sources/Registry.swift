@@ -21,6 +21,7 @@ enum Hooks {
     static var everyMinute: [() -> Void] = [{ if opt("shelf.night"), Calendar.current.dateComponents([.hour, .minute], from: Date()) == DateComponents(hour: 23, minute: 0) { IslandModel.shared.clear() } }]
     static var onLaunch: [(NSRunningApplication) -> Void] = []
     static var onProfile: [(String) -> Void] = []
+    static var onQuit: [() -> Void] = []
     static var onActivate: [(NSRunningApplication) -> Void] = []
     static func minute() { everyMinute.forEach { $0() } }
     static func activated(_ a: NSRunningApplication) { onActivate.forEach { $0(a) } }

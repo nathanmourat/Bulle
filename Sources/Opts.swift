@@ -139,7 +139,7 @@ final class Journal: ObservableObject {
 // MARK: - Connexions : une seule porte de sortie, notée et coupable d'un clic
 
 enum Web {
-    static var blocked: Bool { opt("safety.offline") }
+    static var blocked: Bool { opt("safety.offline") || opt("net.lean") && NetWatch.shared.expensive }
     static func data(_ url: URL, _ why: String, headers: [String: String] = [:], limit: Int = 40_000_000) async -> Data? {
         guard !blocked else { Journal.note("Réseau", "bloqué : \(url.host() ?? "?") (\(why))"); return nil }
         Journal.note("Réseau", "\(url.host() ?? "?") : \(why)")

@@ -14,7 +14,7 @@ final class Power: ObservableObject {
     @Published var health: String?
     @Published var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @Published var history: [Sample] = []
-    private var warned: Set<Int> = []
+    private var warned: Set<Int> = [], known = false
 
     func start() {
         history = UserDefaults.standard.data(forKey: "historiqueBatterie").flatMap { try? JSONDecoder().decode([Sample].self, from: $0) } ?? []
@@ -39,8 +39,8 @@ final class Power: ObservableObject {
             guard let info = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
                   info[kIOPSTypeKey] as? String == kIOPSInternalBatteryType, let level = info[kIOPSCurrentCapacityKey] as? Int else { continue }
             let onMains = info[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
-            set(\.percent, level)
-            set(\.plugged, onMains)
+            if percent != level { percent = level; NotificationCenter.default.post(name: .init("bulle.batterie"), object: nil) }
+            if plugged != onMains || !known { known = true; plugged = onMains; Energy.shared.plug(onMains); NotificationCenter.default.post(name: .init("bulle.batterie"), object: nil) }
             set(\.charging, info[kIOPSIsChargingKey] as? Bool ?? false)
             let m = info[onMains ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Int ?? -1
             set(\.minutes, m > 0 && (!onMains || charging) ? m : nil)
@@ -72,12 +72,13 @@ final class Power: ObservableObject {
 
     private func warn(_ level: Int) {
         guard Prefs.shared.batteryAlerts else { return }
-        if plugged { warned.subtract([20, 10]) } else { warned.remove(80) }
-        if !plugged, let step = [10, 20].first(where: { level <= $0 }), !warned.contains(step) {
-            warned.formUnion(step == 10 ? [10, 20] : [20])
+        let low = optI("power.low2"), mid = max(optI("power.low1"), low), high = optI("power.high")
+        if plugged { warned.subtract([1, 2]) } else { warned.remove(3) }
+        if !plugged, level <= mid, !warned.contains(level <= low ? 2 : 1) {
+            warned.formUnion(level <= low ? [1, 2] : [1])
             Toast.show("battery.25percent", "Batterie à \(level) %", seconds: 8)
         }
-        if charging, level >= 80, level < 100, warned.insert(80).inserted {
+        if charging, high < 100, level >= high, warned.insert(3).inserted {
             Toast.show("battery.75percent", "\(level) % : tu peux débrancher", seconds: 8)
         }
     }
@@ -103,5 +104,6 @@ final class Power: ObservableObject {
         return b > 87 ? "battery.100percent" : b > 62 ? "battery.75percent" : b > 37 ? "battery.50percent" : b > 12 ? "battery.25percent" : "battery.0percent"
     }
     var color: Color { charging ? .green : (percent ?? 100) <= 20 && !plugged ? .red : .white }
-    var remaining: String? { minutes.map { $0 >= 60 ? "\($0 / 60) h \(String(format: "%02d", $0 % 60))" : "\($0) min" } }
+    var remaining: String? { opt("power.clock") ? minutes.map { "\(Date().addingTimeInterval(Double($0) * 60).formatted(date: .omitted, time: .shortened))" } : duration }
+    var duration: String? { minutes.map { $0 >= 60 ? "\($0 / 60) h \(String(format: "%02d", $0 % 60))" : "\($0) min" } }
 }

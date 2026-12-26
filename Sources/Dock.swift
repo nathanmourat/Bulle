@@ -589,11 +589,12 @@ struct StatusCluster: View {
     @ViewBuilder private func battery(_ side: Bool) -> some View {
         if prefs.showBattery, let p = power.percent {
             stackPair(side) {
-                Image(systemName: power.symbol).symbolRenderingMode(power.color == .white ? .monochrome : .hierarchical)
-                if prefs.showPercent || prefs.showTimeLeft {
+                BatteryMark(tint: power.color == .white ? Look.ink : power.color).symbolRenderingMode(power.color == .white ? .monochrome : .hierarchical)
+                let words = prefs.showPercent && optI("power.style") == 0
+                if words || prefs.showTimeLeft {
                     VStack(alignment: side ? .center : .leading, spacing: 0) {
-                        if prefs.showPercent { Text(side ? "\(p)%" : "\(p) %").font(.system(size: 12, weight: .semibold)) }
-                        if prefs.showTimeLeft, let r = power.remaining { Text(r).font(.system(size: prefs.showPercent ? 9.5 : 12, weight: .medium)).opacity(0.85) }
+                        if words { Text(side ? "\(p)%" : "\(p) %").font(.system(size: 12, weight: .semibold)) }
+                        if prefs.showTimeLeft, let r = power.remaining { Text(r).font(.system(size: words ? 9.5 : 12, weight: .medium)).opacity(0.85) }
                     }
                     .monospacedDigit().contentTransition(.numericText())
                 }

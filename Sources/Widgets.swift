@@ -584,6 +584,7 @@ private final class WidgetPanel: NSPanel {
         }
         // Recouvert par une fenêtre, ou écran éteint : l'animation s'arrête.
         NotificationCenter.default.addObserver(self, selector: #selector(refreshPlay), name: NSWindow.didChangeOcclusionStateNotification, object: self)
+        NotificationCenter.default.addObserver(self, selector: #selector(refreshPlay), name: .init("bulle.batterie"), object: nil)
     }
     deinit { slideTimer?.invalidate() }
 
@@ -649,7 +650,7 @@ private final class WidgetPanel: NSPanel {
         slideTimer?.tolerance = 1
     }
 
-    @objc func refreshPlay() { view.card.picture.play(!item.paused && !Motion.reduced && occlusionState.contains(.visible) && (!item.hoverPlay || view.hovered) && !(opt("power.pauseWidgets") && Pulse.shared.eco)) }
+    @objc func refreshPlay() { view.card.picture.play(!item.paused && !Motion.reduced && occlusionState.contains(.visible) && (!item.hoverPlay || view.hovered) && !(opt("power.pauseWidgets") && Pulse.shared.weak)) }
 }
 
 // MARK: - Liste

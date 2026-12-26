@@ -24,6 +24,8 @@ final class Pulse {
     var tick: () -> Void = {}
     var minute: () -> Void = {}
 
+    /// Batterie basse, au seuil choisi.
+    var weak: Bool { !Power.shared.plugged && (Power.shared.percent ?? 100) <= optI("power.pauseAt") }
     var eco: Bool { Prefs.shared.eco && (!Power.shared.plugged || ProcessInfo.processInfo.isLowPowerModeEnabled) }
 
     func start() {

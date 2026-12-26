@@ -44,8 +44,10 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
         monitor.pathUpdateHandler = { path in
             DispatchQueue.main.async {
                 let on = path.status == .satisfied
+                NetWatch.shared.expensive = path.isExpensive
                 guard on != self.online else { return }
                 self.online = on
+                NetWatch.shared.online(on)
                 if Prefs.shared.netAlerts { Toast.show(on ? "wifi" : "wifi.slash", on ? "Internet est revenu" : "Internet est coupé") }
             }
         }
@@ -71,7 +73,7 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
         queue.async {
             let name = CWWiFiClient.shared().interface()?.ssid(), ip = Self.address()
             DispatchQueue.main.async {
-                if self.ssid != name { self.ssid = name; AutoProfile.evaluate() }
+                if self.ssid != name { self.ssid = name; AutoProfile.evaluate(); NetWatch.shared.changed(name) }
                 if self.ip != ip { self.ip = ip }
             }
         }
@@ -153,6 +155,7 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
             rx += UInt64(d.pointee.ifi_ibytes)
             tx += UInt64(d.pointee.ifi_obytes)
         }
+        NetWatch.shared.traffic(rx, tx)
         let now = Date()
         if let last, now > last.at {
             let dt = now.timeIntervalSince(last.at)
@@ -164,7 +167,8 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
     }
 
     static func rate(_ bytes: Double) -> String {
-        bytes >= 1e6 ? String(format: "%.1f Mo/s", bytes / 1e6).replacingOccurrences(of: ".", with: ",") : "\(Int(bytes / 1e3)) ko/s"
+        if optI("net.unit") == 1 { let b = bytes * 8; return b >= 1e6 ? String(format: "%.1f Mbit/s", b / 1e6).replacingOccurrences(of: ".", with: ",") : "\(Int(b / 1e3)) kbit/s" }
+        return bytes >= 1e6 ? String(format: "%.1f Mo/s", bytes / 1e6).replacingOccurrences(of: ".", with: ",") : "\(Int(bytes / 1e3)) ko/s"
     }
 
     /// Outil de mesure fourni par macOS (serveurs d'Apple).
@@ -175,6 +179,7 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
         Shell.json("/usr/bin/networkQuality", ["-c", "-M", "15"], timeout: 40) { d in
             self.testing = false
             guard let dl = d["dl_throughput"] as? Double, let ul = d["ul_throughput"] as? Double else { self.speedTest = "Mesure impossible"; return }
+            NetWatch.shared.tested(dl / 1e6, ul / 1e6)
             self.speedTest = "↓ \(Int(dl / 1e6)) Mbit/s   ↑ \(Int(ul / 1e6)) Mbit/s"
         }
     }
@@ -189,6 +194,7 @@ final class Net: NSObject, ObservableObject, CLLocationManagerDelegate, CWEventD
                       let id = line.split(separator: " ").map(String.init).first(where: { UUID(uuidString: $0) != nil }) else { return nil }
                 return (id, String(quoted[1]), line.contains("(Connected)"))
             }
+            NetWatch.shared.vpn(self.vpns)
         }
     }
     func toggleVPN(_ id: String, _ on: Bool) {

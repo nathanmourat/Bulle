@@ -1,7 +1,5 @@
 import Foundation
 // Groupes de réglages encore vides : chacun part d'ici quand son thème est écrit.
-let powerOptions = OptGroup(name: "Batterie", symbol: "battery.75percent", list: [])
-let netOptions = OptGroup(name: "Réseau", symbol: "wifi", list: [])
 let bluetoothOptions = OptGroup(name: "Bluetooth et accessoires", symbol: "headphones", list: [])
 let soundOptions = OptGroup(name: "Son et musique", symbol: "speaker.wave.2", list: [])
 let screenOptions = OptGroup(name: "Écrans", symbol: "display", list: [])

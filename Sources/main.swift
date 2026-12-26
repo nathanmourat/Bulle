@@ -53,6 +53,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Hooks.onActivate.append(Recall.note)
         Hooks.onActivate.append { _ in FrontDoc.shared.refresh(); InlineMenus.Box2.shared.refresh() }
         Hooks.everyMinute.append(WatchDogs.minute)
+        Energy.shared.start()
+        Hooks.everyMinute.append(Energy.shared.minute)
+        Hooks.everyMinute.append(NetWatch.shared.minute)
+        Hooks.onActivate.append(Freeze.activated)
+        Hooks.onQuit += [Freeze.all, Energy.shared.save, CleanKeys.stop, Awake.shared.stop]
         Hooks.everyMinute.append { FrontDoc.shared.readExtras() }
         CustomKeys.shared.register()
         DockHooks.keyboard = { [weak self] in DockKeyboard.start(self?.dockUnderMouse()) }
@@ -130,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationWillTerminate(_ notification: Notification) {
         Note.shared.flush()
         Flush.now()
+        Hooks.onQuit.forEach { $0() }
         Watchdog.stop()
     }
 
