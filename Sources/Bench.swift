@@ -284,6 +284,7 @@ enum Clicks {
         ToolWindow.testing = true
         pump(1)
         cards()
+        files()
         if Brain.ready { assistant() }
         sweep()
         print("\(good)/\(good + bad) essais de clics réussis")
@@ -301,6 +302,34 @@ enum Clicks {
             check(mute.isEmpty, "« \(name) » : \(mute.count) boutons sans nom, \(mute.prefix(3).map { "\($0.role) \(Int($0.frame.minX)),\(Int($0.frame.minY))" })")
             w.close()
         }
+    }
+    private static func pick(_ w: NSWindow, _ name: String) {
+        var e = tree(w).first { $0.label == name || $0.value == name }?.element
+        while let x = e { var v: CFTypeRef?; AXUIElementCopyAttributeValue(x, kAXRoleAttribute as CFString, &v); if v as? String == "AXRow" { break }; var p: CFTypeRef?; AXUIElementCopyAttributeValue(x, kAXParentAttribute as CFString, &p); e = p.map { $0 as! AXUIElement } }
+        check(e.map { AXUIElementSetAttributeValue($0, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success } ?? false, "choisir « \(name) »"); pump(0.3)
+    }
+    /// Deux volets, règles et annulation, avec de vrais fichiers dans un dossier jetable.
+    private static func files() {
+        let fm = FileManager.default, top = fm.temporaryDirectory.appending(path: "clics-\(UUID().uuidString)"), a = top.appending(path: "a"), b = top.appending(path: "b")
+        for d in [a, b] { try? fm.createDirectory(at: d, withIntermediateDirectories: true) }; for n in ["un.txt", "deux.txt", "photo.png"] { try? Data(n.utf8).write(to: a.appending(path: n)) }
+        let names = { (d: URL) in ((try? fm.contentsOfDirectory(atPath: d.path)) ?? []).sorted() }, was = ["volet.gauche", "volet.droit"].map { UserDefaults.standard.string(forKey: $0) }
+        UserDefaults.standard.set(a.path, forKey: "volet.gauche"); UserDefaults.standard.set(b.path, forKey: "volet.droit")
+        if let w = open("Fichiers à deux volets") {
+            check(until { find(w, "un.txt") != nil }, "volet rempli")
+            pick(w, "un.txt"); click(w, "Copier (F5)"); check(until { names(b) == ["un.txt"] } && names(a).count == 3, "copié : \(names(b))")
+            pick(w, "deux.txt"); click(w, "Déplacer (F6)"); check(until { names(b).contains("deux.txt") } && !names(a).contains("deux.txt"), "déplacé : \(names(b))")
+            TidyLog.shared.undo(); check(names(a).contains("deux.txt") && !names(b).contains("deux.txt"), "déplacement annulé")
+            try? Data("x".utf8).write(to: b.appending(path: "venu.txt")); check(until { find(w, "venu.txt") != nil }, "le volet suit le dossier")
+            w.close()
+        }
+        for (k, v) in zip(["volet.gauche", "volet.droit"], was) { UserDefaults.standard.set(v, forKey: k) }
+        let rules = TidyRules.shared.list; TidyRules.shared.list = [TidyRule(dossier: a.path, genre: "Images", vers: "Rangées")]
+        if let w = open("Règles de rangement") {
+            check(find(w, "Ranger tout seul : regarde d'abord l'aperçu") != nil, "seul après l'aperçu"); click(w, "Voir l'aperçu"); pump(0.4)
+            if let p = NSApp.windows.first(where: { $0.title == "Aperçu du rangement" && $0.isVisible }) { check(names(a).contains("photo.png"), "l'aperçu ne bouge rien"); click(p, "Ranger 1 fichier"); check(until { names(a.appending(path: "Rangées")) == ["photo.png"] }, "rangé après accord") } else { check(false, "aperçu du rangement") }
+            check(find(w, "Ranger tout seul, toutes les dix minutes") != nil, "seul possible ensuite"); click(w, "Annuler le dernier rangement"); check(names(a) == ["deux.txt", "photo.png", "un.txt"], "rangement annulé, dossier vide retiré : \(names(a))"); w.close()
+        }
+        TidyRules.shared.list = rules; try? fm.removeItem(at: top)
     }
     /// Attend que le modèle ait fini, vingt secondes au plus.
     private static func until(_ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(20); while Date() < end { if ok() { return true }; pump(0.2) }; return ok() }

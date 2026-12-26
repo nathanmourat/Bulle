@@ -11,6 +11,8 @@ let clipOptions = OptGroup(name: "Presse-papiers", symbol: "doc.on.clipboard", l
     tog("clip.keep", "Garder l'historique après un redémarrage", "Écrit chiffré sur ce Mac. La clé est dans ton trousseau.", then: { Clipboard.shared.persist() }),
     rows("clip.never", "Ne jamais retenir ces apps", "Un nom d'app par ligne. Les gestionnaires de mots de passe sont déjà ignorés.", ""),
     tog("clip.clean", "Retirer le suivi des adresses copiées", "utm_source, fbclid, gclid… sont ôtés de l'historique de Bulle."),
+    tog("clip.share", "Partager les copies de texte avec un autre Mac", "Même réseau, chiffré avec un code. Règle-le dans « Relier les copies de deux Mac ».", then: { Twin.shared.update() }),
+    tog("clip.shareLive", "Une copie de l'autre Mac est prête à coller", "Sinon elle va seulement dans l'historique."),
     tog("clip.toast", "Confirmer chaque copie, discrètement"),
     tog("clip.titles", "Titre des pages pour les liens copiés", "Bulle ouvre alors chaque adresse copiée pour lire son titre."),
     tog("clip.abbr", "Remplacer les abréviations pendant la frappe", "Bulle lit alors les touches pour reconnaître tes abréviations. Rien n'est enregistré. Les champs de mot de passe restent invisibles pour elle.", then: { Abbrev.sync() }),

@@ -67,13 +67,13 @@ final class Clipboard: ObservableObject {
         guard types.isDisjoint(with: Self.ignored) else { return }
         if types.contains(NSPasteboard.PasteboardType.fileURL.rawValue) {
             let urls = p.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-            if !urls.isEmpty { add(.files(urls)) }
+            if !urls.isEmpty { add(.files(urls)); ClipAuto.shared.run(.files(urls), source) }
         } else if let text = p.string(forType: .string) {
-            if text.count <= 50_000, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { add(.text(opt("clip.clean") ? TextTools.untrack(text) : text)) }
+            if text.count <= 50_000, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { let t = opt("clip.clean") ? TextTools.untrack(text) : text; add(.text(t)); Twin.shared.share(t); ClipAuto.shared.run(.text(text), source) }
         } else if let raw = p.data(forType: .png) ?? p.data(forType: .tiff), raw.count < 40_000_000 {
             DispatchQueue.global(qos: .utility).async {
                 guard let png = NSBitmapImageRep(data: raw)?.representation(using: .png, properties: [:]), png.count < 15_000_000 else { return }
-                DispatchQueue.main.async { self.add(.image(png)) }
+                DispatchQueue.main.async { self.add(.image(png)); ClipAuto.shared.run(.image(png), self.source) }
             }
         }
     }
@@ -94,6 +94,20 @@ final class Clipboard: ObservableObject {
             guard let h = await Web.text(u, "titre d'un lien copié"), let m = h.firstMatch(of: /(?is)<title[^>]*>(.*?)<\/title>/), let i = self.items.firstIndex(where: { $0.id == id }) else { return }
             self.items[i].title2 = Rss.clean(m.1)
         }
+    }
+
+    /// Remplace la copie toute fraîche par sa version transformée, sans la relire comme une nouvelle copie.
+    func replace(_ old: String, _ new: String) {
+        guard NSPasteboard.general.changeCount == count else { return }
+        copy(new); count = NSPasteboard.general.changeCount
+        if let i = items.indices.first, items[i].text == old || items[i].text == TextTools.untrack(old) { items.remove(at: i) }
+        add(.text(new))
+    }
+    /// Texte arrivé d'un autre Mac : dans l'historique, et prêt à coller seulement si c'est demandé.
+    func receive(_ t: String, from: String) {
+        guard Prefs.shared.clipboard, pausedUntil.map({ $0 < Date() }) ?? true else { return }
+        if opt("clip.shareLive") { copy(t); count = NSPasteboard.general.changeCount }
+        let mine = source; source = from; add(.text(t)); source = mine
     }
 
     /// Pause de l'historique jusqu'à cette heure.

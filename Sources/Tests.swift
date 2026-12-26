@@ -1,3 +1,4 @@
+import Network
 #if DEBUG
 import AppKit
 import SwiftUI
@@ -429,6 +430,58 @@ enum Tests {
         same([Gauge2.link("https://api.exemple.fr/x a.b")?.host(), Gauge2.link("http://exemple.fr")?.host(), Gauge2.link("https://moi@exemple.fr/")?.host()], ["api.exemple.fr", nil, nil], "adresse d'un widget")
         same([Gauge2.dig(["a": [["b": 1.5]]], "a.0.b"), Gauge2.dig(["a": true], "a"), Gauge2.dig(["a": 1], "x")], [(1.5).formatted(), "oui", nil], "valeur dans une réponse")
         same(Gauge2.days("12/3/2026", Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 23))!), 10, "jours avant une date")
+
+        do {
+        func tool(_ p: String, _ a: [String]) { let x = Process(); x.executableURL = URL(fileURLWithPath: p); x.arguments = a; try? x.run(); x.waitUntilExit() }
+        // Recherche enchaînée
+        func chain(_ r: String) -> [String] { Chain.entries(r).map(\.name) }
+        same(chain("bonjour le monde > majuscules"), ["BONJOUR LE MONDE"], "suite : texte"); same(chain("12*3 > fois 2"), [Fmt.n(72, 6)], "suite : calcul puis produit")
+        same(Chain.parse("b\nA\nb > trier > uniques").flatMap { Chain.preview($0.from, $0.steps)?.text }, "A\nb", "suite : lignes"); same(chain("abc > remplacer b par z"), ["azc"], "suite : remplacer")
+        same(chain("3 > 2"), [], "une comparaison n'est pas une suite"); same(chain("a > truc > copier"), [], "étape inconnue"); same(chain("> ls > x"), [], "commande de terminal laissée tranquille")
+        same(chain("bonjour >").count > 4, true, "suite : propositions"); same(chain("bonjour > maj"), ["En majuscules"], "suite : début d'étape"); same(chain("/tmp > comp"), ["Compresser"], "suite : étape d'un fichier")
+        same(Chain.preview(.text("a"), [Chain.step("traduire anglais")!]) == nil, true, "suite : la traduction attend Entrée"); same(Chain.step("fois") == nil, true, "étape sans son nombre")
+        same(Set(Chain.verbs.flatMap(\.names)).count, Chain.verbs.flatMap(\.names).count, "étapes sans doublon")
+        // Images par contenu
+        let pics = [SeenImage(path: "/a", date: 1, what: ["dog", "beach"]), SeenImage(path: "/b", date: 2, what: ["musical_instrument"], words: "Facture EDF"), SeenImage(path: "/c", date: 3, what: ["dog"])]
+        same([Seen.match(pics, "chien", Seen.labels("chien")), Seen.match(pics, "chiens plage", Seen.labels("chiens plage")), Seen.match(pics, "facture", Seen.labels("facture")), Seen.match(pics, "instrument", Seen.labels("instrument"))].map { $0.map(\.path) }, [["/c", "/a"], ["/a"], ["/b"], ["/b"]], "images par contenu")
+        same(Seen.labels("zorglub") == nil, true, "mot absent : traduit ensuite")
+        let sign = NSImage(size: NSSize(width: 700, height: 200), flipped: false) { r in NSColor.white.setFill(); r.fill(); ("FACTURE 2026" as NSString).draw(at: NSPoint(x: 40, y: 60), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 72), .foregroundColor: NSColor.black]); return true }
+        let shot = FileManager.default.temporaryDirectory.appending(path: "essai-\(UUID().uuidString).png"); try? sign.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }?.write(to: shot)
+        same(Seen.look(shot).1.contains("2026"), true, "mot lu dans une image"); same(Seen.look(shot).0.isEmpty, false, "contenu reconnu dans une image"); try? FileManager.default.removeItem(at: shot)
+        // Historique d'un navigateur
+        let place = FileManager.default.temporaryDirectory.appending(path: "essai-\(UUID().uuidString)"); try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        let hist = place.appending(path: "History"); tool("/usr/bin/sqlite3", [hist.path, "CREATE TABLE urls(url TEXT, title TEXT, hidden INT, last_visit_time INT); INSERT INTO urls VALUES('https://a.fr/x','Panneaux solaires',0,1),('https://b.fr/50%','Solaire à 50% prix',0,2),('https://c.fr','caché solaire',1,3);"])
+        same(Past.read(hist, .chrome, ["solaire"]).map(\.0), ["https://b.fr/50%", "https://a.fr/x"], "historique : récent d'abord"); same(Past.read(hist, .chrome, ["50%"]).count, 1, "historique : % est un caractère"); same(Past.read(hist, .chrome, ["' OR 1=1 --"]).count, 0, "historique : guillemet sans effet"); same(Past.read(hist, .chrome, ["panneaux", "a.fr"]).count, 1, "historique : deux mots"); same(Past.read(place.appending(path: "rien"), .chrome, ["a"]).count, 0, "historique absent")
+        let safari = place.appending(path: "History.db"); tool("/usr/bin/sqlite3", [safari.path, "CREATE TABLE history_items(id INT, url TEXT); CREATE TABLE history_visits(history_item INT, title TEXT, visit_time REAL); INSERT INTO history_items VALUES(1,'https://a.fr'); INSERT INTO history_visits VALUES(1,'Vieux',1),(1,'Neuf',2);"])
+        same(Past.read(safari, .safari, ["neuf"]).map(\.1), ["Neuf"], "historique de Safari")
+        // Copies automatiques et partagées
+        let track = "https://a.fr/p?utm_source=x&id=2"
+        same(ClipAuto.result(track, "Safari", [ClipRule(genre: ClipKind.link.rawValue, geste: "suivi"), ClipRule(geste: "epingler")]).text, "https://a.fr/p?id=2", "copie : suivi retiré"); same(ClipAuto.result(track, "Safari", [ClipRule(geste: "epingler")]).acts.count, 1, "copie : action")
+        same(ClipAuto.result(" a ", "Notes", [ClipRule(app: "aperçu", geste: "maj"), ClipRule(contient: "z", geste: "maj"), ClipRule(geste: "maj", on: false), ClipRule(app: "notes", geste: "bords")]).text, "a", "copie : règles écartées")
+        let k1 = Twin.key("abcd-efgh-jklm"), k2 = Twin.key("ABCDEFGHJKLN"), par = Twin.Parcel(t: "été", d: Date().timeIntervalSince1970, n: "1", h: "Mac"), shut = Twin.seal(par, k1)!
+        same(Twin.unseal(shut, Twin.key("ABCD EFGH JKLM")), par, "copie partagée : code sans tirets"); same(Twin.unseal(shut, k2), nil, "copie partagée : autre code"); same(Twin.unseal(shut, k1, now: Date().addingTimeInterval(300)), nil, "copie partagée : trop vieille"); same([Twin.good(Twin.newCode()), Twin.good("court")], [true, false], "code partagé")
+        var bent = shut; bent[bent.count - 1] ^= 1; same(Twin.unseal(bent, k1), nil, "copie partagée : abîmée"); same([Twin.shared.fresh("x1"), Twin.shared.fresh("x1")], [true, false], "copie partagée : jamais deux fois")
+        var came: Data?, big = Twin.seal(Twin.Parcel(t: String(repeating: "é", count: 29_000), d: Date().timeIntervalSince1970, n: "2", h: "Mac"), k1)!
+        if let l = try? NWListener(using: { let p = NWParameters.tcp; p.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any); return p }()) {
+            l.newConnectionHandler = { c in c.start(queue: .main); Twin.receive(c) { came = $0 } }
+            l.stateUpdateHandler = { s in if case .ready = s, let p = l.port { Twin.send(big, to: .hostPort(host: "127.0.0.1", port: p)) } }
+            l.start(queue: .main); let end = Date().addingTimeInterval(6); while came == nil, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }; l.cancel()
+        }
+        same(came, big, "copie partagée : aller par le réseau"); big = Data()
+        // Rangement
+        let old = Date().addingTimeInterval(-40 * 86_400), day = Calendar.current.dateComponents([.year], from: old).year!
+        let desk: [TidyRules.File] = [(URL(fileURLWithPath: "/d/a.png"), old), (URL(fileURLWithPath: "/d/cours.pdf"), Date()), (URL(fileURLWithPath: "/d/x.dmg"), Date()), (URL(fileURLWithPath: "/d/y.png.crdownload"), old), (URL(fileURLWithPath: "/d/.cache.png"), old)]
+        let laws = [TidyRule(dossier: "/d", genre: "Images", vers: "Images/{année}"), TidyRule(dossier: "/d", genre: "Installateurs", jours: 30, vers: "Vieux"), TidyRule(dossier: "/d", contient: "td, cours", vers: "/e/{extension}"), TidyRule(dossier: "/d", contient: "a", vers: "Autre")]
+        same(TidyRules.plan(laws) { _ in desk }.map { [$0.file.lastPathComponent, $0.dir.path] }, [["a.png", "/d/Images/\(day)"], ["cours.pdf", "/e/pdf"]], "règles de rangement")
+        same(TidyRules.plan([TidyRule(dossier: "/d", vers: "../..")]) { _ in desk }.count, 0, "rangement : jamais au-dessus"); same(TidyRules.files(URL(fileURLWithPath: "/")).count, 0, "rangement : pas la racine")
+        var law = laws[0]; law.auto = true; same(law.alone, false, "règle seule : pas sans aperçu"); law.vu = law.sign; same(law.alone, true, "règle seule : aperçu vu"); law.vers = "Z"; same(law.alone, false, "règle seule : changée, à revoir")
+        let f1 = place.appending(path: "un.txt"), f2 = place.appending(path: "deux.txt"), to = place.appending(path: "X/Y"); try? Data("1".utf8).write(to: f1); try? Data("2".utf8).write(to: f2)
+        let was = TidyLog.shared.list; same(TidyLog.shared.run("essai", [(f1, to), (f2, to)]), 2, "rangé"); try? Data("neuf".utf8).write(to: f2)
+        let undone = TidyLog.back(TidyLog.shared.list[0]); same([undone.done, undone.stuck.count], [1, 1], "annulation : place prise respectée"); same(try? String(contentsOf: f2, encoding: .utf8), "neuf", "annulation : rien d'écrasé"); same(FileManager.default.fileExists(atPath: to.appending(path: "deux.txt").path), true, "annulation : fichier gardé"); TidyLog.shared.list = was
+        same(FilePane.read(place, hidden: false, order: 0)?.first?.url.lastPathComponent, "X", "volet : dossiers d'abord"); same(FilePane.read(place.appending(path: "absent"), hidden: false, order: 0) == nil, true, "volet : dossier illisible")
+        try? FileManager.default.removeItem(at: place)
+        same(TabGroup.pages([.init(window: 1, index: 1, title: "A", url: "https://a.fr"), .init(window: 1, index: 2, title: "A", url: "https://a.fr"), .init(window: 1, index: 3, title: "", url: "chrome://settings")]).map(\.url), ["https://a.fr"], "groupe d'onglets")
+        }
 
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {

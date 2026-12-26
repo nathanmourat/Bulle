@@ -25,6 +25,9 @@ let searchOptions = OptGroup(name: "Recherche", symbol: "magnifyingglass", list:
     tog("search.windows", "Fenêtres ouvertes", "", true, then: again),
     tog("search.tabs", "Onglets de Safari, Chrome et Brave", "macOS demande l'accord une fois par navigateur.", then: again),
     tog("search.bookmarks", "Favoris de Chrome et Brave", "Ceux de Safari demandent l'accès complet au disque.", then: again),
+    tog("search.past", "Historique des navigateurs", "Pages déjà vues dans Chrome, Brave, Edge, Vivaldi, Arc et Firefox, lues sur ce Mac seulement. Safari demande l'accès complet au disque.", then: again),
+    tog("see.on", "Images retrouvées par ce qu'on y voit", "Bulle lit tes images sur ce Mac, sur secteur, par petits lots. Rien n'est envoyé.", then: { if opt("see.on") { Seen.shared.scan(80) } else { Seen.shared.forget() } }),
+    rows("see.folders", "Dossiers d'images à lire", "Un dossier par ligne. macOS peut demander ton accord pour chacun.", "~/Pictures\n~/Desktop\n~/Downloads"),
     tog("search.contacts", "Contacts", "", then: { if opt("search.contacts") { CNContactStore().requestAccess(for: .contacts) { _, _ in } } }),
     tog("search.events", "Événements et rappels", "Si Bulle a déjà accès au calendrier.", true, then: again),
 ])
@@ -126,7 +129,7 @@ enum SearchMore {
     static func copy(_ id: String, _ name: String, _ symbol: String, _ detail: String, _ text: String, icon: NSImage? = nil) -> Entry { entry(id, name, symbol, detail, icon: icon, value: text) { Clipboard.shared.copy(text); Toast.show("doc.on.doc", "Copié", seconds: 2) } }
 
     static func instant(_ raw: String, _ q: String) -> [Entry] {
-        var out: [Entry] = []
+        var out = Chain.entries(raw)
         let p = raw.split(separator: " ", maxSplits: 1).map(String.init), head = LauncherModel.fold(p[0]), rest = p.count > 1 ? p[1] : ""
         for (k, v) in optPairs("search.aliases") where LauncherModel.fold(k) == q { if let e = target(k, v) { out.append(e) } }
         for (k, v) in optPairs("search.words") where LauncherModel.fold(k) == q {
@@ -192,7 +195,7 @@ enum SearchMore {
 
     // MARK: Réponses qui arrivent un peu après
 
-    static let order = ["trad", "fenetres", "onglets", "favoris", "contacts", "agenda", "suggestions"]
+    static let order = ["trad", "fenetres", "onglets", "favoris", "images", "historique", "contacts", "agenda", "suggestions"]
     static func later(_ raw: String, _ q: String, _ put: @escaping (String, [Entry]) -> Void) {
         let p = raw.split(separator: " ", maxSplits: 1).map(String.init)
         if p.count == 2, ["trad", "traduire", "traduis"].contains(LauncherModel.fold(p[0])) {
@@ -205,6 +208,8 @@ enum SearchMore {
         guard q.count >= 3 else { return }
         if opt("search.tabs") { for r in NSWorkspace.shared.runningApplications { if let id = r.bundleIdentifier, Tabs.handles(id) { Tabs.list(id) { l in put("onglets", l.filter { LauncherModel.fold($0.title + " " + $0.url).contains(q) }.prefix(3).map { t in entry("onglet:" + id + t.id, t.title, "square.on.square", "Onglet de \(r.localizedName ?? "") · \(URL(string: t.url)?.host() ?? "")", icon: r.icon) { Tabs.select(id, t) } }) } } } }
         if opt("search.bookmarks") { DispatchQueue.global(qos: .userInitiated).async { let l = Bookmarks.all().filter { LauncherModel.fold($0.name + " " + $0.url).contains(q) }.prefix(3); DispatchQueue.main.async { put("favoris", l.map { b in entry("favori:" + b.url, b.name, "bookmark", b.url) { if let u = URL(string: b.url) { NSWorkspace.shared.open(u) } } }) } } }
+        if opt("see.on"), !Safe.sharing { Task { @MainActor in put("images", await Seen.shared.find(raw).prefix(4).map { x in var e = LauncherModel.file(x.path); e.detail = LauncherModel.fold(x.words).contains(q) ? "Image où ce mot est écrit" : "Image trouvée par son contenu"; return e }) } }
+        if opt("search.past"), !Safe.sharing { DispatchQueue.global(qos: .userInitiated).async { let l = Past.search(raw).prefix(4); DispatchQueue.main.async { put("historique", l.map { v in entry("vu:" + v.url, v.title, "clock.arrow.circlepath", "Déjà vu dans \(v.browser) · " + (URL(string: v.url)?.host() ?? "")) { if let u = URL(string: v.url) { NSWorkspace.shared.open(u) } } }) } } }
         if opt("search.contacts"), CNContactStore.authorizationStatus(for: .contacts) == .authorized {
             DispatchQueue.global(qos: .userInitiated).async {
                 let keys = [CNContactGivenNameKey, CNContactFamilyNameKey, CNContactOrganizationNameKey, CNContactPhoneNumbersKey, CNContactEmailAddressesKey] as [CNKeyDescriptor]
@@ -418,6 +423,7 @@ enum EntryActions {
             pop.add("Copier", symbol: "doc.on.doc") { Clipboard.shared.copy(t) }
             if let c = e.clip { ClipActions.fill(pop, c) }
         }
+        pop.add("Enchaîner…", symbol: "arrow.triangle.branch") { if files.isEmpty { m.query = (e.value.nilIfEmpty ?? e.clip?.text ?? e.name).replacingOccurrences(of: "\n", with: " ") + " > " } else { Chain.held = files; m.query = "choix > " } }
         pop.line()
         if e.kind == .app { pop.add("Garder dans le dock", symbol: "dock.rectangle") { DockModel.shared.setPinned(e.id, true) } }
         if e.kind == .app || e.kind == .file { pop.add("Donner un synonyme…", symbol: "character.textbox") { if let k = Ask.text("Mot pour « \(e.name) »", "Taper ce mot dans la recherche le trouvera.", ""), !k.isEmpty { setOpt("search.aliases", optS("search.aliases") + "\n\(k) = \(e.kind == .app ? e.name : e.id)") } } }

@@ -35,7 +35,7 @@ final class LauncherModel: ObservableObject {
     @Published var kind: ClipKind? { didSet { selection = 0; search() } }
     @Published var marked: Set<String> = []                                  // choisis avec ⌘ + clic
     private var base: [Entry] = [], tail: [Entry] = [], files: [Entry] = [], late: [String: [Entry]] = [:]
-    private func compose() { results = base + files + SearchMore.order.flatMap { late[$0] ?? [] } + tail }
+    private func compose() { var ids = Set<String>(); results = (base + files + SearchMore.order.flatMap { late[$0] ?? [] } + tail).filter { ids.insert($0.id).inserted } }
 
     var grid: Bool { query.isEmpty && !clips && filters.isEmpty }
     var visible: [Entry] { grid ? apps : results }

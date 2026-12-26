@@ -399,13 +399,7 @@ enum Tidy {
         let g = Dictionary(grouping: l, by: FileOps.kind)
         guard !l.isEmpty else { Toast.show("checkmark", "Rien à ranger"); return }
         guard AskMore.confirm("Ranger \(l.count) fichiers par type ?", g.sorted { $0.value.count > $1.value.count }.map { "\($0.key) : \($0.value.count)" }.joined(separator: "\n") + "\n\nUn dossier par type, dans « \(dir.lastPathComponent) ». Rien n'est supprimé.", ok: "Ranger") else { return }
-        var back: [(URL, URL)] = []
-        for (k, files) in g {
-            let d = dir.appending(path: k)
-            try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
-            for f in files { if let n = FileOps.move([f], to: d).first { back.append((n, f)) } }
-        }
-        Toast.show("folder", "\(back.count) fichiers rangés", seconds: 15, button: "Annuler") { back.forEach { try? FileManager.default.moveItem(at: $0.0, to: $0.1) } }
+        TidyLog.shared.told(TidyLog.shared.run("Ranger par type", g.flatMap { k, l in l.map { ($0, dir.appending(path: k)) } }))
     }
     static func forgotten() {
         let old = Date().addingTimeInterval(-14 * 86400), k: Set<URLResourceKey> = [.addedToDirectoryDateKey, .contentAccessDateKey]
