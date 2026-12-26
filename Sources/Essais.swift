@@ -17,7 +17,7 @@ import CoreWLAN
         let p = what.split(separator: ":", maxSplits: 1).map { (x: Substring) -> String in String(x) }
         lines = []; to = p.last ?? ""
         Task { @MainActor in
-            switch p.first { case "son": await sound(); case "bluetooth": await bluetooth(); case "wifi": await wifi(); case "maj": await upgrade(); default: break }
+            switch p.first { case "son": await sound(); case "bluetooth": await bluetooth(); case "wifi": await wifi(); case "maj": await upgrade(); case "airpods": await airpods(); case "ecoute": Bluetooth.shared.refresh(); await wait(3); for d in Bluetooth.shared.devices where d.connected { note("\(d.name) : \(Listening.raw(d.id)), modes proposés \(Listening.modes().map(\.name))") }; default: break }
             note("FIN")
         }
     }
@@ -101,6 +101,55 @@ import CoreWLAN
         guard u.release != nil else { return }
         u.install(); _ = await until(120) { !u.busy }
         note("après installation : \(u.step)")
+    }
+
+    // MARK: Écouteurs
+
+    /// Écouteurs connectés, sinon le casque favori : connexion, batterie, sortie du son, volume d'une app, modes d'écoute.
+    private static func airpods() async {
+        let b = Bluetooth.shared, s = Sound.shared, v0 = Audio.volume, m0 = Audio.muted
+        // Le numéro d'une sortie change à chaque connexion ; son identifiant reste.
+        func uid() -> String { s.outputs.first { $0.id == s.output }?.uid ?? "" }
+        let out0 = uid()
+        b.refresh(); _ = await until(5) { !b.devices.isEmpty }
+        guard let d = b.devices.first(where: { $0.connected && ($0.symbol.contains("airpods") || $0.symbol == "headphones") }) ?? b.devices.first(where: { $0.id == Prefs.shared.favoriteDevice }) else { return check(false, "aucun écouteur") }
+        func pods() -> BTDevice? { b.devices.first { $0.id == d.id } }
+        let already = d.connected
+        note("départ : \(d.name), niveaux \(d.levels), \(already ? "déjà connecté" : "pas connecté"), sortie \(s.outputs.first { $0.uid == out0 }?.name ?? "?"), volume \(f(v0))")
+        if already { b.toggle(d.id); _ = await until(15) { b.busy.isEmpty }; await wait(3); check(pods()?.connected == false, "déconnecter : « \(Toast.shared.item?.text ?? "") »") }
+        if pods()?.connected != true {
+            let t = Date(); b.toggle(d.id); _ = await until(40) { b.busy.isEmpty }; await wait(1)
+            guard pods()?.connected == true else { return check(false, "connecter : « \(Toast.shared.item?.text ?? "") » en \(Int(Date().timeIntervalSince(t))) s") }
+            check(true, "connecter, en \(Int(Date().timeIntervalSince(t))) s : « \(Toast.shared.item?.text ?? "") »")
+        }
+        check(await until(20) { b.refresh(); return pods()?.battery != nil }, "batterie : \(pods()?.battery ?? "aucune"), lue \(pods()?.levels ?? []), nom \(pods()?.name ?? "?")")
+        _ = await until(12) { s.outputs.contains { $0.bluetooth } }
+        guard let air = s.outputs.first(where: { $0.bluetooth }), let mac = s.outputs.first(where: { !$0.bluetooth }) else { return check(false, "les écouteurs ne sont pas dans les sorties : \(s.outputs.map(\.name))") }
+        note("sorties proposées : \(s.outputs.count) ; sortie après connexion : \(s.output == air.id ? "écouteurs" : "Mac")")
+        s.choose(mac); check(await until(4) { s.output == mac.id }, "passer le son sur le Mac"); await wait(1)
+        s.choose(air); check(await until(4) { s.output == air.id }, "passer le son sur les écouteurs"); await wait(1.5)
+        let va = Audio.volume, ma = Audio.muted
+        Status.shared.setVolume(0.12); await wait(0.6); check(near(Audio.volume, 0.12) || abs(Audio.volume - 0.12) < 0.04, "volume des écouteurs à 12 % : \(f(Audio.volume))")
+        _ = await until(6) { s.readApps(); return s.apps.contains { $0.name == "EssaiSon" } }
+        if let app = s.apps.first(where: { $0.name == "EssaiSon" }) {
+            let base = await level(app.id, air.uid); check(base > 0.02, "l'app d'essai joue dans les écouteurs : \(f(base))")
+            s.setGain(app.id, 0.5, save: false); await wait(1.5); let l = await level(Sound.me.first, air.uid); check(near(l, base / 2), "volume de l'app à 50 % : \(f(l)), attendu \(f(base / 2))")
+            s.choose(mac); _ = await until(4) { s.output == mac.id }; await wait(2); let k = await level(Sound.me.first, mac.uid); check(near(k, base / 2), "réglage gardé en changeant de sortie : \(f(k))")
+            s.choose(air); _ = await until(4) { s.output == air.id }; await wait(1.5)
+            s.setGain(app.id, 1, save: false)
+        } else { check(false, "app d'essai introuvable") }
+        let modes = Listening.modes(), was = modes.first { $0.on }
+        note("modes d'écoute : \(modes.map { $0.name + ($0.on ? " (actif)" : "") })")
+        if modes.isEmpty { note("réponse de macOS : \(Listening.raw(d.id))") }
+        if let was, let other = modes.first(where: { !$0.on }) {
+            Listening.set(other.key); check(await until(5) { Listening.modes().first { $0.on }?.key == other.key }, "passer en « \(other.name) »"); await wait(1)
+            Listening.set(was.key); check(await until(5) { Listening.modes().first { $0.on }?.key == was.key }, "revenir en « \(was.name) »")
+        }
+        Audio.volume = va; Audio.muted = ma; await wait(0.4)
+        if !already { b.toggle(d.id); _ = await until(15) { b.busy.isEmpty }; await wait(2); check(pods()?.connected == false, "déconnecter") }
+        if let back = s.outputs.first(where: { $0.uid == out0 }), uid() != out0 { s.choose(back); _ = await until(4) { uid() == out0 } }
+        if uid() == out0 { Audio.volume = v0; Audio.muted = m0; await wait(0.4) }
+        check(uid() == out0 && abs(Audio.volume - v0) < 0.04 && Audio.muted == m0, "tout est remis : volume \(f(Audio.volume)), muet \(Audio.muted)")
     }
 
     // MARK: Bluetooth

@@ -135,25 +135,29 @@ enum BTMore {
     enum Place { static var last: CLLocationCoordinate2D? { guard let c = Net.shared.place else { return nil }; return CLLocationCoordinate2D(latitude: (c.latitude * 1000).rounded() / 1000, longitude: (c.longitude * 1000).rounded() / 1000) } }
 }
 
-/// Réduction de bruit, par une voie non documentée d'AVFoundation. Rien ne se passe si elle a changé.
+/// Réduction de bruit, par des fonctions non documentées d'IOBluetooth. Rien ne s'affiche si elles changent ou si l'écouteur n'en a pas.
 enum Listening {
-    static let names = ["AVOutputDeviceBluetoothListeningModeNormal": "Normal", "AVOutputDeviceBluetoothListeningModeActiveNoiseCancellation": "Réduction de bruit", "AVOutputDeviceBluetoothListeningModeAudioTransparency": "Transparence", "AVOutputDeviceBluetoothListeningModeAutomatic": "Adaptatif"]
-    private static var device: NSObject? {
-        guard let c = NSClassFromString("AVOutputContext") as? NSObject.Type, let x = call(c, "sharedSystemAudioContext"), let l = call(x, "outputDevices") as? [NSObject] else { return nil }
-        return l.first { $0.responds(to: NSSelectorFromString("availableBluetoothListeningModes")) && !((call($0, "availableBluetoothListeningModes") as? [String]) ?? []).isEmpty }
+    static let names = ["1": "Normal", "2": "Réduction de bruit", "3": "Transparence"]
+    private static func yes(_ d: IOBluetoothDevice, _ k: String) -> Bool { d.responds(to: NSSelectorFromString(k)) && d.value(forKey: k) as? Bool == true }
+    private static var device: IOBluetoothDevice? {
+        Bluetooth.shared.devices.lazy.filter(\.connected).compactMap { BTMore.raw($0.id) }.first { $0.responds(to: NSSelectorFromString("setListeningMode:")) && (yes($0, "isANCSupported") || yes($0, "isTransparencySupported")) }
     }
-    private static func call(_ o: NSObject, _ s: String) -> NSObject? { let k = NSSelectorFromString(s); return o.responds(to: k) ? o.perform(k)?.takeUnretainedValue() as? NSObject : nil }
-    private static func call(_ o: NSObject.Type, _ s: String) -> NSObject? { let k = NSSelectorFromString(s); return o.responds(to: k) ? (o as AnyObject).perform(k)?.takeUnretainedValue() as? NSObject : nil }
+    #if DEBUG
+    static func raw(_ id: String) -> String {
+        guard let d = BTMore.raw(id) else { return "appareil introuvable" }
+        return ["isANCSupported", "isTransparencySupported", "listeningMode"].map { k in "\(k) = " + (d.responds(to: NSSelectorFromString(k)) ? "\(d.value(forKey: k) ?? "nil")" : "absent") }.joined(separator: ", ")
+    }
+    #endif
     static func modes() -> [(key: String, name: String, on: Bool)] {
         guard let d = device else { return [] }
-        let now = call(d, "currentBluetoothListeningMode") as? String
-        return ((call(d, "availableBluetoothListeningModes") as? [String]) ?? []).map { ($0, names[$0] ?? $0, $0 == now) }
+        let now = d.responds(to: NSSelectorFromString("listeningMode")) ? "\(d.value(forKey: "listeningMode") ?? "")" : ""
+        return ["1", yes(d, "isANCSupported") ? "2" : nil, yes(d, "isTransparencySupported") ? "3" : nil].compactMap { $0 }.map { ($0, names[$0] ?? $0, $0 == now) }
     }
     static func set(_ k: String) {
-        let s = NSSelectorFromString("setCurrentBluetoothListeningMode:error:")
-        guard let d = device, d.responds(to: s), let i = d.method(for: s) else { return }
-        let ok = unsafeBitCast(i, to: (@convention(c) (NSObject, Selector, NSString, UnsafeMutableRawPointer?) -> Bool).self)(d, s, k as NSString, nil)
-        Toast.show("ear", ok ? names[k] ?? k : "Les écouteurs ont refusé", seconds: 2)
+        let s = NSSelectorFromString("setListeningMode:")
+        guard let d = device, let n = UInt8(k), let i = d.method(for: s) else { return }
+        unsafeBitCast(i, to: (@convention(c) (NSObject, Selector, UInt8) -> Void).self)(d, s, n)
+        Toast.show("ear", names[k] ?? k, seconds: 2)
     }
     static func next() { let l = modes(); guard !l.isEmpty else { Toast.show("ear", "Aucun écouteur avec réduction de bruit"); return }; set(l[((l.firstIndex { $0.on } ?? -1) + 1) % l.count].key) }
 }

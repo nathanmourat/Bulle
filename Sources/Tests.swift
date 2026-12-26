@@ -256,6 +256,9 @@ enum Tests {
 
         same(SelfCheck.run().filter { !$0.1 }.map(\.0), [], "tout ce dont Bulle dépend existe"); 
         same(["bulle.1", "CADefaultDeviceAggregate-46939-0", "BuiltInSpeakerDevice"].map(Sound.hidden), [true, true, false], "les sorties internes sont cachées")
+        let bt = Bluetooth.report(["SPBluetoothDataType": [["device_connected": [["Mes écouteurs": ["device_address": "AA:BB:CC:DD:EE:01", "device_batteryLevelLeft": "100\u{a0}%", "device_batteryLevelRight": "9%", "device_batteryLevelCase": "84 %"]]], "device_not_connected": [["Souris": ["device_address": "aa-bb-cc-dd-ee-02"]]]]]])
+        same(bt.levels, ["AA:BB:CC:DD:EE:01": "G 100 % · D 9 % · boîtier 84 %"], "batteries, avec toutes les espaces"); same(bt.names["AA:BB:CC:DD:EE:02"], "Souris", "nom choisi dans macOS")
+        same(BTDevice(id: "", name: "", symbol: "", connected: true, battery: bt.levels.values.first).levels, [100, 9, 84], "niveaux relus")
         // Le certificat de signature ne quitte jamais le Mac de l'utilisateur : GitHub ne l'a pas.
         if ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true" { print("Sauté sur GitHub : date du certificat local") } else { same(Versions.expiry.map { $0 > Date() }, true, "date du certificat local"); same(Versions.refusal(Bundle.main.bundleURL, wanted: "99.0")?.contains("99.0"), true, "version annoncée différente refusée") }
         same(Opts.groups.flatMap(\.list).filter { !$0.accepts($0.standard) }.map(\.id), [], "type des réglages d'origine"); same(tog("x", "x").accepts("oui"), false, "réglage abîmé repéré")

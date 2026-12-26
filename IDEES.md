@@ -699,7 +699,7 @@
 561. ★ Panneau AirPods : niveau de chaque écouteur et du boîtier → ✅
 562. ★ Raccourci propre à chaque appareil → ✅
 563. ★ Associer un nouvel appareil depuis Bulle → ✅
-564. Mode de réduction de bruit des AirPods *(difficile)* → ✅ écrit, 🔸 non essayé : aucun AirPods essayé
+564. Mode de réduction de bruit des AirPods *(difficile)* → ✅ écrit, 🔸 non essayé : les écouteurs essayés n'ont pas de réduction de bruit
 565. Oublier un appareil → ✅
 566. Renommer un appareil → ✅
 567. Icône personnelle par appareil → ✅

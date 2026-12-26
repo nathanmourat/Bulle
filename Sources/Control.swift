@@ -505,7 +505,7 @@ private struct BatteryPage: View {
         chart
         HStack(spacing: 8) {
             stat("Puissance", "\(String(format: "%.1f", power.watts).replacingOccurrences(of: ".", with: ",")) W")
-            stat("Capacité", power.health.map { $0.replacingOccurrences(of: "%", with: " %") } ?? "…")
+            stat("Capacité", power.health.map { $0.filter(\.isNumber) + " %" } ?? "…")
             stat("Cycles", power.cycles.map(String.init) ?? "?")
         }
         BatteryMore()
