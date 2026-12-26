@@ -104,6 +104,7 @@ final class Prefs: ObservableObject {
     @Saved("mediaKeys", { MediaKeys.shared.update() }) var mediaKeys = false
     @Saved("favoriteDevice") var favoriteDevice = ""
     @Saved("focusShortcut") var focusShortcut = ""
+    @Saved("showWidgets", { Widgets.shared.sync() }) var showWidgets = true
 
     // Raccourcis, écrans, icônes
     @Saved("numberKeys", { Prefs.shared.shortcutsChanged() }) var numberKeys = NumberKeys.controlOption      // ⌥ + chiffre tape { « ¶ sur un clavier français
@@ -223,10 +224,10 @@ struct Shortcut: Codable, Equatable {
 }
 
 enum Action: String, CaseIterable, Identifiable {
-    case search, menus, switcher, control, clipboard, note, text, mic, headphones, desktop, pomodoro
+    case search, menus, switcher, control, clipboard, note, text, mic, headphones, desktop, widgets, pomodoro
     case left, right, top, bottom, full, center, topLeft, topRight, bottomLeft, bottomRight
     var id: String { rawValue }
-    static let general: [Action] = [.search, .menus, .switcher, .control, .clipboard, .note, .text, .mic, .headphones, .desktop, .pomodoro]
+    static let general: [Action] = [.search, .menus, .switcher, .control, .clipboard, .note, .text, .mic, .headphones, .desktop, .widgets, .pomodoro]
     static let windows: [Action] = [.left, .right, .top, .bottom, .full, .center, .topLeft, .topRight, .bottomLeft, .bottomRight]
 
     var name: String {
@@ -241,6 +242,7 @@ enum Action: String, CaseIterable, Identifiable {
         case .mic: "Couper le micro"
         case .headphones: "Connecter le casque favori"
         case .desktop: "Afficher le bureau"
+        case .widgets: "Afficher ou masquer les widgets"
         case .pomodoro: "Pomodoro"
         case .left: "Moitié gauche"
         case .right: "Moitié droite"
@@ -268,6 +270,7 @@ enum Action: String, CaseIterable, Identifiable {
         case .mic: return .init(key: Shortcut.key("M"), mods: co)
         case .headphones: return .init(key: Shortcut.key("H"), mods: co)
         case .desktop: return .init(key: Shortcut.key("D"), mods: co)
+        case .widgets: return .init(key: Shortcut.key("W"), mods: co)
         case .pomodoro: return .init(key: Shortcut.key("P"), mods: co)
         case .left: return .init(key: kVK_LeftArrow, mods: co)
         case .right: return .init(key: kVK_RightArrow, mods: co)

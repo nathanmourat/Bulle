@@ -36,6 +36,28 @@ enum Tests {
         same(AppMenus.modifiers(12), .control, "menus : ⌃ sans ⌘"); same(AppMenus.key(36), "\r", "menus : retour"); same(AppMenus.key(0), nil, "menus : touche à caractère")
         same(AppMenus.variant(1, of: 0), false, "menus : Rétablir visible"); same(AppMenus.variant(2, of: 0), true, "menus : Tout fermer avec ⌥"); same(AppMenus.variant(8, of: 8), false, "menus : sans raccourci")
 
+        // GIF de 4 × 2 : fond rouge, puis un seul pixel bleu repeint, comme les GIF allégés du web.
+        let gif = FileManager.default.temporaryDirectory.appending(path: "bulle-essai.gif")
+        try? Data(base64Encoded: "R0lGODlhBAACAPEAAP8AAAAA/wD/AAAAACH5BAQAAAAALAAAAAAEAAIAAAIHBEEQBEEQBQAh+QQEGQAAACwDAAAAAQABAAACAkwBADs=")!.write(to: gif)
+        let pic = Picture(gif)
+        same(pic?.delays, [0.1, 0.25], "gif : durées, 0 devient 0,1 s"); same(pic?.ratio, 2, "gif : proportions"); same(pic?.weight(1000), 64, "gif : poids en mémoire"); same(pic?.fit(1000), 1000, "gif : court, gardé en mémoire")
+        func pixel(_ i: CGImage?, _ x: Int) -> [UInt8] {
+            var px = [UInt8](repeating: 0, count: 4 * 8)
+            guard let i, let c = CGContext(data: &px, width: 4, height: 2, bitsPerComponent: 8, bytesPerRow: 16, space: i.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
+            c.interpolationQuality = .none
+            c.draw(i, in: CGRect(x: 0, y: 0, width: 4, height: 2))
+            return Array(px[(x * 4)..<(x * 4 + 3)])
+        }
+        same(pixel(pic?.frame(1, 4), 3), [0, 0, 255], "gif : pixel repeint"); same(pixel(pic?.frame(1, 4), 0), [255, 0, 0], "gif : le reste de l'image est gardé")
+        try? Data("<svg xmlns='http://www.w3.org/2000/svg' width='30' height='10'><rect width='30' height='10' fill='red'/></svg>".utf8).write(to: gif.deletingPathExtension().appendingPathExtension("svg"))
+        let svg = Picture(gif.deletingPathExtension().appendingPathExtension("svg"))
+        same(svg?.ratio, 3, "svg : proportions"); same(svg?.frame(0, 300)?.width, 300, "svg : dessiné à la taille voulue")
+        try? Data("non".utf8).write(to: gif); same(Picture(gif) == nil, true, "fichier qui n'est pas une image")
+        for e in ["gif", "svg"] { try? FileManager.default.removeItem(at: gif.deletingPathExtension().appendingPathExtension(e)) }
+        var wi = ImageWidget(name: "", file: "", ratio: 2)
+        wi.resize(5000, limit: CGSize(width: 1000, height: 300)); same(wi.size, CGSize(width: 600, height: 300), "widget : pas plus grand que l'écran")
+        wi.shape = .circle; wi.resize(10, limit: CGSize(width: 1000, height: 300)); same(wi.size, CGSize(width: 48, height: 48), "widget : taille minimale")
+
         let t = Countdown.shared
         Countdown.silent = true
         t.start(minutes: 0.03, label: "Court"); t.start(minutes: 5, label: "Long")
@@ -67,7 +89,7 @@ enum Tests {
             h.mouse = 300
         }
         same(Shortcut(key: 49, mods: Shortcut.carbon([.control, .option])).label, "⌃⌥Espace", "raccourci")
-        for l in ["V", "N", "T", "M", "H", "D", "P", "C", "U", "I", "J", "K"] { same(Shortcut(key: Shortcut.key(l), mods: 0).label, l, "touche \(l)") }
+        for l in ["V", "N", "T", "M", "H", "D", "P", "C", "U", "I", "J", "K", "W"] { same(Shortcut(key: Shortcut.key(l), mods: 0).label, l, "touche \(l)") }
         let all = Action.allCases.map(\.shortcut).filter { $0.key >= 0 }
         same(all.enumerated().contains { i, s in all.dropFirst(i + 1).contains(s) }, false, "raccourcis en double")
         print("\(total - failed)/\(total) tests réussis")

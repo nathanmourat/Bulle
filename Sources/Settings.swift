@@ -27,16 +27,22 @@ final class Permissions: ObservableObject {
     }
 }
 
+enum SettingsTab { case look, profiles, widgets, functions, keys, system
+    static let shared = Box(SettingsTab.look)
+}
+
 struct SettingsView: View {
+    @ObservedObject private var tab = SettingsTab.shared
     var body: some View {
-        TabView {
-            LookTab().tabItem { Label("Apparence", systemImage: "paintbrush") }
-            ProfilesTab().tabItem { Label("Profils", systemImage: "rectangle.stack") }
-            FunctionsTab().tabItem { Label("Fonctions", systemImage: "switch.2") }
-            KeysTab().tabItem { Label("Raccourcis", systemImage: "keyboard") }
-            SystemTab().tabItem { Label("Système", systemImage: "gearshape") }
+        TabView(selection: $tab.v) {
+            LookTab().tabItem { Label("Apparence", systemImage: "paintbrush") }.tag(SettingsTab.look)
+            ProfilesTab().tabItem { Label("Profils", systemImage: "rectangle.stack") }.tag(SettingsTab.profiles)
+            WidgetsTab().tabItem { Label("Widgets", systemImage: "photo.stack") }.tag(SettingsTab.widgets)
+            FunctionsTab().tabItem { Label("Fonctions", systemImage: "switch.2") }.tag(SettingsTab.functions)
+            KeysTab().tabItem { Label("Raccourcis", systemImage: "keyboard") }.tag(SettingsTab.keys)
+            SystemTab().tabItem { Label("Système", systemImage: "gearshape") }.tag(SettingsTab.system)
         }
-        .frame(width: 560, height: 660)
+        .frame(width: 700, height: 660)
     }
 }
 
@@ -87,7 +93,7 @@ private struct LookTab: View {
     }
 }
 
-private func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ text: String) -> some View {
+func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ text: String) -> some View {
     LabeledContent(title) {
         HStack {
             Slider(value: value, in: range).labelsHidden().accessibilityLabel(title)

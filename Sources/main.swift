@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         buildDocks()
         buildStatusItem()
         Agenda.shared.start()
+        Widgets.shared.start()
 
         LauncherModel.shared.close = { [weak self] in self?.setLauncher(false) }
         ControlModel.shared.close = { [weak self] in self?.setControl(false) }
@@ -66,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.buildDocks()
             self?.placeIsland()
+            Widgets.shared.sync()
         }
         let c = NSWorkspace.shared.notificationCenter
         for n in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
@@ -142,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case .mic: Sound.shared.toggleMic()
         case .headphones: Bluetooth.shared.toggleFavorite()
         case .desktop: Private.showDesktop()
+        case .widgets: Prefs.shared.showWidgets.toggle()
         case .pomodoro: Countdown.shared.startPomodoro()
         default: Snap.apply(a)
         }
@@ -417,7 +420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func openSettings() {
         if settings == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 660), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 660), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Réglages de Bulle"
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -539,6 +542,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         profiles.submenu = sub
         menu.addItem(profiles)
         menu.addItem(item("Ajouter un dossier au dock…", #selector(menuAddFolder)))
+        menu.addItem(item("Ajouter une image ou un GIF au bureau…", #selector(menuAddWidget)))
+        if !Widgets.shared.list.isEmpty { menu.addItem(item("Afficher les widgets", #selector(menuWidgets), on: Prefs.shared.showWidgets)) }
         menu.addItem(item("Réglages de Bulle…", #selector(openSettings)))
         menu.addItem(.separator())
         menu.addItem(item("Lancer à l'ouverture de session", #selector(menuLogin), on: SMAppService.mainApp.status == .enabled))
@@ -663,6 +668,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         guard p.runModal() == .OK else { return }
         p.urls.forEach { menuModel.setFolder($0.path, true) }
     }
+    @objc private func menuAddWidget() { Widgets.shared.choose() }
+    @objc private func menuWidgets() { Prefs.shared.showWidgets.toggle() }
     @objc private func trashOpen() { Trash.shared.open() }
     @objc private func trashEmpty() { Trash.shared.empty() }
     @objc private func menuLauncher() { toggleLauncher(nil) }
@@ -701,6 +708,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             case "edge": Prefs.shared.edge = Edge(rawValue: Int(parts.last ?? "") ?? 0) ?? .bottom
             case "theme": Prefs.shared.theme = Theme(rawValue: Int(parts.last ?? "") ?? 0) ?? .dark
             case "settings": self?.openSettings()
+            case "widget": Widgets.shared.add([URL(fileURLWithPath: parts.last ?? "")])
             case "report": try? Doctor.report().write(toFile: parts.last ?? "", atomically: true, encoding: .utf8)
             case "crash": fatalError("essai")
             case "query": LauncherModel.shared.query = parts.last ?? ""

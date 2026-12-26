@@ -18,17 +18,18 @@
 8. [Les fenêtres](#les-fenêtres)
 9. [Travail et cours](#travail-et-cours)
 10. [Menus de l'app dans le dock](#menus-de-lapp-dans-le-dock)
-11. [Raccourcis clavier](#raccourcis-clavier)
-12. [Réglages](#réglages)
-13. [Fluidité et consommation](#fluidité-et-consommation)
-14. [Vie privée](#vie-privée)
-15. [Limites connues](#limites-connues)
-16. [Dépannage](#dépannage)
-17. [Architecture du code](#architecture-du-code)
-18. [Compiler, signer, tester](#compiler-signer-tester)
-19. [Désinstaller](#désinstaller)
-20. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
-21. [Historique](#historique)
+11. [Widgets image et GIF](#widgets-image-et-gif)
+12. [Raccourcis clavier](#raccourcis-clavier)
+13. [Réglages](#réglages)
+14. [Fluidité et consommation](#fluidité-et-consommation)
+15. [Vie privée](#vie-privée)
+16. [Limites connues](#limites-connues)
+17. [Dépannage](#dépannage)
+18. [Architecture du code](#architecture-du-code)
+19. [Compiler, signer, tester](#compiler-signer-tester)
+20. [Désinstaller](#désinstaller)
+21. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
+22. [Historique](#historique)
 
 ## En bref
 
@@ -36,6 +37,7 @@ Bulle ajoute un deuxième dock, en verre, au bord de l'écran. Le Dock de macOS 
 
 | | |
 |---|---|
+| **Widgets** | images et GIF animés posés sur le bureau |
 | **Dock** | loupe qui déforme la barre, groupes, séparateurs, profils, pastilles, en bas ou sur les côtés |
 | **Batterie** | pourcentage exact, temps restant, watts, cycles, capacité, courbe sur 24 h |
 | **Wi-Fi** | liste des réseaux, connexion, débit en direct, test de vitesse, VPN |
@@ -185,6 +187,24 @@ Pour masquer la barre du haut : **Réglages Système > Barre des menus > Masquer
 - Les icônes de droite (autres apps, horloge de macOS) restent dans la barre du haut.
 - Les menus sont lus par l'accessibilité, au moment où tu les ouvres. Une app qui n'expose pas ses menus n'affichera rien.
 
+## Widgets image et GIF
+
+Pose sur le bureau des images fixes ou animées : GIF, PNG et PNG animé, JPEG, HEIC, WebP, SVG, PDF, TIFF.
+
+**Ajouter** : **Réglages > Widgets > Ajouter une image ou un GIF…**, ou clic droit sur le dock, ou `widget` dans la recherche. **Coller l'image copiée** reprend une image du presse-papiers ; copie le fichier lui-même pour garder l'animation d'un GIF.
+
+| Geste | Effet |
+|---|---|
+| Glisser | déplace le widget |
+| Tirer le coin bas droit | l'agrandit ou le réduit |
+| Clic droit | changer l'image, forme, au-dessus des fenêtres, pause, verrouiller, dupliquer, retirer |
+| Déposer une image dessus | la remplace |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>W</kbd> | affiche ou masque tous les widgets |
+
+Largeur, arrondi, opacité, contour et forme (d'origine, carrée ou ronde) se règlent dans **Réglages > Widgets**. Un widget verrouillé laisse passer les clics ; on le libère au même endroit.
+
+Bulle garde sa propre copie de l'image : l'original peut être déplacé ou supprimé. Retirer un widget efface cette copie, jamais l'original. Une animation s'arrête quand une fenêtre la recouvre, et si « Réduire les animations » est actif dans macOS.
+
 ## Raccourcis clavier
 
 Tous se changent dans **Réglages > Raccourcis**. Les lettres suivent la disposition du clavier, AZERTY compris.
@@ -202,6 +222,7 @@ Tous se changent dans **Réglages > Raccourcis**. Les lettres suivent la disposi
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd> | couper le micro |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>H</kbd> | casque favori |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>D</kbd> | bureau |
+| <kbd>⌃</kbd><kbd>⌥</kbd><kbd>W</kbd> | afficher ou masquer les widgets |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>P</kbd> | Pomodoro |
 | <kbd>⌃</kbd><kbd>⌥</kbd> + flèche | moitié gauche, droite, haute ou basse |
 | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>U</kbd> <kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> | quarts : haut gauche, haut droit, bas gauche, bas droit |
@@ -214,11 +235,12 @@ Tous se changent dans **Réglages > Raccourcis**. Les lettres suivent la disposi
 |---|---|
 | **Apparence** | position, taille, loupe, écart, arrondi, ombre, thème (sombre, clair, coloré, accordé au fond d'écran), icônes d'une même couleur, vitesse des animations, éléments près de l'heure, météo, compte à rebours |
 | **Profils** | créer, dupliquer, supprimer, règles d'activation, profil de chaque écran |
+| **Widgets** | images et GIF du bureau |
 | **Fonctions** | masquage, pastilles, points, apps récentes, haptique, aperçus, presse-papiers, son, alertes, concentration |
 | **Raccourcis** | tous les raccourcis, neuf premières apps |
 | **Système** | autorisations, consommation, mode léger, relance, export et import, diagnostic |
 
-L'export produit un fichier avec tous les réglages, à reprendre sur un autre Mac.
+L'export produit un fichier avec tous les réglages, à reprendre sur un autre Mac. Les widgets et leurs images n'y sont pas.
 
 ## Fluidité et consommation
 
@@ -231,6 +253,8 @@ L'export produit un fichier avec tous les réglages, à reprendre sur un autre M
 - « Réduire les animations » de macOS est respecté.
 
 Mesures sur un MacBook Air : **1,2 à 1,4 % de processeur**, 105 Mo de mémoire avec le dock seul, 159 Mo avec les réglages ouverts. Les valeurs en direct sont dans **Réglages > Système**.
+
+Un GIF court ajoute très peu de travail au processeur. Un GIF très long (240 images de 640 × 400 à l'essai) ajoute environ 2 % de processeur et jusqu'à 200 Mo de mémoire. Au-delà d'une certaine longueur, il est lu image par image : moins de mémoire, mais jusqu'à 15 % de processeur.
 
 ## Vie privée
 
@@ -252,6 +276,7 @@ Fichiers écrits sur le Mac, dans `~/Library/Application Support/Bulle` :
 | `note.txt` | note rapide |
 | `dispositions.json` | dispositions de fenêtres |
 | `icones/` | icônes personnelles |
+| `widgets.json`, `widgets/` | widgets et copies de leurs images |
 | `signature/` | certificat local de signature, **à ne jamais partager** |
 
 Les réglages sont dans les préférences macOS `local.bulle.dock`. Le mot de passe d'un réseau Wi-Fi est transmis à macOS sans être gardé. La position ne sert qu'à lire le nom des réseaux.
@@ -287,7 +312,7 @@ tccutil reset Accessibility local.bulle.dock
 
 ## Architecture du code
 
-Environ 6 500 lignes, aucune bibliothèque externe.
+Environ 7 400 lignes, aucune bibliothèque externe.
 
 | Fichier | Rôle |
 |---|---|
@@ -308,6 +333,7 @@ Environ 6 500 lignes, aucune bibliothèque externe.
 | `Island.swift` | messages et étagère en haut de l'écran |
 | `Settings.swift` | fenêtre de réglages |
 | `Menus.swift` | menus de l'app active dans le dock |
+| `Widgets.swift` | images et GIF posés sur le bureau |
 | `Tests.swift` | tests de la logique, version d'essai seulement |
 
 Trois principes :
@@ -330,7 +356,7 @@ Lancer les tests :
 ./build.sh debug && build/Bulle.app/Contents/MacOS/Bulle --tests
 ```
 
-Ils couvrent les calculs, unités et devises, les minuteurs jusqu'à leur fin, les règles de profil, la lecture des anciens profils, la géométrie du dock et les raccourcis (doublons et clavier).
+Ils couvrent les calculs, unités et devises, les minuteurs jusqu'à leur fin, les règles de profil, la lecture des anciens profils, la géométrie du dock, la lecture des GIF et SVG et les raccourcis (doublons et clavier).
 
 **Signature.** macOS rattache les autorisations à la signature. Si `~/Library/Application Support/Bulle/signature` contient le trousseau local, le script s'en sert et les autorisations survivent aux mises à jour. Sinon, la signature est ad hoc et il faut les redonner après chaque compilation. Ce trousseau n'est pas dans le dépôt et ne doit jamais y entrer.
 
@@ -374,6 +400,7 @@ defaults delete local.bulle.dock
 
 ## Historique
 
+- **3.2** (26 décembre 2026) : widgets image et GIF. Les idées pour la suite sont dans [IDEES.md](IDEES.md).
 - **3.1** (26 décembre 2026) : menus de l'app dans le dock, survol des sous-menus corrigé.
 - **3.0** (25 décembre 2026) : les 100 idées ci-dessus.
 - **2.0** : profils, sélecteur de fenêtres, presse-papiers, agenda, étagère, calculs, miniatures.
