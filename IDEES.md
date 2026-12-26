@@ -1158,7 +1158,7 @@
 990. Version pour Mac Intel → 🟡 en partie : se compile ; sous Rosetta, tous les essais passent sauf ceux des extensions ; aucun vrai Mac Intel essayé
 991. Version vérifiée par Apple, avec compte développeur → ❌ impossible : demande un compte développeur Apple payant
 992. Mise à jour intégrée et signée → ✅
-993. Installation par Homebrew → 🟡 en partie : fichier prêt, utilisable seulement avec un accès au dépôt privé
+993. Installation par Homebrew → 🟡 en partie : fichier prêt, installation jamais essayée
 994. Extensions écrites par d'autres, isolées de Bulle → ✅
 995. Documentation pour écrire une extension → ✅
 996. Exemples d'extensions simples → ✅

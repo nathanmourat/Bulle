@@ -300,6 +300,7 @@
 "Aucune solution trouvée" = "No se ha encontrado ninguna solución";
 "Aucune tâche ouverte" = "Ninguna tarea abierta";
 "Aucune version précédente gardée" = "No se conserva ninguna versión anterior";
+"Aucune version publiée trouvée : le dépôt est peut-être redevenu privé." = "No se ha encontrado ninguna versión publicada: puede que el repositorio vuelva a ser privado.";
 "Aucune vigilance en cours pour ce nom de département." = "No hay ninguna vigilancia en curso para este nombre de departamento.";
 "Aucune, ou accès complet au disque requis" = "No se requiere ningún acceso, o acceso completo al disco";
 "Aujourd'hui" = "Hoy";
@@ -1153,7 +1154,8 @@
 "Gibbeuse croissante" = "Gibosa creciente";
 "Gibbeuse décroissante" = "Gibosa menguante";
 "Gio" = "Gio";
-"GitHub n'a pas répondu. Vérifie que « gh » est connecté à ton compte : gh auth status" = "GitHub no ha respondido. Verifica que «gh» esté conectado a tu cuenta: gh auth status";
+"GitHub limite les recherches pour l'instant. Réessaie dans une heure." = "GitHub está limitando las búsquedas por el momento. Inténtalo de nuevo dentro de una hora.";
+"GitHub n'a pas répondu. Réessaie plus tard." = "GitHub no ha respondido. Inténtalo de nuevo más tarde.";
 "Glass" = "Vidrio";
 "Glisse un widget pour le déplacer, tire son coin bas droit pour l'agrandir, clic droit pour le reste. ⌥ + clic, puis les flèches : au point près. ⇧ + glisser : recadrer une image zoomée." = "Desliza un widget para moverlo, tira de su esquina inferior derecha para agrandarlo, haz clic derecho para el resto. ⌥ + clic, luego las flechas: al punto cercano. ⇧ + deslizar: encuadrar una imagen en zoom.";
 "Glisser" = "Deslizarse";
@@ -1222,7 +1224,6 @@
 "Il faut aussi l'autorisation Accessibilité pour faire défiler" = "También se necesita la autorización de Accesibilidad para poder desplazarse";
 "Il faut deux apps ouvertes" = "Hay que tener dos aplicaciones abiertas";
 "Il faut deux sorties branchées" = "Se necesitan dos salidas conectadas";
-"Il manque l'outil « gh », qui lit ton dépôt privé. Il s'installe avec : brew install gh" = "Falta la herramienta «gh», que lee tu repositorio privado. Se instala con: brew install gh";
 "Ils restent visibles pour toi. Certaines apps de partage d'écran récentes passent outre." = "Siguen siendo visibles para ti. Algunas aplicaciones de compartir pantalla recientes lo eluden.";
 "Image" = "Imagen";
 "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité." = "Imagen animada detenida: parpadea demasiado. Ajustable en Accesibilidad.";
@@ -2812,7 +2813,7 @@
 "À droite" = "A la derecha";
 "À gauche" = "A la izquierda";
 "À l'envers" = "Al revés";
-"À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic." = "Al abrirlo y luego una vez al día, en GitHub, con la herramienta «gh». Nada se instala sin tu clic.";
+"À l'ouverture puis une fois par jour, sur GitHub. Rien ne s'installe sans ton clic." = "Al abrirse y luego una vez al día, en GitHub. Nada se instala sin tu clic.";
 "À la main" = "A mano";
 "À lire" = "Para leer";
 "À pied" = "A pie";

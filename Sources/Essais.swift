@@ -93,7 +93,7 @@ import CoreWLAN
 
     // MARK: Mise à jour
 
-    /// Cherche puis installe, avec le « gh » donné par `--gh`. En cas de succès, Bulle se relance et le rapport s'arrête là.
+    /// Cherche puis installe, avec le faux GitHub donné par `--github`. En cas de succès, Bulle se relance et le rapport s'arrête là.
     private static func upgrade() async {
         let u = Upgrade.shared
         u.look(quiet: true); _ = await until(40) { !u.busy }

@@ -300,6 +300,7 @@
 "Aucune solution trouvée" = "No solution found";
 "Aucune tâche ouverte" = "No open tasks";
 "Aucune version précédente gardée" = "No previous version retained";
+"Aucune version publiée trouvée : le dépôt est peut-être redevenu privé." = "No published version found: the repository may be private again.";
 "Aucune vigilance en cours pour ce nom de département." = "No vigilance currently for this department name.";
 "Aucune, ou accès complet au disque requis" = "None, or full disk access required";
 "Aujourd'hui" = "Today";
@@ -1153,7 +1154,8 @@
 "Gibbeuse croissante" = "Waxing gibbous";
 "Gibbeuse décroissante" = "Waning gibbous";
 "Gio" = "Gio";
-"GitHub n'a pas répondu. Vérifie que « gh » est connecté à ton compte : gh auth status" = "GitHub didn't answer. Check that “gh” is signed in to your account: gh auth status";
+"GitHub limite les recherches pour l'instant. Réessaie dans une heure." = "GitHub is limiting searches for now. Try again in an hour.";
+"GitHub n'a pas répondu. Réessaie plus tard." = "GitHub didn't respond. Try again later.";
 "Glass" = "Glass";
 "Glisse un widget pour le déplacer, tire son coin bas droit pour l'agrandir, clic droit pour le reste. ⌥ + clic, puis les flèches : au point près. ⇧ + glisser : recadrer une image zoomée." = "Drag a widget to move it, drag its bottom-right corner to enlarge it, right-click for the rest. ⌥ + click, then the arrows: to the nearest point. ⇧ + drag: frame a zoomed-in image.";
 "Glisser" = "Slip";
@@ -1222,7 +1224,6 @@
 "Il faut aussi l'autorisation Accessibilité pour faire défiler" = "You also need accessibility permission to scroll";
 "Il faut deux apps ouvertes" = "Two apps need to be open";
 "Il faut deux sorties branchées" = "Two connected outlets are needed";
-"Il manque l'outil « gh », qui lit ton dépôt privé. Il s'installe avec : brew install gh" = "The “gh” tool, which reads your private repository, is missing. Install it with: brew install gh";
 "Ils restent visibles pour toi. Certaines apps de partage d'écran récentes passent outre." = "They remain visible to you. Some recent screen sharing apps are going over.";
 "Image" = "Image";
 "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité." = "Animated image stopped: it is blinking too much. Can be adjusted in Accessibility.";
@@ -2812,7 +2813,7 @@
 "À droite" = "On the right";
 "À gauche" = "To the left";
 "À l'envers" = "Upside down";
-"À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic." = "At launch, then once a day, on GitHub, with the “gh” tool. Nothing is installed without your click.";
+"À l'ouverture puis une fois par jour, sur GitHub. Rien ne s'installe sans ton clic." = "At launch, then once a day, on GitHub. Nothing is installed without your click.";
 "À la main" = "By hand";
 "À lire" = "To read";
 "À pied" = "On foot";

@@ -7,7 +7,7 @@ import SwiftUI
 let safetyOptions = OptGroup(name: "Fiabilité et vie privée", symbol: "lock.shield", list: [
     tog("safety.offline", "Couper toute connexion de Bulle", "Météo, flux, taux, citations : plus rien ne part de Bulle vers Internet."),
     tog("safety.backup", "Sauvegarder mes réglages chaque jour", "Les 14 dernières sauvegardes restent sur ce Mac.", true),
-    tog("safety.updates", "Chercher les nouvelles versions de Bulle", "À l'ouverture puis une fois par jour, sur GitHub, avec l'outil « gh ». Rien ne s'installe sans ton clic.", true),
+    tog("safety.updates", "Chercher les nouvelles versions de Bulle", "À l'ouverture puis une fois par jour, sur GitHub. Rien ne s'installe sans ton clic.", true),
     field("safety.repo", "Dépôt des versions", "", Bundle.main.object(forInfoDictionaryKey: "BulleRepo") as? String ?? "", "nom/Bulle"),
     tog("safety.sync", "Partager mes réglages entre mes Mac", "Un fichier dans iCloud Drive. Bulle demande avant de reprendre ceux d'un autre Mac."),
     tog("safety.lockSettings", "Touch ID pour ouvrir les réglages"),

@@ -249,9 +249,9 @@ enum Tests {
 
         // Fiabilité
         same(Versions.newer("v4.10", than: "4.9"), true, "version plus récente"); same(Versions.newer("4.0", than: "4.0"), false, "même version")
-        func release(_ tag: String, _ file: String) -> Upgrade.Release? { Upgrade.parse(Data("{\"tagName\":\"\(tag)\",\"body\":\"- a\\r\\n- b\",\"assets\":[{\"name\":\"Bulle-4.1.dmg\",\"size\":1},{\"name\":\"\(file)\",\"size\":7}]}".utf8), repo: "a/b") }
-        same(release("v4.1", "Bulle-4.1.zip"), Upgrade.Release(version: "4.1", notes: "- a\n- b", asset: "Bulle-4.1.zip", repo: "a/b", tag: "v4.1", size: 7), "version publiée")
-        same([release("v4.1", "Bulle-4.0.zip"), release("--help", "Bulle-help.zip"), release("v4.1-beta", "Bulle-4.1.zip")].map { $0 == nil }, [true, true, true], "version publiée refusée")
+        func release(_ tag: String, _ file: String, _ at: String = "https://github.com/a/b/") -> Upgrade.Release? { Upgrade.parse(Data("{\"tag_name\":\"\(tag)\",\"body\":\"- a\\r\\n- b\",\"assets\":[{\"name\":\"Bulle-4.1.dmg\",\"size\":1},{\"name\":\"\(file)\",\"size\":7,\"browser_download_url\":\"\(at)\(file)\"}]}".utf8)) }
+        same(release("v4.1", "Bulle-4.1.zip"), Upgrade.Release(version: "4.1", notes: "- a\n- b", url: URL(string: "https://github.com/a/b/Bulle-4.1.zip")!, size: 7), "version publiée")
+        same([release("v4.1", "Bulle-4.0.zip"), release("truc", "Bulle-truc.zip"), release("v4.1-beta", "Bulle-4.1.zip"), release("v4.1", "Bulle-4.1.zip", "https://github.com.exemple.fr/"), release("v4.1", "Bulle-4.1.zip", "http://github.com/")].map { $0 == nil }, [true, true, true, true, true], "version publiée refusée")
         same(Versions.refusal(URL(fileURLWithPath: "/System/Applications/Calculator.app"))?.hasPrefix("Refusé"), true, "app d'une autre signature refusée")
 
         same(SelfCheck.run().filter { !$0.1 }.map(\.0), [], "tout ce dont Bulle dépend existe"); 

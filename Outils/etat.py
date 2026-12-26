@@ -52,7 +52,7 @@ PARTIEL = {
  979: "une sauvegarde datée par jour, en plusieurs fichiers",
  980: "un fichier par thème, sans modules séparés",
  990: "se compile ; sous Rosetta, tous les essais passent sauf ceux des extensions ; aucun vrai Mac Intel essayé",
- 993: "fichier prêt, utilisable seulement avec un accès au dépôt privé",
+ 993: "fichier prêt, installation jamais essayée",
 }
 A_FAIRE = {}
 ESSAI = {   # écrits, jamais essayés pour de vrai : matériel, réseau, son ou autorisation

@@ -65,6 +65,16 @@ Images dessinées par Bulle elle-même, avec des données d'exemple (`Bulle --al
 
 ## Installation
 
+### Avec l'app toute faite
+
+1. Télécharge `Bulle-….dmg` dans les [versions publiées](https://github.com/nathanmourat/Bulle/releases/latest).
+2. Ouvre-le et glisse Bulle dans Applications.
+3. À la première ouverture, macOS la bloque, car elle n'est pas vérifiée par Apple. Va dans **Réglages Système > Confidentialité et sécurité**, puis **Ouvrir quand même**.
+
+Il faut un Mac Apple Silicon et macOS 26 ou plus récent.
+
+### En la compilant
+
 Il faut un Mac Apple Silicon, macOS 26 ou plus récent, et les outils de développement d'Apple. Xcode n'est pas nécessaire :
 
 ```bash
@@ -88,11 +98,7 @@ Bulle cherche une nouvelle version à l'ouverture, puis une fois par jour. S'il 
 - **Chercher soi-même** : clic droit sur le dock > **Chercher une mise à jour…**, ou « mise à jour » dans la recherche.
 - **Revenir en arrière** : **Réglages > Fiabilité et vie privée > Version précédente**. Les réglages sont sauvegardés avant chaque installation.
 - **Sécurité** : une app abîmée, modifiée, signée par quelqu'un d'autre ou d'une autre version que celle annoncée est refusée, et la Bulle en place ne change pas.
-- **Il faut** l'outil `gh` connecté au compte qui a accès au dépôt, car celui-ci est privé. Bulle ne voit pas le mot de passe.
-
-```bash
-brew install gh && gh auth login
-```
+- **Aucun compte** n'est demandé : Bulle lit les versions publiées ici.
 
 ## Premier lancement et autorisations
 
@@ -303,7 +309,7 @@ Pas de compte, pas de statistiques, pas de serveur propre à Bulle. Les seules c
 |---|---|---|
 | open-meteo.com | une ville est saisie pour la météo | le nom de la ville, puis ses coordonnées |
 | ecb.europa.eu | conversion de devises | rien, simple lecture des taux |
-| github.com, par l'outil `gh` | recherche d'une nouvelle version de Bulle, à l'ouverture puis une fois par jour (réglable) | le nom du dépôt, avec ton compte GitHub |
+| github.com | recherche d'une nouvelle version de Bulle, à l'ouverture puis une fois par jour (réglable) | rien, simple lecture |
 | Test de vitesse d'Apple | clic sur le test | l'outil `networkQuality` de macOS |
 | Site choisi | recherche web validée | le texte tapé, dans le navigateur |
 
