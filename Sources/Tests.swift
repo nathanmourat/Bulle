@@ -832,6 +832,13 @@ enum Tests {
                     "paquet Anki récent")
             same(n[2].pic, read[0].picBack, "même image, même fichier"); same([n[2].step, n[2].ease], [9, 2.1], "avance du paquet récent")
 
+            // Un paquet piégé : des liens à la place des fichiers. Rien ne doit être écrit ni lu en dehors.
+            let trap = dir.appending(path: "piege"), victim = dir.appending(path: "victime.txt"); try fm.createDirectory(at: trap, withIntermediateDirectories: true); try "intact".write(to: victim, atomically: true, encoding: .utf8)
+            try fm.copyItem(at: fresh.appending(path: "collection.anki21b"), to: trap.appending(path: "collection.anki21b")); for n in ["base", "media", "0"] { try fm.createSymbolicLink(at: trap.appending(path: n), withDestinationURL: victim) }
+            let bad = dir.appending(path: "piege.apkg"); sh("/usr/bin/zip", ["-q", "-j", "-y", bad.path] + ["collection.anki21b", "base", "media", "0"].map { trap.appending(path: $0).path })
+            same((try? Anki.read(bad, pictures: back))?.count, 2, "paquet piégé : fiches lues, image piégée ignorée"); same(try String(contentsOf: victim, encoding: .utf8), "intact", "paquet piégé : aucun fichier touché")
+            try Anki.clean(trap); same(try fm.contentsOfDirectory(atPath: trap.path), ["collection.anki21b"], "liens retirés d'un paquet"); same(fm.fileExists(atPath: victim.path), true, "la cible du lien reste")
+
             // Tâches
             let now = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: 9))!, h = 3600.0
             let t = Todo.parse("Rapport thermique vendredi 17h pendant 2h30 !! #Stage_été", now: now); same([t.title, t.project, "\(t.level)", "\(t.minutes)"], ["Rapport thermique", "Stage été", "2", "150"], "tâche écrite en une phrase")

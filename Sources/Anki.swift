@@ -85,6 +85,12 @@ enum Anki {
 
     // MARK: Lire
 
+    /// Un paquet piégé peut contenir un lien vers un fichier du Mac : seuls les vrais fichiers restent dans le dossier provisoire.
+    static func clean(_ dir: URL) throws {
+        for n in try FileManager.default.contentsOfDirectory(atPath: dir.path) {
+            let f = dir.appending(path: n); if try FileManager.default.attributesOfItem(atPath: f.path)[.type] as? FileAttributeType != .typeRegular { try FileManager.default.removeItem(at: f) }
+        }
+    }
     /// Le paquet est déplié dans un dossier provisoire, lu, puis le dossier est effacé.
     static func read(_ u: URL, pictures to: URL = pictures) throws -> [Card] {
         let dir = FileManager.default.temporaryDirectory.appending(path: "anki-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -92,10 +98,11 @@ enum Anki {
         let size = tool("/usr/bin/zipinfo", ["-t", u.path]).firstMatch(of: /(\d+) bytes uncompressed/).flatMap { Int($0.1) } ?? 0
         guard size > 0 else { throw Bad(why: "Ce fichier n'est pas un paquet Anki.") }; guard size < 2 << 30 else { throw Bad(why: "Ce paquet dépasse 2 Go.") }
         _ = tool("/usr/bin/unzip", ["-qq", "-o", u.path, "-d", dir.path])
+        try clean(dir)
         func file(_ n: String) -> URL { dir.appending(path: n) }
         func has(_ n: String) -> Bool { FileManager.default.fileExists(atPath: file(n).path) }
         let new = has("collection.anki21b"); var base = file(has("collection.anki21") ? "collection.anki21" : "collection.anki2")
-        if new { base = file("base"); try Zstd.open(Data(contentsOf: file("collection.anki21b"))).write(to: base) }
+        if new { base = file(UUID().uuidString); try Zstd.open(Data(contentsOf: file("collection.anki21b"))).write(to: base) }
         guard FileManager.default.fileExists(atPath: base.path) else { throw Bad(why: "Ce paquet ne contient pas de fiches.") }
         var names: [String: String] = [:]        // nom de l'image : fichier dans le paquet
         if let m = try? Data(contentsOf: file("media")) {

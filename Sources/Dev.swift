@@ -56,7 +56,7 @@ final class Repos: ObservableObject {
         var seen = Set<String>(); for r in roots { let p = NSString(string: r).expandingTildeInPath; if seen.insert(p.lowercased()).inserted, fm.fileExists(atPath: p) { walk(p, deep) } }
         return Array(Set(out)).sorted()
     }
-    /// Un dépôt téléchargé peut demander à lancer un programme pendant une simple lecture : c'est coupé ici.
+    /// Un dépôt venu d'ailleurs peut demander à lancer un programme pendant une simple lecture : la surveillance de fichiers et les crochets sont coupés.
     static func run(_ dir: String, _ a: [String], online: Bool = false) -> String? {
         guard let git else { return nil }
         let t = Process(), o = Pipe(); t.executableURL = URL(fileURLWithPath: git); t.arguments = ["-C", dir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] + a
