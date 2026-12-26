@@ -3,35 +3,59 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bulle, un dock en verre pour Mac</title>
+<meta name="description" content="Un deuxième dock pour Mac, en verre : apps, recherche, widgets, fenêtres, cours et automatisation. Gratuit, sans compte.">
+<meta property="og:title" content="Bulle, un dock en verre pour Mac"><meta property="og:type" content="website"><meta property="og:image" content="images/film.jpg">
 <style>
 :root{--fond:#f3f5f7;--texte:#16202b;--doux:#5a6775;--trait:#d5dbe1;--plat:#fff;--accent:#0b63ce}
 @media(prefers-color-scheme:dark){:root{--fond:#10151b;--texte:#e8edf2;--doux:#9aa7b4;--trait:#28323d;--plat:#18202a;--accent:#6db1ff}}
 *{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.55 -apple-system,system-ui,sans-serif}
 main{max-width:980px;margin:auto;padding:72px 24px 96px}h1{font-size:clamp(44px,9vw,84px);line-height:1;letter-spacing:-.03em;margin:0 0 16px}
-header p{font-size:21px;max-width:34em;margin:0;color:var(--doux)}h2{font-size:28px;margin:72px 0 12px;letter-spacing:-.01em}
-img{display:block;width:100%;border-radius:12px;border:1px solid var(--trait);margin:40px 0 0}
+header p{font-size:21px;max-width:34em;margin:0;color:var(--doux)}h2{font-size:28px;margin:72px 0 12px;letter-spacing:-.01em;text-wrap:balance}
+.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:28px 0 0}
+.go a:first-child{background:var(--accent);color:var(--fond);font-weight:600;text-decoration:none;padding:12px 22px;border-radius:12px}
+.go a:first-child:hover{filter:brightness(1.08)}a:focus-visible,video:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.go small{color:var(--doux);font-size:15px}
+video,img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--trait)}video{margin:44px 0 0;background:#171c26}
+section{display:grid;grid-template-columns:2fr 3fr;gap:16px 40px;align-items:center;margin:72px 0 0}section h2{margin:0 0 8px}section p{margin:0;color:var(--doux)}
 dl{display:grid;grid-template-columns:minmax(9em,1fr) 3fr;gap:0;margin:0;border-top:1px solid var(--trait)}
 dt,dd{margin:0;padding:14px 0;border-bottom:1px solid var(--trait)}dt{font-weight:600;padding-right:20px}dd{color:var(--doux)}
+ol{padding-left:1.3em}li{margin:6px 0}
 pre{background:var(--plat);border:1px solid var(--trait);border-radius:8px;padding:16px;overflow:auto;font:14px/1.5 ui-monospace,Menlo,monospace}a{color:var(--accent)}
-@media(max-width:560px){dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}}
+footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--trait);color:var(--doux);font-size:15px}
+@media(max-width:720px){section{grid-template-columns:1fr}}
+@media(max-width:560px){main{padding-top:48px}dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}}
 </style>
 </head>
 <body><main>
-<header><h1>Bulle</h1><p>Un deuxième dock pour Mac, en verre : tes apps, une recherche, des widgets et les réglages qu'on ouvre dix fois par jour. Le Dock de macOS reste à sa place.</p></header>
-<img src="images/dock.gif" alt="Le dock de Bulle en bas de l'écran">
-<h2>Ce que ça fait</h2>
+<header><h1>Bulle</h1><p>Un deuxième dock pour Mac, en verre : tes apps, une recherche, des widgets et les réglages qu'on ouvre dix fois par jour. Le Dock de macOS reste à sa place.</p>
+<div class="go"><a href="https://github.com/nathanmourat/Bulle/releases/latest">Télécharger Bulle</a><a href="https://github.com/nathanmourat/Bulle">Voir le code</a><small>Gratuit. macOS 26 ou plus récent, Mac Apple Silicon.</small></div></header>
+<video controls muted playsinline preload="metadata" poster="images/film.jpg" width="1280" height="720" aria-label="Film de présentation de Bulle, 22 secondes, sans son"><source src="bulle.mp4" type="video/mp4"><img src="images/dock.gif" alt="Le dock de Bulle en bas de l'écran"></video>
+
+<section><div><h2>Tout trouver au clavier</h2><p>Apps, fichiers, calculs avec unités, conversions, copies récentes et commandes, dans un seul champ.</p></div><img loading="lazy" src="images/recherche.png" width="1122" height="1200" alt="La recherche de Bulle, qui calcule une puissance"></section>
+<section><div><h2>Le bureau sert à quelque chose</h2><p>Horloge, agenda, notes, météo, habitudes, images et GIF animés. Chaque widget se place où tu veux.</p></div><img loading="lazy" src="images/widgets.png" width="1200" height="626" alt="Neuf widgets : heure, villes, lune, formule, progression, habitudes, eau, minuteur, citation"></section>
+<section><div><h2>Les projets jusqu'au rendu</h2><p>Écris une tâche en une phrase. Bulle en tire l'échéance et la durée, puis propose des séances dans les trous de ton agenda.</p></div><img loading="lazy" src="images/projets.png" alt="Un diagramme de Gantt avec cinq tâches"></section>
+<section><div><h2>Des règles à monter en blocs</h2><p>« Quand le Mac se réveille, seulement sur secteur, affiche ma journée. » Une bibliothèque de règles prêtes aide à démarrer.</p></div><img loading="lazy" src="images/regles.png" alt="L'éditeur de règles, en trois colonnes : Quand, Seulement si, Faire"></section>
+
+<h2>Et aussi</h2>
 <dl>
 <dt>Dock</dt><dd>Loupe, dossiers, pastilles, aperçu des fenêtres, menus de l'app active, une action au choix pour chaque clic.</dd>
-<dt>Recherche</dt><dd>Apps, fichiers, calculs avec unités, conversions, copies récentes, commandes.</dd>
-<dt>Bureau</dt><dd>Images et GIF animés, horloge, agenda, notes, météo, mesures.</dd>
 <dt>Fenêtres</dt><dd>Moitiés, tiers, zones, dispositions enregistrées, retour en arrière.</dd>
-<dt>Cours</dt><dd>Emploi du temps, rendus, révisions, calculs d'électricité, incertitudes.</dd>
-<dt>Automatisation</dt><dd>Règles « quand… alors… », profils, liens <code>bulle://</code>, commande de terminal, extensions isolées.</dd>
+<dt>Cours</dt><dd>Emploi du temps, rendus, fiches de révision, paquets Anki, calculs d'électricité, incertitudes.</dd>
+<dt>Son et captures</dt><dd>Volume et égaliseur par app, longues captures, bibliothèque de captures.</dd>
+<dt>Assistant</dt><dd>Il comprend une demande en français et propose la bonne commande. Tout se passe sur le Mac.</dd>
+<dt>Code</dt><dd>État des dépôts Git, serveurs ouverts sur le Mac, liens <code>bulle://</code>, commande de terminal, extensions isolées.</dd>
 </dl>
 <h2>Vie privée</h2>
 <p>Pas de compte, pas de statistiques. Chaque accès au réseau est noté dans un journal que tu peux lire, et un réglage coupe tout.</p>
 <h2>Installer</h2>
-<p>Il faut macOS 26 ou plus récent et les outils de ligne de commande d'Apple.</p>
-<pre>./installe.sh</pre>
-<p>La version n'est pas vérifiée par Apple : cela demande un compte développeur payant.</p>
+<ol>
+<li>Télécharge le fichier <code>.dmg</code> dans la <a href="https://github.com/nathanmourat/Bulle/releases/latest">dernière version</a>, ouvre-le et glisse Bulle dans Applications.</li>
+<li>À la première ouverture, macOS la bloque, car elle n'est pas vérifiée par Apple : cela demande un compte développeur payant.</li>
+<li>Va dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».</li>
+</ol>
+<p>Les versions suivantes s'installent depuis Bulle, en un clic. Tu peux aussi la compiler toi-même, sans Xcode :</p>
+<pre>git clone https://github.com/nathanmourat/Bulle.git
+cd Bulle
+./installe.sh</pre>
+<footer>Une question, un bug ? <a href="https://github.com/nathanmourat/Bulle/issues">Écris-le sur GitHub</a>.</footer>
 </main></body></html>

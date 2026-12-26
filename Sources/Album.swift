@@ -97,7 +97,7 @@ enum Album {
             for (n, k) in [("widgets", ["horloge", "villes", "lune", "formule", "progression", "habitudes", "eau", "minuteur", "citation"])] {
                 add(n, CGSize(width: 900, height: 470), LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) { ForEach(k, id: \.self) { TileView(kind: $0, text: Tile.byID[$0]!.standard).padding(14).frame(height: 132).background(.white.opacity(0.1), in: .rect(cornerRadius: 22)) } }.padding(20).foregroundStyle(.white).environment(\.colorScheme, .dark)); sheetOne("\(n).png")
             }
-            for (d, f) in [("Diagramme de Bode", "bode"), ("Tableau périodique", "elements"), ("Circuit de chauffage", "chauffage")] { Deed.find(d)?.run(); sheetOne(f + ".png") }
+            for (d, f) in [("Diagramme de Bode", "bode"), ("Tableau périodique", "elements"), ("Circuit de chauffage", "chauffage"), ("Diagramme de Gantt", "projets"), ("Éditeur de règles à blocs", "regles")] { Deed.find(d)?.run(); sheetOne(f + ".png") }
             LauncherModel.shared.shown = true; LauncherModel.shared.query = "230 V * 16 A en kW"; add("calcul", CGSize(width: LauncherFrame.size.width + 40, height: LauncherFrame.size.height + 40), LauncherView().foregroundStyle(.white).environment(\.colorScheme, .dark), seconds: 0.6); sheetOne("recherche.png")
             SettingsTab.shared.v = .group(lookOptions.name); add("reglages", CGSize(width: 900, height: 660), SettingsView().background(Color(nsColor: .windowBackgroundColor)), seconds: 0.4); sheetOne("reglages.png")
         }
