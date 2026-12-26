@@ -159,7 +159,12 @@ enum Tabs {
         return o
         """) { r in if r?.isEmpty == false { UserDefaults.standard.set(true, forKey: "ongletsAutorises") }; then(parse(r ?? "")) }
     }
-    static func parse(_ s: String) -> [Tab] { s.split(separator: "\n").compactMap { l in let p = l.split(separator: "\t", omittingEmptySubsequences: false).map(String.init); return p.count >= 4 ? Int(p[0]).flatMap { w in Int(p[1]).map { Tab(window: w, index: $0, title: p[2], url: p[3]) } } : nil } }
+    static func parse(_ s: String) -> [Tab] {
+        s.split(separator: "\n").compactMap { l in
+            let p = l.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            return p.count >= 4 ? Int(p[0]).flatMap { w in Int(p[1]).map { Tab(window: w, index: $0, title: p[2], url: p[3]) } } : nil
+        }
+    }
     static func select(_ id: String, _ t: Tab) {
         let pickTab = id == "com.apple.Safari" ? "set current tab of window \(t.window) to tab \(t.index) of window \(t.window)" : "set active tab index of window \(t.window) to \(t.index)"
         script("tell application id \"\(id)\"\n\(pickTab)\nset index of window \(t.window) to 1\nactivate\nend tell") { _ in }
@@ -180,7 +185,9 @@ struct PreviewExtras: View {
     var app: DockApp
     @ObservedObject private var agenda = Agenda.shared
     static func actions(_ app: DockApp) -> [(String, String)] {
-        optPairs("prev.actions").filter { LauncherModel.fold($0.0) == LauncherModel.fold(app.name) }.compactMap { p in p.1.firstIndex(of: ">").map { (p.1[..<$0].trimmingCharacters(in: .whitespaces), p.1[p.1.index(after: $0)...].trimmingCharacters(in: .whitespaces)) } }
+        optPairs("prev.actions").filter { LauncherModel.fold($0.0) == LauncherModel.fold(app.name) }.compactMap { p in
+            p.1.firstIndex(of: ">").map { (p.1[..<$0].trimmingCharacters(in: .whitespaces), p.1[p.1.index(after: $0)...].trimmingCharacters(in: .whitespaces)) }
+        }
     }
     static func wanted(_ app: DockApp) -> Bool { opt("prev.extras") && (["com.apple.Music", "com.spotify.client", "com.apple.iCal"].contains(app.id) || !actions(app).isEmpty) || opt("prev.tabs") && Tabs.handles(app.id) }
     var body: some View {
@@ -190,10 +197,17 @@ struct PreviewExtras: View {
             }
             if app.id == "com.apple.iCal", let n = agenda.next { Text("\(n.title) · \(Agenda.when(n.start, now: Date()))").font(.bulle(size: 11, weight: .medium)).lineLimit(1) }
             if opt("prev.tabs"), Tabs.handles(app.id) { t("Onglets") { Tabs.menu(app) } }
-            ForEach(Self.actions(app), id: \.0) { a in t(a.0) { PreviewModel.shared.close(); if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) } } }
+            ForEach(Self.actions(app), id: \.0) { a in
+                t(a.0) {
+                    PreviewModel.shared.close(); if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) }
+                }
+            }
         }.frame(height: 26)
     }
-    private func b(_ s: String, _ n: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Image(systemName: s).font(.bulle(size: 12)).frame(width: 30, height: 24).tile(9) }.buttonStyle(PressStyle()).help(n).accessibilityLabel(n) }
+    private func b(_ s: String, _ n: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { Image(systemName: s).font(.bulle(size: 12)).frame(width: 30, height: 24).tile(9) }.buttonStyle(PressStyle()).help(n).accessibilityLabel(n)
+    }
     private func t(_ n: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Text(tr(n)).font(.bulle(size: 11, weight: .medium)).padding(.horizontal, 9).frame(height: 24).tile(9) }.buttonStyle(PressStyle()) }
 }
 
@@ -247,7 +261,9 @@ final class Overview: ObservableObject {
     static func sort(_ l: [WindowItem], _ rooms: [Desk.Room], _ at: [CGWindowID: [Int]]) -> [(String, [WindowItem])] {
         var out: [(String, [WindowItem])] = [], seen = Set<CGWindowID>()
         let all = rooms.count > 1 ? l.filter { (at[$0.id]?.count ?? 0) > 1 } : []; seen.formUnion(all.map(\.id))
-        for r in rooms.filter(\.here) + rooms.filter({ !$0.here }) { let x = l.filter { !seen.contains($0.id) && at[$0.id]?.contains(r.id) == true }; seen.formUnion(x.map(\.id)); if !x.isEmpty { out.append((r.here ? r.name + " (affiché)" : r.name, x)) } }
+        for r in rooms.filter(\.here) + rooms.filter({ !$0.here }) {
+            let x = l.filter { !seen.contains($0.id) && at[$0.id]?.contains(r.id) == true }; seen.formUnion(x.map(\.id)); if !x.isEmpty { out.append((r.here ? r.name + " (affiché)" : r.name, x)) }
+        }
         if !all.isEmpty { out.append(("Sur plusieurs bureaux", all)) }
         let rest = l.filter { !seen.contains($0.id) }; if !rest.isEmpty { out.append(("Réduites ou masquées", rest)) }
         return out
@@ -258,13 +274,27 @@ private struct OverviewView: View {
     @ObservedObject var m: Overview
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack { TextField(tr("Chercher un titre, une app ou un texte affiché"), text: $m.query).textFieldStyle(.roundedBorder); Picker("Ranger par", selection: $m.byDesk) { Text("Par app").tag(false); Text("Par bureau").tag(true) }.pickerStyle(.segmented).labelsHidden().fixedSize(); Button(m.reading ? tr("Lecture…") : tr("Lire aussi le contenu")) { m.read() }.disabled(m.reading) }
+            HStack {
+                TextField(tr("Chercher un titre, une app ou un texte affiché"), text: $m.query).textFieldStyle(.roundedBorder)
+                Picker("Ranger par", selection: $m.byDesk) {
+                    Text("Par app").tag(false); Text("Par bureau").tag(true)
+                }.pickerStyle(.segmented).labelsHidden().fixedSize(); Button(m.reading ? tr("Lecture…") : tr("Lire aussi le contenu")) { m.read() }.disabled(m.reading)
+            }
             ScrollView { LazyVStack(alignment: .leading, spacing: 16) { ForEach(m.groups, id: \.0) { name, l in
-                HStack { if m.byDesk { Image(systemName: "rectangle.on.rectangle") } else if let i = l[0].icon { Image(nsImage: i).resizable().frame(width: 20, height: 20) }; Text(name).font(.headline); Text("\(l.count)").foregroundStyle(.secondary) }
+                        HStack {
+                            if m.byDesk { Image(systemName: "rectangle.on.rectangle") } else if let i = l[0].icon { Image(nsImage: i).resizable().frame(width: 20, height: 20) }
+                            Text(name).font(.headline); Text("\(l.count)").foregroundStyle(.secondary)
+                        }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 210), spacing: 12)], spacing: 12) { ForEach(l) { w in
                     Button { ToolWindow.close("Toutes les fenêtres"); if m.away.contains(w.id) { if !Private.bringForward(w.pid, w.id) { AppWindows.activate(w.pid) } } else { SwitcherModel.focus(w) } } label: {
                         VStack(spacing: 6) {
-                            ZStack { if let t = m.thumbs[w.id] { Image(decorative: t, scale: 1).resizable().scaledToFit().clipShape(.rect(cornerRadius: 7)) } else if let i = w.icon { Image(nsImage: i).resizable().frame(width: 54, height: 54) } }.frame(height: 120)
+                                        ZStack {
+                                            if let t = m.thumbs[w.id] {
+                                                Image(decorative: t, scale: 1).resizable().scaledToFit().clipShape(.rect(cornerRadius: 7))
+                                            } else if let i = w.icon {
+                                                Image(nsImage: i).resizable().frame(width: 54, height: 54)
+                                            }
+                                        }.frame(height: 120)
                             HStack(spacing: 4) { if m.away.contains(w.id) { Image(systemName: "rectangle.on.rectangle").help("Autre bureau") }; Text(w.title).lineLimit(1).truncationMode(.middle) }.font(.bulle(size: 12))
                         }.padding(8).frame(maxWidth: .infinity).tile(14)
                     }.buttonStyle(PressStyle())
@@ -288,7 +318,11 @@ enum Watch {
     private struct WatchView: View {
         @ObservedObject var image: Box<CGImage?>
         var open: () -> Void
-        var body: some View { ZStack { if let i = image.v { Image(decorative: i, scale: 2).resizable().scaledToFit().clipShape(.rect(cornerRadius: 8)) } else { ProgressView() } }.frame(maxWidth: .infinity, maxHeight: .infinity).onTapGesture(count: 2, perform: open).help("Double-clic : aller à la fenêtre") }
+        var body: some View {
+            ZStack { if let i = image.v { Image(decorative: i, scale: 2).resizable().scaledToFit().clipShape(.rect(cornerRadius: 8)) } else { ProgressView() } }.frame(
+                maxWidth: .infinity, maxHeight: .infinity
+            ).onTapGesture(count: 2, perform: open).help("Double-clic : aller à la fenêtre")
+        }
     }
 }
 

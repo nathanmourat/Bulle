@@ -196,7 +196,10 @@ struct FolderView: View {
             }
         }
     }
-    private func small(_ s: String, _ name: String, _ run: @escaping () -> Void) -> some View { Button(action: run) { Image(systemName: s).font(.bulle(size: 12, weight: .semibold)).frame(width: 28, height: 28).tile(14) }.buttonStyle(PressStyle()).help(tr(name)).accessibilityLabel(tr(name)) }
+    private func small(_ s: String, _ name: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { Image(systemName: s).font(.bulle(size: 12, weight: .semibold)).frame(width: 28, height: 28).tile(14) }.buttonStyle(PressStyle()).help(tr(name)).accessibilityLabel(
+            tr(name))
+    }
 
     private var folderView: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -209,10 +212,24 @@ struct FolderView: View {
                 if model.here.hasPrefix("/") { small("arrow.up.forward", "Ouvrir dans le Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: model.here)); model.close() } }
             }
             if model.trail.count > 1 {
-                HStack(spacing: 3) { ForEach(model.trail, id: \.path) { t in Button(t.name) { model.go(t.path) }.buttonStyle(.plain).lineLimit(1); if t.path != model.here { Image(systemName: "chevron.right").font(.bulle(size: 8)) } } }.font(.bulle(size: 11)).opacity(0.8)
+                HStack(spacing: 3) {
+                    ForEach(model.trail, id: \.path) { t in
+                        Button(t.name) { model.go(t.path) }.buttonStyle(.plain).lineLimit(1); if t.path != model.here { Image(systemName: "chevron.right").font(.bulle(size: 8)) }
+                    }
+                }.font(.bulle(size: 11)).opacity(0.8)
             }
             let fav = optL("folder.favorites").map { ($0 as NSString).expandingTildeInPath }.filter { FileManager.default.fileExists(atPath: $0) }
-            if !fav.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(fav, id: \.self) { p in Button(FileManager.default.displayName(atPath: p)) { model.go(p) }.buttonStyle(PressStyle()).font(.bulle(size: 11, weight: .medium)).padding(.horizontal, 9).padding(.vertical, 4).tile(10, active: p == model.here) } } } }
+            if !fav.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(fav, id: \.self) { p in
+                            Button(FileManager.default.displayName(atPath: p)) { model.go(p) }.buttonStyle(PressStyle()).font(.bulle(size: 11, weight: .medium)).padding(.horizontal, 9).padding(
+                                .vertical, 4
+                            ).tile(10, active: p == model.here)
+                        }
+                    }
+                }
+            }
             TextField(tr("Rechercher dans ce dossier"), text: $model.query).textFieldStyle(.plain).font(.bulle(size: 13)).focused($typing).padding(.horizontal, 11).padding(.vertical, 7).tile(12)
                 .onKeyPress(phases: .down) { key($0) }
             if model.files.isEmpty { message } else { content }
@@ -231,7 +248,14 @@ struct FolderView: View {
         switch k.key {
         case .downArrow: model.move(1, extend: k.modifiers.contains(.shift)); return .handled
         case .upArrow: model.move(-1, extend: k.modifiers.contains(.shift)); return .handled
-        case .return: if model.selection.isEmpty, let f = model.files.first { model.open(f.url) } else if model.selection.count == 1 { model.open(model.selection[0]) } else { model.selection.forEach { NSWorkspace.shared.open($0) }; model.close() }; return .handled
+        case .return:
+            if model.selection.isEmpty, let f = model.files.first {
+                model.open(f.url)
+            } else if model.selection.count == 1 {
+                model.open(model.selection[0])
+            } else {
+                model.selection.forEach { NSWorkspace.shared.open($0) }; model.close()
+            }; return .handled
         case .space where model.query.isEmpty && !model.selection.isEmpty: QuickLook.shared.show(model.selection[0]); return .handled
         case .delete where model.query.isEmpty && model.trail.count > 1: model.go(model.trail[model.trail.count - 2].path); return .handled
         case "a" where k.modifiers.contains(.command) && model.query.isEmpty: model.picked = Set(model.files.map(\.id)); return .handled

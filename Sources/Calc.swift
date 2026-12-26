@@ -126,7 +126,9 @@ enum Calc {
         var extra: [String: Double] = [:]        // inconnues d'une équation ou d'une fonction
         var trace: [String] = []                 // chaque étape, pour le détail du calcul
 
-        private mutating func note(_ a: Double, _ op: String, _ b: Double, _ r: Double) { if trace.count < 40 { trace.append("\(Calc.format(a, grouping: true)) \(op) \(Calc.format(b, grouping: true)) = \(Calc.format(r, grouping: true))") } }
+        private mutating func note(_ a: Double, _ op: String, _ b: Double, _ r: Double) {
+            if trace.count < 40 { trace.append("\(Calc.format(a, grouping: true)) \(op) \(Calc.format(b, grouping: true)) = \(Calc.format(r, grouping: true))") }
+        }
 
         init(_ s: String) {
             let spaces: Set<Character> = [" ", "\u{a0}", "\u{202f}"]

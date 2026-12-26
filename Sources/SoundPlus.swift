@@ -35,7 +35,10 @@ struct EQSet: Codable, Equatable { var uid = "", name = "", on = false, gains = 
 /// Traitement appliqué dans le fil audio : aucune allocation, aucun verrou.
 final class Mix {
     static let bands: [Double] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
-    static let presets: [(String, [Double])] = [("Plat", [Double](repeating: 0, count: 10)), ("Voix plus claires", [-6, -5, -3, -2, 0, 3, 5, 4, 1, 0]), ("Plus de graves", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]), ("Moins de graves", [-8, -6, -4, -2, 0, 0, 0, 0, 0, 0]), ("Plus d'aigus", [0, 0, 0, 0, 0, 0, 2, 4, 5, 6]), ("Écoute douce", [2, 2, 1, 0, 0, 0, -1, -3, -4, -5])]
+    static let presets: [(String, [Double])] = [
+        ("Plat", [Double](repeating: 0, count: 10)), ("Voix plus claires", [-6, -5, -3, -2, 0, 3, 5, 4, 1, 0]), ("Plus de graves", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+        ("Moins de graves", [-8, -6, -4, -2, 0, 0, 0, 0, 0, 0]), ("Plus d'aigus", [0, 0, 0, 0, 0, 0, 2, 4, 5, 6]), ("Écoute douce", [2, 2, 1, 0, 0, 0, -1, -3, -4, -5])
+    ]
     let gain = UnsafeMutablePointer<Float>.allocate(capacity: 1), count = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
     private let k = UnsafeMutablePointer<Float>.allocate(capacity: 50), z = UnsafeMutablePointer<Float>.allocate(capacity: 40)
     init(_ g: Float) { gain.initialize(to: g); count.initialize(to: 0); k.initialize(repeating: 0, count: 50); z.initialize(repeating: 0, count: 40) }
@@ -70,7 +73,13 @@ struct EQSliders: View {
     var body: some View {
         HStack(spacing: 10) { ForEach(0..<10, id: \.self) { i in VStack {
             Text("\(Int(gains[safe: i] ?? 0))").font(.caption).monospacedDigit()
-            Slider(value: Binding(get: { gains[safe: i] ?? 0 }, set: { v in var x = gains; if x.count < 10 { x = [Double](repeating: 0, count: 10) }; x[i] = v.rounded(); gains = x }), in: -12...12).frame(width: 150).rotationEffect(.degrees(-90)).frame(width: 34, height: 150).accessibilityLabel("\(Int(Mix.bands[i])) hertz")
+                    Slider(
+                        value: Binding(
+                            get: { gains[safe: i] ?? 0 },
+                            set: { v in
+                                var x = gains; if x.count < 10 { x = [Double](repeating: 0, count: 10) }; x[i] = v.rounded(); gains = x
+                            }), in: -12...12
+                    ).frame(width: 150).rotationEffect(.degrees(-90)).frame(width: 34, height: 150).accessibilityLabel("\(Int(Mix.bands[i])) hertz")
             Text(Mix.bands[i] >= 1000 ? "\(Int(Mix.bands[i] / 1000)) k" : "\(Int(Mix.bands[i]))").font(.caption)
         } } }
     }
@@ -97,7 +106,15 @@ struct EQView: View {
             HStack { Text(n.name).font(.headline); Spacer(); Toggle("Activé", isOn: Binding(get: { n.on }, set: { v in var x = n; x.on = v; e.now = x })) }
             EQSliders(gains: Binding(get: { n.gains }, set: { v in var x = n; x.gains = v; e.now = x })).disabled(!n.on)
             HStack { Text("Renfort"); Slider(value: Binding(get: { n.boost }, set: { v in var x = n; x.boost = v; e.now = x }), in: 1...3); Text("\(Int(n.boost * 100)) %").monospacedDigit() }.disabled(!n.on)
-            HStack { Menu("Réglages prêts") { ForEach(Mix.presets, id: \.0) { p in Button(p.0) { var x = n; x.gains = p.1; x.on = true; e.now = x } } }.fixedSize(); Text("Chaque sortie garde son propre réglage. macOS demande l'accès au son la première fois.").font(.caption).foregroundStyle(.secondary) }
+            HStack {
+                Menu("Réglages prêts") {
+                    ForEach(Mix.presets, id: \.0) { p in
+                        Button(p.0) {
+                            var x = n; x.gains = p.1; x.on = true; e.now = x
+                        }
+                    }
+                }.fixedSize(); Text("Chaque sortie garde son propre réglage. macOS demande l'accès au son la première fois.").font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }
@@ -137,7 +154,10 @@ enum Mic {
         if k > 0 {
             let code = [0, 61, 54, 63][k], flag = [NSEvent.ModifierFlags(), .option, .command, .function][k]
             mute(true)
-            monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { e in guard Int(e.keyCode) == code else { return }; let on = e.modifierFlags.contains(flag); if on != held { held = on; mute(!on); if on { Toast.show("mic.fill", "Micro ouvert", seconds: 60) } else { Toast.dismiss() } } }
+            monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { e in
+                guard Int(e.keyCode) == code else { return }; let on = e.modifierFlags.contains(flag)
+                if on != held { held = on; mute(!on); if on { Toast.show("mic.fill", "Micro ouvert", seconds: 60) } else { Toast.dismiss() } }
+            }
         }
         listen()
     }
@@ -155,7 +175,10 @@ enum Mic {
         guard Sound.shared.micMuted, CA.get(vad, kAudioDevicePropertyVoiceActivityDetectionState, kAudioDevicePropertyScopeInput, UInt32(0)) == 1, Date().timeIntervalSince(warned) > 20 else { return }
         warned = Date(); Toast.show("mic.slash.fill", "Tu parles, mais ton micro est coupé", seconds: 5, button: "Activer") { mute(false) }
     }
-    static var gain: Float? { get { CA.get(Sound.shared.input, kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeInput, Float(0)) } set { if let v = newValue { CA.set(Sound.shared.input, kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeInput, v) } } }
+    static var gain: Float? {
+        get { CA.get(Sound.shared.input, kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeInput, Float(0)) }
+        set { if let v = newValue { CA.set(Sound.shared.input, kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyScopeInput, v) } }
+    }
 }
 /// Niveau du micro et enregistrement.
 final class Recorder: ObservableObject {
@@ -167,7 +190,9 @@ final class Recorder: ObservableObject {
     static var folder: URL { FileManager.default.urls(for: .musicDirectory, in: .userDomainMask)[0].appending(path: "Enregistrements Bulle") }
     private func open(_ u: URL, _ then: @escaping () -> Void) {
         AVCaptureDevice.requestAccess(for: .audio) { ok in DispatchQueue.main.async {
-            guard ok, let r = try? AVAudioRecorder(url: u, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96000]) else { Toast.show("mic.slash", "Autorise le micro dans Réglages Système > Confidentialité"); return }
+                guard ok, let r = try? AVAudioRecorder(url: u, settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96000]) else {
+                    Toast.show("mic.slash", "Autorise le micro dans Réglages Système > Confidentialité"); return
+                }
             r.isMeteringEnabled = true; self.rec = r; r.record(); then()
             self.timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in self?.rec?.updateMeters(); self?.level = Double(max(0, (self?.rec?.averagePower(forChannel: 0) ?? -60) + 60) / 60) }
         } }
@@ -195,7 +220,20 @@ struct MicView: View {
     var body: some View { VStack(alignment: .leading, spacing: 14) {
         Text(Sound.shared.inputs.first { $0.id == Sound.shared.input }?.name ?? "Micro").font(.headline)
         ProgressView(value: min(1, r.level)).tint(r.level > 0.9 ? .bad : .good).accessibilityLabel("Niveau du micro")
-        if g.v >= 0 { HStack { Text("Gain"); Slider(value: Binding(get: { g.v }, set: { g.v = $0; Mic.gain = $0 }), in: 0...1); Text("\(Int(g.v * 100)) %").monospacedDigit() } } else { Text("Ce micro n'a pas de gain réglable.").font(.caption) }
+            if g.v >= 0 {
+                HStack {
+                    Text("Gain")
+                    Slider(
+                        value: Binding(
+                            get: { g.v },
+                            set: {
+                                g.v = $0; Mic.gain = $0
+                            }), in: 0...1)
+                    Text("\(Int(g.v * 100)) %").monospacedDigit()
+                }
+            } else {
+                Text("Ce micro n'a pas de gain réglable.").font(.caption)
+            }
         Button(r.recording ? "Arrêter l'enregistrement" : "Enregistrer") { r.recording ? r.stop() : { r.stop(); r.toggle() }() }
     } }
 }
@@ -203,7 +241,9 @@ enum Transcript {
     static func pick() { if let u = AskMore.files("Quel enregistrement transcrire ?").first { run(u) } }
     static func run(_ u: URL) {
         SFSpeechRecognizer.requestAuthorization { a in DispatchQueue.main.async {
-            guard a == .authorized, let r = SFSpeechRecognizer(locale: Locale(identifier: "fr_FR")), r.supportsOnDeviceRecognition else { Toast.show("text.bubble", "La transcription sur le Mac n'est pas disponible : active la dictée en français"); return }
+                guard a == .authorized, let r = SFSpeechRecognizer(locale: Locale(identifier: "fr_FR")), r.supportsOnDeviceRecognition else {
+                    Toast.show("text.bubble", "La transcription sur le Mac n'est pas disponible : active la dictée en français"); return
+                }
             let q = SFSpeechURLRecognitionRequest(url: u); q.requiresOnDeviceRecognition = true; q.addsPunctuation = true; q.shouldReportPartialResults = false
             Toast.show("text.bubble", "Transcription en cours…", seconds: 600)
             var text = ""
@@ -245,16 +285,29 @@ final class Ambience: ObservableObject {
             var n = Noise(kind: i)
             let s = AVAudioSourceNode(format: f) { _, _, count, list in let b = UnsafeMutableAudioBufferListPointer(list)[0].mData!.assumingMemoryBound(to: Float.self); for x in 0..<Int(count) { b[x] = n.next(1 / 44100) }; return noErr }
             e.attach(s); e.connect(s, to: e.mainMixerNode, format: f); e.mainMixerNode.outputVolume = 0.6; try? e.start(); engine = e
-        } else if let p = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: NSString(string: optS("sound.ambience")).expandingTildeInPath)) { p.numberOfLoops = -1; p.play(); file = p } else { kind = ""; Toast.show("speaker.slash", "Choisis un fichier d'ambiance dans les réglages") }
+        } else if let p = try? AVAudioPlayer(contentsOf: URL(fileURLWithPath: NSString(string: optS("sound.ambience")).expandingTildeInPath)) {
+            p.numberOfLoops = -1; p.play(); file = p
+        } else {
+            kind = ""; Toast.show("speaker.slash", "Choisis un fichier d'ambiance dans les réglages")
+        }
     }
     func stop() { engine?.stop(); engine = nil; file?.stop(); file = nil; kind = "" }
-    func menu() { let m = Pop(); for k in Self.kinds { m.add(k, kind == k) { self.kind == k ? self.stop() : self.play(k) } }; m.add("Mon fichier", kind == "Mon fichier") { self.play("Mon fichier") }; if !kind.isEmpty { m.line(); m.add("Arrêter") { self.stop() } }; m.popUp() }
+    func menu() {
+        let m = Pop(); for k in Self.kinds { m.add(k, kind == k) { self.kind == k ? self.stop() : self.play(k) } }; m.add("Mon fichier", kind == "Mon fichier") { self.play("Mon fichier") }
+        if !kind.isEmpty { m.line(); m.add("Arrêter") { self.stop() } }; m.popUp()
+    }
 }
 enum SpeakerTest {
     private static var engine: AVAudioEngine?
     static func run() {
         let e = AVAudioEngine(), f = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2)!; var t = 0
-        let s = AVAudioSourceNode(format: f) { _, _, n, l in let b = UnsafeMutableAudioBufferListPointer(l); for i in 0..<Int(n) { let v = sinf(Float(t) * 2 * .pi * 440 / 44100) * 0.2, sec = Double(t) / 44100; b[0].mData!.assumingMemoryBound(to: Float.self)[i] = sec < 1 ? v : 0; b[1].mData!.assumingMemoryBound(to: Float.self)[i] = sec > 1.4 && sec < 2.4 ? v : 0; t += 1 }; return noErr }
+        let s = AVAudioSourceNode(format: f) { _, _, n, l in
+            let b = UnsafeMutableAudioBufferListPointer(l)
+            for i in 0..<Int(n) {
+                let v = sinf(Float(t) * 2 * .pi * 440 / 44100) * 0.2, sec = Double(t) / 44100; b[0].mData!.assumingMemoryBound(to: Float.self)[i] = sec < 1 ? v : 0
+                b[1].mData!.assumingMemoryBound(to: Float.self)[i] = sec > 1.4 && sec < 2.4 ? v : 0; t += 1
+            }; return noErr
+        }
         e.attach(s); e.connect(s, to: e.mainMixerNode, format: f); try? e.start(); engine = e
         Toast.show("speaker.wave.2", "Gauche", seconds: 1.4); DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { Toast.show("speaker.wave.2", "Droite", seconds: 1.4) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { engine?.stop(); engine = nil }
@@ -272,7 +325,10 @@ enum Duo {
     }
     private static func start(_ a: AudioDevice, _ b: AudioDevice) {
         before = a.id
-        let c: [String: Any] = [kAudioAggregateDeviceNameKey: "Deux sorties", kAudioAggregateDeviceUIDKey: "bulle.duo", kAudioAggregateDeviceIsStackedKey: true, kAudioAggregateDeviceMainSubDeviceKey: a.uid, kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: a.uid], [kAudioSubDeviceUIDKey: b.uid, kAudioSubDeviceDriftCompensationKey: true]]]
+        let c: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "Deux sorties", kAudioAggregateDeviceUIDKey: "bulle.duo", kAudioAggregateDeviceIsStackedKey: true, kAudioAggregateDeviceMainSubDeviceKey: a.uid,
+            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: a.uid], [kAudioSubDeviceUIDKey: b.uid, kAudioSubDeviceDriftCompensationKey: true]]
+        ]
         guard AudioHardwareCreateAggregateDevice(c as CFDictionary, &id) == noErr else { id = 0; Toast.show("speaker.slash", "macOS refuse cette association"); return }
         CA.set(CA.system, kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, id)
         Toast.show("hifispeaker.2", "\(a.name) et \(b.name) ensemble. Le volume se règle sur chaque appareil.", seconds: 6)
@@ -284,24 +340,39 @@ enum Duo {
 
 enum SoundRules {
     private static var ducked: Set<String> = [], meeting = false, hour = "", screens: Set<String> = [], back = -1.0
-    static func output(_ n: String) { if let d = Sound.shared.outputs.first(where: { LauncherModel.fold($0.name).contains(LauncherModel.fold(n)) }), d.id != Sound.shared.output { Sound.shared.choose(d); Toast.show("hifispeaker", "Son sur \(d.name)", seconds: 2) } }
+    static func output(_ n: String) {
+        if let d = Sound.shared.outputs.first(where: { LauncherModel.fold($0.name).contains(LauncherModel.fold(n)) }), d.id != Sound.shared.output {
+            Sound.shared.choose(d); Toast.show("hifispeaker", "Son sur \(d.name)", seconds: 2)
+        }
+    }
     /// Volume permis en ce moment, de 0 à 1.
     static func cap(_ d: Date = Date()) -> Float { let n = optL("sound.night"); return Float(min(optN("sound.max"), !n.isEmpty && Hours.now(n, d) ? optN("sound.nightMax") : 100) / 100) }
     static func limit() { let c = cap(); if c < 1, Audio.canSetVolume, Status.shared.volume > c + 0.005 { Status.shared.setVolume(c) } }
     static func minute() {
         limit()
         let h = optPairs("sound.hours").first { Hours.now([$0.0]) }?.1 ?? ""; if h != hour { hour = h; if !h.isEmpty { output(h) } }
-        let s = Set(NSScreen.screens.map(\.localizedName)); if s != screens { let new = s.subtracting(screens); screens = s; if let r = optPairs("sound.screens").first(where: { r in new.contains { LauncherModel.fold($0).contains(LauncherModel.fold(r.0)) } }) { output(r.1) } }
+        let s = Set(NSScreen.screens.map(\.localizedName))
+        if s != screens {
+            let new = s.subtracting(screens); screens = s
+            if let r = optPairs("sound.screens").first(where: { r in new.contains { LauncherModel.fold($0).contains(LauncherModel.fold(r.0)) } }) { output(r.1) }
+        }
     }
     /// Appelé quand la liste des programmes qui jouent ou écoutent change.
     static func changed() {
         let s = Sound.shared
         s.readApps()
         for a in s.apps where s.curves[a.id] == nil { let c = AppSounds.get(a.name).eq; if !c.isEmpty { s.setCurve(a.id, c, save: false) } }
-        if opt("sound.remember") { for a in s.apps { let m = AppSounds.get(a.name); if s.gains[a.id] == nil, m.gain != 1 { s.setGain(a.id, Float(m.gain), save: false) }; if s.routes[a.id] == nil, !m.output.isEmpty, s.outputs.contains(where: { $0.uid == m.output }) { s.route(a.id, m.output, save: false) } } }
+        if opt("sound.remember") {
+            for a in s.apps {
+                let m = AppSounds.get(a.name); if s.gains[a.id] == nil, m.gain != 1 { s.setGain(a.id, Float(m.gain), save: false) }
+                if s.routes[a.id] == nil, !m.output.isEmpty, s.outputs.contains(where: { $0.uid == m.output }) { s.route(a.id, m.output, save: false) }
+            }
+        }
         for (x, y) in optPairs("sound.duck") {
             let loud = s.apps.contains { LauncherModel.fold($0.name) == LauncherModel.fold(x) && $0.playing }
-            for a in s.apps where LauncherModel.fold(a.name) == LauncherModel.fold(y) { if loud, ducked.insert(a.name).inserted { s.setGain(a.id, 0, save: false) } else if !loud, ducked.remove(a.name) != nil { s.setGain(a.id, 1, save: false) } }
+            for a in s.apps where LauncherModel.fold(a.name) == LauncherModel.fold(y) {
+                if loud, ducked.insert(a.name).inserted { s.setGain(a.id, 0, save: false) } else if !loud, ducked.remove(a.name) != nil { s.setGain(a.id, 1, save: false) }
+            }
         }
         let on = !Machine.watching().mic.isEmpty
         guard on != meeting else { return }
@@ -349,7 +420,12 @@ enum MusicPlus {
     static func stop() {
         let m = Media.shared, d = optN("sound.fade"); guard m.playing else { return }
         guard d > 0 else { m.command("playpause"); return }
-        volume { v in var i = 0.0; timer?.invalidate(); timer = Timer.scheduledTimer(withTimeInterval: d / 15, repeats: true) { t in i += 1; setVolume(v * (1 - i / 15)); if i >= 15 { t.invalidate(); m.command("pause"); m.playing = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { setVolume(v) } } } }
+        volume { v in
+            var i = 0.0; timer?.invalidate()
+            timer = Timer.scheduledTimer(withTimeInterval: d / 15, repeats: true) { t in
+                i += 1; setVolume(v * (1 - i / 15)); if i >= 15 { t.invalidate(); m.command("pause"); m.playing = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { setVolume(v) } }
+            }
+        }
     }
     static func sleep() {
         stopAt?.cancel(); stopAt = nil
@@ -369,22 +445,53 @@ enum MusicPlus {
     private static func quoted(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
     static func add() {
         let p = optS("sound.playlist"); guard Media.shared.app == "Music", !p.isEmpty else { Toast.show("text.badge.plus", p.isEmpty ? "Choisis d'abord la liste dans les réglages" : "Possible seulement avec Musique"); return }
-        Run.script("tell application \"Music\" to duplicate current track to playlist \(quoted(p))") { Toast.show($0 == nil ? "xmark" : "checkmark", $0 == nil ? "Musique a refusé : le morceau doit être dans ta bibliothèque" : "Ajouté à « \(p) »", seconds: 3) }
+        Run.script("tell application \"Music\" to duplicate current track to playlist \(quoted(p))") {
+            Toast.show($0 == nil ? "xmark" : "checkmark", $0 == nil ? "Musique a refusé : le morceau doit être dans ta bibliothèque" : "Ajouté à « \(p) »", seconds: 3)
+        }
     }
     static func open(_ s: String) {
-        if s.hasPrefix("spotify:") || s.hasPrefix("https://open.spotify.com/"), let u = URL(string: s) { NSWorkspace.shared.open(u) } else { Run.script("tell application \"Music\" to play playlist \(quoted(s))") { if $0 == nil { Toast.show("music.note.list", "Liste introuvable dans Musique") } } }
+        if s.hasPrefix("spotify:") || s.hasPrefix("https://open.spotify.com/"), let u = URL(string: s) {
+            NSWorkspace.shared.open(u)
+        } else {
+            Run.script("tell application \"Music\" to play playlist \(quoted(s))") { if $0 == nil { Toast.show("music.note.list", "Liste introuvable dans Musique") } }
+        }
     }
     static func queue() {
         guard Media.shared.app == "Music" else { Toast.show("list.bullet", "Seule l'app Musique donne sa liste aux autres apps"); return }
-        Run.script("tell application \"Music\"\nset i to index of current track\nset p to current playlist\nset n to count of tracks of p\nset o to {}\nrepeat with k from i to (i + 25)\nif k > n then exit repeat\nset end of o to (name of track k of p) & \" · \" & (artist of track k of p)\nend repeat\nreturn o\nend tell") { r in
+        Run.script(
+            "tell application \"Music\"\nset i to index of current track\nset p to current playlist\nset n to count of tracks of p\nset o to {}\nrepeat with k from i to (i + 25)\nif k > n then exit repeat\nset end of o to (name of track k of p) & \" · \" & (artist of track k of p)\nend repeat\nreturn o\nend tell"
+        ) { r in
             guard let r, r.numberOfItems > 0 else { Toast.show("list.bullet", "Pas de liste en cours"); return }
-            ToolText.show("À suivre", (1...r.numberOfItems).compactMap { r.atIndex($0)?.stringValue }.enumerated().map { ($0.offset == 0 ? "▶ " : "   ") + $0.element }.joined(separator: "\n") + "\n\nOrdre de la liste ; la lecture aléatoire n'est pas prise en compte.")
+            ToolText.show(
+                "À suivre",
+                (1...r.numberOfItems).compactMap { r.atIndex($0)?.stringValue }.enumerated().map { ($0.offset == 0 ? "▶ " : "   ") + $0.element }.joined(separator: "\n")
+                    + "\n\nOrdre de la liste ; la lecture aléatoire n'est pas prise en compte.")
         }
     }
-    static func showHistory() { ToolText.show("Morceaux écoutés", history.list.isEmpty ? "L'historique est vide. Active-le dans Réglages > Son et musique." : history.list.reversed().map { "\(Date(timeIntervalSince1970: $0.t).formatted(date: .numeric, time: .shortened))  \($0.title) · \($0.artist)" }.joined(separator: "\n")) }
+    static func showHistory() {
+        ToolText.show(
+            "Morceaux écoutés",
+            history.list.isEmpty
+                ? "L'historique est vide. Active-le dans Réglages > Son et musique."
+                : history.list.reversed().map { "\(Date(timeIntervalSince1970: $0.t).formatted(date: .numeric, time: .shortened))  \($0.title) · \($0.artist)" }.joined(separator: "\n"))
+    }
     /// Touches multimédias : elles commandent aussi un navigateur ou VLC.
-    static func key(_ k: Int32) { for down in [true, false] { NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: .init(rawValue: down ? 0xA00 : 0xB00), timestamp: 0, windowNumber: 0, context: nil, subtype: 8, data1: Int(k) << 16 | (down ? 0xA : 0xB) << 8, data2: -1)?.cgEvent?.post(tap: .cghidEventTap) } }
-    static func press(_ c: String) { if Media.shared.app.isEmpty { key(["playpause": 16, "next track": 17, "previous track": 18][c] ?? 16) } else if c == "playpause", Media.shared.playing, optN("sound.fade") > 0 { stop() } else { Media.shared.command(c) } }
+    static func key(_ k: Int32) {
+        for down in [true, false] {
+            NSEvent.otherEvent(
+                with: .systemDefined, location: .zero, modifierFlags: .init(rawValue: down ? 0xA00 : 0xB00), timestamp: 0, windowNumber: 0, context: nil, subtype: 8,
+                data1: Int(k) << 16 | (down ? 0xA : 0xB) << 8, data2: -1)?.cgEvent?.post(tap: .cghidEventTap)
+        }
+    }
+    static func press(_ c: String) {
+        if Media.shared.app.isEmpty {
+            key(["playpause": 16, "next track": 17, "previous track": 18][c] ?? 16)
+        } else if c == "playpause", Media.shared.playing, optN("sound.fade") > 0 {
+            stop()
+        } else {
+            Media.shared.command(c)
+        }
+    }
 }
 
 /// Position dans le morceau, demandée au lecteur toutes les 5 secondes tant qu'elle s'affiche.
@@ -395,7 +502,12 @@ final class Progress2: ObservableObject {
     func tick() {
         let m = Media.shared; guard !m.app.isEmpty, m.playing else { return }
         ticks += 1
-        if ticks % 5 == 1 { Run.script("tell application \"\(m.app)\" to return {player position, duration of current track}") { r in guard let r, r.numberOfItems == 2 else { return }; self.position = r.atIndex(1)?.doubleValue ?? 0; let d = r.atIndex(2)?.doubleValue ?? 0; self.length = m.app == "Spotify" ? d / 1000 : d; self.at = Date() } }
+        if ticks % 5 == 1 {
+            Run.script("tell application \"\(m.app)\" to return {player position, duration of current track}") { r in
+                guard let r, r.numberOfItems == 2 else { return }; self.position = r.atIndex(1)?.doubleValue ?? 0; let d = r.atIndex(2)?.doubleValue ?? 0
+                self.length = m.app == "Spotify" ? d / 1000 : d; self.at = Date()
+            }
+        }
         if length > 0 { part = min(1, (position + Date().timeIntervalSince(at)) / length) }
     }
 }
@@ -412,7 +524,13 @@ struct MusicPiece: View {
             Image(systemName: "forward.fill").button("Morceau suivant") { MusicPlus.press("next track") }
             if opt("sound.bars") { VisualBars() }
         }
-        .overlay(alignment: .bottom) { if opt("sound.progress"), !m.title.isEmpty { GeometryReader { g in Capsule().fill(Look.ink.opacity(0.2)).overlay(alignment: .leading) { Capsule().fill(Look.ink.opacity(0.85)).frame(width: g.size.width * p.part) } }.frame(height: 2).offset(y: 5).onReceive(tick) { _ in p.tick() } } }
+        .overlay(alignment: .bottom) {
+            if opt("sound.progress"), !m.title.isEmpty {
+                GeometryReader { g in Capsule().fill(Look.ink.opacity(0.2)).overlay(alignment: .leading) { Capsule().fill(Look.ink.opacity(0.85)).frame(width: g.size.width * p.part) } }.frame(
+                    height: 2
+                ).offset(y: 5).onReceive(tick) { _ in p.tick() }
+            }
+        }
     }
 }
 
@@ -451,31 +569,68 @@ final class Visual: ObservableObject {
         if next != bars { bars = next }
     }
 }
-private struct VisualBars: View { @ObservedObject private var v = Visual.shared; var body: some View { HStack(alignment: .bottom, spacing: 2) { ForEach(0..<5, id: \.self) { i in Capsule().fill(Look.ink.opacity(0.85)).frame(width: 3, height: 3 + 15 * CGFloat(v.bars[safe: i] ?? 0)) } }.frame(height: 18, alignment: .bottom).accessibilityHidden(true) } }
+private struct VisualBars: View {
+    @ObservedObject private var v = Visual.shared
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 2) { ForEach(0..<5, id: \.self) { i in Capsule().fill(Look.ink.opacity(0.85)).frame(width: 3, height: 3 + 15 * CGFloat(v.bars[safe: i] ?? 0)) } }.frame(
+            height: 18, alignment: .bottom
+        ).accessibilityHidden(true)
+    }
+}
 
 struct SoundMore: View {
     @ObservedObject private var s = Sound.shared
     @StateObject private var pan = Box(Float(0.5))
-    private func b(_ i: String, _ t: String, _ a: @escaping () -> Void) -> some View { Button { a() } label: { VStack(spacing: 4) { Image(systemName: i).font(.bulle(size: 15)); Text(t).font(.bulle(size: 9.5)).lineLimit(1).minimumScaleFactor(0.8) }.frame(maxWidth: .infinity).frame(height: 48).tile(13) }.buttonStyle(PressStyle()).help(t) }
+    private func b(_ i: String, _ t: String, _ a: @escaping () -> Void) -> some View {
+        Button {
+            a()
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: i).font(.bulle(size: 15)); Text(t).font(.bulle(size: 9.5)).lineLimit(1).minimumScaleFactor(0.8)
+            }.frame(maxWidth: .infinity).frame(height: 48).tile(13)
+        }.buttonStyle(PressStyle()).help(t)
+    }
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
             b("slider.vertical.3", "Égaliseur") { EQView.show() }; b("hifispeaker.2", "Deux sorties") { Duo.menu() }; b("mic", "Micro") { MicView.show() }; b("record.circle", "Enregistrer") { Recorder.shared.toggle() }
             b("cloud.rain", "Ambiance") { Ambience.shared.menu() }; b("moon.zzz", "Arrêt dans…") { MusicPlus.sleep() }; b("speaker.wave.2", "Test G / D") { SpeakerTest.run() }; b("list.bullet", "À suivre") { MusicPlus.queue() }
         }
         if let v = CA.get(s.output, kAudioHardwareServiceDeviceProperty_VirtualMainBalance, kAudioDevicePropertyScopeOutput, Float(0.5)) {
-            HStack { Text("G"); Slider(value: Binding(get: { pan.v }, set: { x in let y = abs(x - 0.5) < 0.03 ? 0.5 : x; pan.v = y; CA.set(s.output, kAudioHardwareServiceDeviceProperty_VirtualMainBalance, kAudioDevicePropertyScopeOutput, y) }), in: 0...1); Text("D") }.font(.bulle(size: 12, weight: .semibold)).padding(10).tile(14).onAppear { pan.v = v }.accessibilityLabel("Équilibre gauche et droite")
+            HStack {
+                Text("G")
+                Slider(
+                    value: Binding(
+                        get: { pan.v },
+                        set: { x in
+                            let y = abs(x - 0.5) < 0.03 ? 0.5 : x; pan.v = y; CA.set(s.output, kAudioHardwareServiceDeviceProperty_VirtualMainBalance, kAudioDevicePropertyScopeOutput, y)
+                        }), in: 0...1)
+                Text("D")
+            }.font(.bulle(size: 12, weight: .semibold)).padding(10).tile(14).onAppear { pan.v = v }.accessibilityLabel("Équilibre gauche et droite")
         }
     }
 }
 var soundCommands: [Command] {
     [cmd("Égaliseur", "slider.vertical.3", "graves aigus voix casque") { EQView.show() },
-     cmd("Voix plus claires", "person.wave.2", "dialogue video renforcer") { var e = EQ.shared.now; let v = Mix.presets[1].1; if e.on, e.gains == v { e.on = false } else { e.on = true; e.gains = v }; EQ.shared.now = e; Toast.show("person.wave.2", e.on ? "Voix renforcées" : "Son normal", seconds: 2) },
+        cmd("Voix plus claires", "person.wave.2", "dialogue video renforcer") {
+            var e = EQ.shared.now; let v = Mix.presets[1].1; if e.on, e.gains == v { e.on = false } else { e.on = true; e.gains = v }; EQ.shared.now = e
+            Toast.show("person.wave.2", e.on ? "Voix renforcées" : "Son normal", seconds: 2)
+        },
      cmd("Jouer sur deux sorties", "hifispeaker.2", "ensemble multi") { Duo.menu() },
-     cmd("Sortie de son suivante", "hifispeaker", "bascule casque enceinte") { let s = Sound.shared; if let i = s.outputs.firstIndex(where: { $0.id == s.output }), s.outputs.count > 1 { let d = s.outputs[(i + 1) % s.outputs.count]; s.choose(d); Toast.show("hifispeaker", d.name, seconds: 2) } },
-     cmd("Volume exact…", "speaker.wave.2", "pourcentage precis") { if let t = Ask.text("Volume", "De 0 à 100, avec une décimale si tu veux", "\(Int(Status.shared.volume * 100))"), let v = Double(fr: t) { Status.shared.setVolume(Float(min(max(v, 0), 100) / 100)); SoundRules.limit() } },
+        cmd("Sortie de son suivante", "hifispeaker", "bascule casque enceinte") {
+            let s = Sound.shared
+            if let i = s.outputs.firstIndex(where: { $0.id == s.output }), s.outputs.count > 1 {
+                let d = s.outputs[(i + 1) % s.outputs.count]; s.choose(d); Toast.show("hifispeaker", d.name, seconds: 2)
+            }
+        },
+        cmd("Volume exact…", "speaker.wave.2", "pourcentage precis") {
+            if let t = Ask.text("Volume", "De 0 à 100, avec une décimale si tu veux", "\(Int(Status.shared.volume * 100))"), let v = Double(fr: t) {
+                Status.shared.setVolume(Float(min(max(v, 0), 100) / 100)); SoundRules.limit()
+            }
+        },
      cmd("Tester les haut-parleurs gauche et droit", "speaker.wave.2", "stereo") { SpeakerTest.run() }, cmd("Niveau et gain du micro", "mic", "entree") { MicView.show() },
      cmd("Enregistrer le micro", "record.circle", "dictaphone") { Recorder.shared.toggle() }, cmd("Transcrire un enregistrement…", "text.bubble", "texte audio") { Transcript.pick() },
-     cmd("Sons d'ambiance", "cloud.rain", "pluie bruit blanc concentration") { Ambience.shared.menu() }, cmd("Arrêter la musique dans…", "moon.zzz", "minuteur sommeil") { MusicPlus.sleep() }, cmd("Arrêter la musique en fondu", "stop.circle", "pause") { MusicPlus.stop() },
+        cmd("Sons d'ambiance", "cloud.rain", "pluie bruit blanc concentration") { Ambience.shared.menu() }, cmd("Arrêter la musique dans…", "moon.zzz", "minuteur sommeil") { MusicPlus.sleep() },
+        cmd("Arrêter la musique en fondu", "stop.circle", "pause") { MusicPlus.stop() },
      cmd("Aimer le morceau", "heart", "favori") { MusicPlus.like() }, cmd("Ajouter le morceau à ma liste", "text.badge.plus", "playlist") { MusicPlus.add() },
      cmd("Copier le titre et l'artiste", "doc.on.doc", "morceau") { let m = Media.shared; if m.title.isEmpty { Toast.show("music.note", "Aucun morceau") } else { Clipboard.shared.copy("\(m.title) · \(m.artist)") } },
      cmd("Morceaux écoutés", "clock", "historique musique") { MusicPlus.showHistory() }, cmd("File d'attente de Musique", "list.bullet", "a suivre") { MusicPlus.queue() }]

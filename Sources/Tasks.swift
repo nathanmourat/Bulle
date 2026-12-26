@@ -57,7 +57,10 @@ final class Todos: Stored<Todo> {
     /// Remplit les trous du calendrier : d'abord ce qui presse, jamais avant une tâche attendue, par séances courtes.
     static func place(_ l: [Todo], _ gaps: [(Date, Date)], chunk: Int, rest: Int) -> Plan {
         var out = Plan(), need: [UUID: Double] = [:], free: [UUID: Date] = [:]; let open = l.filter { $0.done == 0 }
-        for t in open { let kept = t.slots.reduce(0) { $0 + max(0, $1.end - $1.start) }; need[t.id] = max(0, Double(t.length) * 60 - kept); if need[t.id] == 0, let e = t.slots.map(\.end).max() { free[t.id] = Date(timeIntervalSince1970: e) } }
+        for t in open {
+            let kept = t.slots.reduce(0) { $0 + max(0, $1.end - $1.start) }; need[t.id] = max(0, Double(t.length) * 60 - kept)
+            if need[t.id] == 0, let e = t.slots.map(\.end).max() { free[t.id] = Date(timeIntervalSince1970: e) }
+        }
         let known = Set(open.map(\.id))
         func ready(_ t: Todo, _ at: Date) -> Bool { t.start <= at.timeIntervalSince1970 && t.after.allSatisfy { !known.contains($0) || free[$0].map { $0 <= at } == true } }
         func weight(_ t: Todo, _ at: Date) -> Double { (t.due > 0 ? (t.due - at.timeIntervalSince1970) / 86_400 : 30) - Double(t.level) * 3 }
@@ -102,7 +105,11 @@ final class Todos: Stored<Todo> {
         func bar(_ t: Todo, _ deep: Int) -> Bar {
             if let b = made[t.id] { return b }
             let wait = deep > 60 ? [] : t.after.compactMap { by[$0] }.map { bar($0, deep + 1).end }, days = max(1, Int((Double(t.length) / 60 / hours).rounded(.up)))
-            var a = t.start > 0 ? Date(timeIntervalSince1970: t.start) : t.due > 0 && wait.isEmpty ? c.date(byAdding: .day, value: 1 - days, to: Date(timeIntervalSince1970: t.due))! : Date(timeIntervalSince1970: t.made); a = c.startOfDay(for: a)
+            var a =
+                t.start > 0
+                ? Date(timeIntervalSince1970: t.start)
+                : t.due > 0 && wait.isEmpty ? c.date(byAdding: .day, value: 1 - days, to: Date(timeIntervalSince1970: t.due))! : Date(timeIntervalSince1970: t.made)
+            a = c.startOfDay(for: a)
             if let w = wait.max(), w > a { a = w }
             let end = c.date(byAdding: .day, value: days, to: a)!, limit = t.due > 0 ? c.date(byAdding: .day, value: 1, to: c.startOfDay(for: Date(timeIntervalSince1970: t.due)))! : nil
             let b = Bar(task: t.id, start: a, end: t.start > 0 && limit.map { $0 > end } == true ? limit! : end, late: t.done == 0 && limit.map { end > $0 || $0 <= now } == true); made[t.id] = b; return b
@@ -154,14 +161,21 @@ struct TasksView: View {
     private var rows: some View {
         ScrollView { LazyVStack(alignment: .leading, spacing: 6) { ForEach(b.projects.filter { p in shown.contains { $0.project == p } }, id: \.self) { p in
             let all = b.list.filter { $0.project == p }, done = all.filter { $0.done > 0 }.count
-            HStack { Circle().fill(Todos.hue(p)).frame(width: 9); Text(p.isEmpty ? "Sans projet" : p).font(.headline); Text("\(done) sur \(all.count)").font(.caption).foregroundStyle(.secondary); ProgressView(value: Double(done), total: Double(max(all.count, 1))).frame(width: 90).accessibilityHidden(true) }.padding(.top, 8)
+                    HStack {
+                        Circle().fill(Todos.hue(p)).frame(width: 9); Text(p.isEmpty ? "Sans projet" : p).font(.headline); Text("\(done) sur \(all.count)").font(.caption).foregroundStyle(.secondary)
+                        ProgressView(value: Double(done), total: Double(max(all.count, 1))).frame(width: 90).accessibilityHidden(true)
+                    }.padding(.top, 8)
             ForEach(shown.filter { $0.project == p }.sorted { ($0.done > 0 ? 1 : 0, -$0.level, $0.due > 0 ? $0.due : .infinity) < ($1.done > 0 ? 1 : 0, -$1.level, $1.due > 0 ? $1.due : .infinity) }) { row($0) }
         } } }
     }
     private func row(_ t: Todo) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Button { b.toggle(t.id) } label: { Image(systemName: t.done > 0 ? "checkmark.circle.fill" : "circle").foregroundStyle(t.level == 2 ? .red : t.level == 1 ? .orange : .primary) }.buttonStyle(.plain).accessibilityLabel(t.done > 0 ? "Rouvrir \(t.title)" : "Terminer \(t.title)")
+                Button {
+                    b.toggle(t.id)
+                } label: {
+                    Image(systemName: t.done > 0 ? "checkmark.circle.fill" : "circle").foregroundStyle(t.level == 2 ? .red : t.level == 1 ? .orange : .primary)
+                }.buttonStyle(.plain).accessibilityLabel(t.done > 0 ? "Rouvrir \(t.title)" : "Terminer \(t.title)")
                 Text(t.title).strikethrough(t.done > 0).lineLimit(1); Spacer()
                 if !t.slots.isEmpty { Label("\(t.slots.count)", systemImage: "calendar").font(.caption).foregroundStyle(.secondary).help("Séances placées") }
                 Text(Fmt.hm(t.length)).font(.caption).foregroundStyle(.secondary)
@@ -173,15 +187,43 @@ struct TasksView: View {
     }
     private func bind<T>(_ id: UUID, _ k: WritableKeyPath<Todo, T>, _ first: T) -> Binding<T> { Binding(get: { b.list.first { $0.id == id }?[keyPath: k] ?? first }, set: { v in b.edit(id) { $0[keyPath: k] = v } }) }
     private func date(_ t: Todo, _ k: WritableKeyPath<Todo, Double>, _ n: String) -> some View {
-        HStack { Toggle(n, isOn: Binding(get: { t[keyPath: k] > 0 }, set: { v in b.edit(t.id) { $0[keyPath: k] = v ? Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 + (k == \.due ? 86_340 : 0) : 0 } })); if t[keyPath: k] > 0 { DatePicker(n, selection: Binding(get: { Date(timeIntervalSince1970: t[keyPath: k]) }, set: { v in b.edit(t.id) { $0[keyPath: k] = v.timeIntervalSince1970 } }), displayedComponents: k == \.due ? [.date, .hourAndMinute] : .date).labelsHidden() } }
+        HStack {
+            Toggle(
+                n,
+                isOn: Binding(
+                    get: { t[keyPath: k] > 0 }, set: { v in b.edit(t.id) { $0[keyPath: k] = v ? Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 + (k == \.due ? 86_340 : 0) : 0 } }))
+            if t[keyPath: k] > 0 {
+                DatePicker(
+                    n, selection: Binding(get: { Date(timeIntervalSince1970: t[keyPath: k]) }, set: { v in b.edit(t.id) { $0[keyPath: k] = v.timeIntervalSince1970 } }),
+                    displayedComponents: k == \.due ? [.date, .hourAndMinute] : .date
+                ).labelsHidden()
+            }
+        }
     }
     private func detail(_ t: Todo) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack { TextField("Titre", text: bind(t.id, \.title, "")); TextField("Projet", text: bind(t.id, \.project, "")).frame(width: 150) }.textFieldStyle(.roundedBorder)
-            HStack { Picker("Priorité", selection: bind(t.id, \.level, 0)) { ForEach(Todo.levels, id: \.0) { Text($0.1).tag($0.0) } }.fixedSize(); Stepper("Durée : \(Fmt.hm(t.length))", value: Binding(get: { t.length }, set: { v in b.edit(t.id) { $0.minutes = v } }), in: 15...6000, step: 15) }
+            HStack {
+                Picker("Priorité", selection: bind(t.id, \.level, 0)) { ForEach(Todo.levels, id: \.0) { Text($0.1).tag($0.0) } }.fixedSize()
+                Stepper("Durée : \(Fmt.hm(t.length))", value: Binding(get: { t.length }, set: { v in b.edit(t.id) { $0.minutes = v } }), in: 15...6000, step: 15)
+            }
             HStack { date(t, \.start, "Pas avant le"); date(t, \.due, "Pour le") }
             HStack {
-                Menu("Attend une autre tâche") { ForEach(b.list.filter { $0.id != t.id && $0.done == 0 && $0.project == t.project }) { o in Button((t.after.contains(o.id) ? "✓ " : "") + o.title) { b.edit(t.id) { if $0.after.contains(o.id) { $0.after.removeAll { $0 == o.id } } else if !Todos.loops(b.list, t.id, to: o.id) { $0.after.append(o.id) } else { Toast.show("arrow.triangle.2.circlepath", "Ces deux tâches s'attendraient l'une l'autre") } } } } }.fixedSize()
+                Menu("Attend une autre tâche") {
+                    ForEach(b.list.filter { $0.id != t.id && $0.done == 0 && $0.project == t.project }) { o in
+                        Button((t.after.contains(o.id) ? "✓ " : "") + o.title) {
+                            b.edit(t.id) {
+                                if $0.after.contains(o.id) {
+                                    $0.after.removeAll { $0 == o.id }
+                                } else if !Todos.loops(b.list, t.id, to: o.id) {
+                                    $0.after.append(o.id)
+                                } else {
+                                    Toast.show("arrow.triangle.2.circlepath", "Ces deux tâches s'attendraient l'une l'autre")
+                                }
+                            }
+                        }
+                    }
+                }.fixedSize()
                 if !t.after.isEmpty { Text(t.after.compactMap { i in b.list.first { $0.id == i }?.title }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 Spacer(); Button("Supprimer") { let old = b.list; b.remove(t.id); Toast.show("trash", "« \(t.title) » supprimée", seconds: 8, button: "Annuler") { Todos.shared.list = old } }
             }
@@ -260,14 +302,26 @@ struct PlaceView: View {
             ScrollView { VStack(alignment: .leading, spacing: 6) {
                 ForEach(Dictionary(grouping: p.pieces) { c.startOfDay(for: $0.start) }.sorted { $0.key < $1.key }, id: \.key) { d, l in
                     Text(d.formatted(.dateTime.weekday(.wide).day().month(.wide)).topped).font(.headline).padding(.top, 6)
-                    ForEach(l, id: \.start) { x in HStack { Text("\(x.start.formatted(date: .omitted, time: .shortened)) à \(x.end.formatted(date: .omitted, time: .shortened))").monospacedDigit().foregroundStyle(.secondary); Text(name(x.task)).lineLimit(1); Spacer() }.padding(8).tile(10) }
+                        ForEach(l, id: \.start) { x in
+                            HStack {
+                                Text("\(x.start.formatted(date: .omitted, time: .shortened)) à \(x.end.formatted(date: .omitted, time: .shortened))").monospacedDigit().foregroundStyle(.secondary)
+                                Text(name(x.task)).lineLimit(1); Spacer()
+                            }.padding(8).tile(10)
+                        }
                 }
                 if p.pieces.isEmpty { Text("Aucune séance à placer.").foregroundStyle(.secondary) }
             } }
             if !p.late.isEmpty { Text("Trop tard pour l'échéance : " + p.late.map(name).joined(separator: ", ")).foregroundStyle(.orange) }
             if !p.left.isEmpty { Text("Pas assez de place pour : " + p.left.map(name).joined(separator: ", ")).foregroundStyle(.orange) }
             Toggle("Écrire aussi les séances dans Calendrier", isOn: $calendar.v).disabled(!Agenda.shared.eventsAllowed)
-            HStack { Button("Retirer les séances à venir") { Todos.shared.clear(); load() }; Spacer(); Button("Placer") { Todos.shared.apply(plan.v, calendar: calendar.v); ToolWindow.close("Placer mes tâches"); DayView.show() }.buttonStyle(.borderedProminent).disabled(p.pieces.isEmpty) }
+            HStack {
+                Button("Retirer les séances à venir") {
+                    Todos.shared.clear(); load()
+                }; Spacer()
+                Button("Placer") {
+                    Todos.shared.apply(plan.v, calendar: calendar.v); ToolWindow.close("Placer mes tâches"); DayView.show()
+                }.buttonStyle(.borderedProminent).disabled(p.pieces.isEmpty)
+            }
         }.onAppear(perform: load)
     }
     private func load() { plan.v = Todos.place(Todos.shared.list, Todos.shared.gaps(), chunk: optI("task.chunk"), rest: optI("task.rest")) }
@@ -283,10 +337,17 @@ struct DayItem: Identifiable, Equatable {
     static func own(_ todos: [Todo], _ dues: [Due], _ day: Date) -> [DayItem] {
         let c = Calendar.current, a = c.startOfDay(for: day), b = c.date(byAdding: .day, value: 1, to: a)!, r = a.timeIntervalSince1970..<b.timeIntervalSince1970, today = c.isDateInToday(day)
         return todos.flatMap { t -> [DayItem] in
-            let s = t.slots.filter { r.contains($0.start) && $0.event.isEmpty }.enumerated().map { DayItem(id: "s\(t.id)\($0.offset)", kind: .slot, title: t.title, start: Date(timeIntervalSince1970: $0.element.start), end: Date(timeIntervalSince1970: $0.element.end), place: t.project, color: Todos.hue(t.project), done: t.done > 0) }
+            let s = t.slots.filter { r.contains($0.start) && $0.event.isEmpty }.enumerated().map {
+                DayItem(
+                    id: "s\(t.id)\($0.offset)", kind: .slot, title: t.title, start: Date(timeIntervalSince1970: $0.element.start), end: Date(timeIntervalSince1970: $0.element.end), place: t.project,
+                    color: Todos.hue(t.project), done: t.done > 0)
+            }
             let mine = t.due > 0 && (r.contains(t.due) || today && t.due < r.lowerBound && t.done == 0)
             return s + (mine ? [DayItem(id: "t\(t.id)", kind: .task, title: t.title, place: t.due < r.lowerBound ? "En retard" : t.project, color: Todos.hue(t.project), done: t.done > 0)] : [])
-        } + dues.filter { r.contains($0.date.timeIntervalSince1970) || today && $0.progress < 1 && $0.date < a }.map { DayItem(id: "r\($0.id)", kind: .due, title: $0.title, place: ($0.date < a ? "En retard. " : "") + $0.course, color: .orange, done: $0.progress >= 1) }
+        }
+            + dues.filter { r.contains($0.date.timeIntervalSince1970) || today && $0.progress < 1 && $0.date < a }.map {
+                DayItem(id: "r\($0.id)", kind: .due, title: $0.title, place: ($0.date < a ? "En retard. " : "") + $0.course, color: .orange, done: $0.progress >= 1)
+            }
     }
 }
 struct DayView: View {
@@ -297,7 +358,13 @@ struct DayView: View {
     static func show() { Agenda.shared.loadDay(); ToolWindow.show("Ma journée", CGSize(width: 560, height: 640)) { DayView() } }
     private var items: [DayItem] {
         let c = Calendar.current, a = day.v, b = c.date(byAdding: .day, value: 1, to: a)!
-        let e = agenda.eventsAllowed ? agenda.events(a, b).filter { $0.status != .canceled }.map { DayItem(id: ($0.eventIdentifier ?? "") + $0.startDate.description, kind: .event, title: $0.title ?? "Événement", start: $0.isAllDay ? nil : $0.startDate, end: $0.isAllDay ? nil : $0.endDate, place: $0.isAllDay ? "Toute la journée" : $0.location ?? "", color: Color(nsColor: $0.calendar?.color ?? .systemBlue)) } : []
+        let e =
+            agenda.eventsAllowed
+            ? agenda.events(a, b).filter { $0.status != .canceled }.map {
+                DayItem(
+                    id: ($0.eventIdentifier ?? "") + $0.startDate.description, kind: .event, title: $0.title ?? "Événement", start: $0.isAllDay ? nil : $0.startDate,
+                    end: $0.isAllDay ? nil : $0.endDate, place: $0.isAllDay ? "Toute la journée" : $0.location ?? "", color: Color(nsColor: $0.calendar?.color ?? .systemBlue))
+            } : []
         let r = agenda.remindersAllowed ? agenda.reminders.compactMap { x -> DayItem? in
             guard let k = x.dueDateComponents, let d = c.date(from: k), d < b, d >= a || c.isDateInToday(a) else { return nil }
             return DayItem(id: "p" + x.calendarItemIdentifier, kind: .reminder, title: x.title ?? "", start: k.hour == nil || d < a ? nil : d, place: d < a ? "En retard" : "Rappel", color: .purple, done: x.isCompleted)
@@ -347,9 +414,19 @@ struct DayView: View {
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 2).fill(x.color).frame(width: 4, height: 30)
             if let s = x.start { Text(s.formatted(date: .omitted, time: .shortened)).monospacedDigit().frame(width: 52, alignment: .leading) }
-            VStack(alignment: .leading, spacing: 2) { Text(x.title).lineLimit(1).strikethrough(x.done); let more = [x.end.map { "jusqu'à \($0.formatted(date: .omitted, time: .shortened))" }, x.place.nilIfEmpty].compactMap { $0 }.joined(separator: ", "); if !more.isEmpty { Text(more).font(.caption).foregroundStyle(x.place.hasPrefix("En retard") ? Color.bad : .secondary).lineLimit(1) } }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(x.title).lineLimit(1).strikethrough(x.done)
+                let more = [x.end.map { "jusqu'à \($0.formatted(date: .omitted, time: .shortened))" }, x.place.nilIfEmpty].compactMap { $0 }.joined(separator: ", ")
+                if !more.isEmpty { Text(more).font(.caption).foregroundStyle(x.place.hasPrefix("En retard") ? Color.bad : .secondary).lineLimit(1) }
+            }
             Spacer(); Image(systemName: ["calendar", "hammer", "checklist", "tray.and.arrow.up", "checkmark.circle"][x.kind.rawValue]).foregroundStyle(.secondary).accessibilityHidden(true)
-            if x.kind == .task || x.kind == .slot, let t = Todos.shared.list.first(where: { x.id.dropFirst().hasPrefix($0.id.uuidString) }) { Button { Todos.shared.toggle(t.id) } label: { Image(systemName: t.done > 0 ? "checkmark.square.fill" : "square") }.buttonStyle(.plain).accessibilityLabel("Terminer \(x.title)") }
+            if x.kind == .task || x.kind == .slot, let t = Todos.shared.list.first(where: { x.id.dropFirst().hasPrefix($0.id.uuidString) }) {
+                Button {
+                    Todos.shared.toggle(t.id)
+                } label: {
+                    Image(systemName: t.done > 0 ? "checkmark.square.fill" : "square")
+                }.buttonStyle(.plain).accessibilityLabel("Terminer \(x.title)")
+            }
         }.padding(8).tile(12)
     }
 }
@@ -357,7 +434,11 @@ struct DayView: View {
 var taskCommands: [Command] { [
     cmd("Tâches et projets", "checkmark.circle", "todo liste priorite") { TasksView.show() }, cmd("Diagramme de Gantt", "chart.bar.xaxis", "projet planning taches") { TasksView.show(1) },
     cmd("Ma journée", "sun.max", "agenda rappels rendus aujourd'hui") { DayView.show() }, cmd("Placer mes tâches…", "calendar.badge.plus", "creneaux automatique planifier") { PlaceView.show() },
-    cmd("Nouvelle tâche…", "plus.circle", "todo ajouter") { if let s = Ask.text("Nouvelle tâche", "Exemple : Rapport thermique vendredi pendant 2h !! #Stage", "") { Todos.shared.add(s); if let t = Todos.shared.list.last { Toast.show("checkmark.circle", "« \(t.title) » ajoutée", seconds: 3) } } },
+        cmd("Nouvelle tâche…", "plus.circle", "todo ajouter") {
+            if let s = Ask.text("Nouvelle tâche", "Exemple : Rapport thermique vendredi pendant 2h !! #Stage", "") {
+                Todos.shared.add(s); if let t = Todos.shared.list.last { Toast.show("checkmark.circle", "« \(t.title) » ajoutée", seconds: 3) }
+            }
+        }
 ] }
 
 extension String { /// Majuscule au premier mot seulement : « Samedi 26 décembre ».

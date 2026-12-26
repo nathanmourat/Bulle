@@ -58,7 +58,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Rules.shared.start(); ProfileExtras.shared.start(); Leader.register()
         Hooks.everyMinute.append(Rules.shared.minute)
         Hooks.onQuit.append { Leader.caps(false) }
-        Desk.start(); Session2.start(); Hooks.everyMinute.append(Session2.minute); Hooks.everyMinute.append(Seen.minute); Hooks.everyMinute.append(TidyRules.minute); Hooks.everyMinute.append(Quality.minute); Hooks.everyMinute.append(Hungry.minute); Hooks.everyMinute.append(Reviser.minute); Reviser.register()
+        Desk.start(); Session2.start(); Hooks.everyMinute.append(Session2.minute); Hooks.everyMinute.append(Seen.minute); Hooks.everyMinute.append(TidyRules.minute)
+        Hooks.everyMinute.append(Quality.minute); Hooks.everyMinute.append(Hungry.minute); Hooks.everyMinute.append(Reviser.minute); Reviser.register()
         Welcome.first()
         Placer.start()
         Hooks.onActivate.append(Recall.note)
@@ -286,7 +287,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     /// Si DockFix affiche déjà un dock, Bulle se place au-dessus ; il redescend quand DockFix est quitté.
     private func updateLift(animated: Bool = true) {
         let other = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.otherDock).isEmpty
-        docks.forEach { d in d.setLift((other ? 92 : 0) + optN("dock.dy") + (d.hover.bare ? (docks.first { $0.screen == d.screen && !$0.hover.bare }?.restRect).map { d.edge == .bottom ? $0.height : $0.width } ?? 80 : 0), animated: animated) }
+        docks.forEach { d in
+            d.setLift(
+                (other ? 92 : 0) + optN("dock.dy") + (d.hover.bare ? (docks.first { $0.screen == d.screen && !$0.hover.bare }?.restRect).map { d.edge == .bottom ? $0.height : $0.width } ?? 80 : 0),
+                animated: animated)
+        }
     }
 
     private func updateVisibility() {
@@ -648,7 +653,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         profiles.submenu = sub
         menu.addItem(profiles)
         menu.addItem(item("Ajouter un dossier au dock…", #selector(menuAddFolder)))
-        fill(menu) { m in m.sub("Ajouter au dock") { DockDeed.menu($0) }; m.sub("Ajouter un dossier intelligent") { SmartFolder.menu($0) }; m.add("Verrouiller le dock", opt("dock.locked")) { setOpt("dock.locked", !opt("dock.locked")) }; m.add("Annuler le dernier changement du dock") { DockModel.undo() } }
+        fill(menu) { m in
+            m.sub("Ajouter au dock") { DockDeed.menu($0) }; m.sub("Ajouter un dossier intelligent") { SmartFolder.menu($0) }
+            m.add("Verrouiller le dock", opt("dock.locked")) { setOpt("dock.locked", !opt("dock.locked")) }; m.add("Annuler le dernier changement du dock") { DockModel.undo() }
+        }
         menu.addItem(item("Ajouter une image ou un GIF au bureau…", #selector(menuAddWidget)))
         if !Widgets.shared.list.isEmpty { menu.addItem(item("Afficher les widgets", #selector(menuWidgets), on: Prefs.shared.showWidgets)) }
         menu.addItem(item("Réglages de Bulle…", #selector(openSettings)))
@@ -676,13 +684,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 menu.addItem(item("Renommer le groupe…", #selector(groupRename)))
                 menu.addItem(item("Séparer les apps du groupe", #selector(groupSplit)))
             }
-            if app.kind == .separator { let s = Pop(); [("Étroit", 0.5), ("Normal", 1.0), ("Large", 2.5), ("Très large", 5.0)].forEach { n, w in s.add(n, DockModel.width(app.id) == w) { DockModel.setWidth(app.id, w) } }; let i = NSMenuItem(title: "Largeur", action: nil, keyEquivalent: ""); i.submenu = s; menu.addItem(i) }
+            if app.kind == .separator {
+                let s = Pop(); [("Étroit", 0.5), ("Normal", 1.0), ("Large", 2.5), ("Très large", 5.0)].forEach { n, w in s.add(n, DockModel.width(app.id) == w) { DockModel.setWidth(app.id, w) } }
+                let i = NSMenuItem(title: "Largeur", action: nil, keyEquivalent: ""); i.submenu = s; menu.addItem(i)
+            }
             if app.kind == .file { fill(menu) { FileActions.fill($0, [URL(fileURLWithPath: app.path)]) } }
-            if app.kind == .group { fill(menu) { m in m.add("Tout ouvrir") { app.members.forEach { DockModel.shared.open($0.path, id: $0.running ? nil : $0.id) } }; if app.running { m.add("Tout quitter") { DockModel.shared.instances(app).forEach { $0.terminate() } } } } }
+            if app.kind == .group {
+                fill(menu) { m in
+                    m.add("Tout ouvrir") { app.members.forEach { DockModel.shared.open($0.path, id: $0.running ? nil : $0.id) } }
+                    if app.running { m.add("Tout quitter") { DockModel.shared.instances(app).forEach { $0.terminate() } } }
+                }
+            }
             if app.pinned { menu.addItem(item("Retirer du dock", #selector(appRemove))) }
         case .app(let app):
             menuApp = app
-            if dock.model.selected.contains(app.id), dock.model.selected.count > 1 { fill(menu) { m in m.add("Grouper la sélection") { dock.model.groupSelection() }; m.add("Retirer la sélection") { dock.model.removeSelection() }; m.line() } }
+            if dock.model.selected.contains(app.id), dock.model.selected.count > 1 {
+                fill(menu) { m in
+                    m.add("Grouper la sélection") { dock.model.groupSelection() }; m.add("Retirer la sélection") { dock.model.removeSelection() }; m.line()
+                }
+            }
             if app.running { addWindows(of: app, to: menu) }
             menu.addItem(item(app.running ? "Afficher" : "Ouvrir", #selector(appOpen)))
             menu.addItem(item("Garder dans le dock", #selector(appPin), on: app.pinned))
@@ -697,7 +717,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 place.submenu = sub
                 menu.addItem(place)
                 if let r = DockModel.shared.instances(app).first, let s = AppMenus.submenu(r) { let i = NSMenuItem(title: "Menus de l'app", action: nil, keyEquivalent: ""); i.submenu = s; menu.addItem(i) }
-                fill(menu) { m in m.add("Dernier document") { RecentDocs.last(app) }; m.add("Documents récents…") { RecentDocs.menu(app) }; if Tabs.handles(app.id) { m.add("Onglets ouverts…") { Tabs.menu(app) } }; PreviewExtras.actions(app).forEach { a in m.add(a.0) { if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) } } } }
+                fill(menu) { m in
+                    m.add("Dernier document") { RecentDocs.last(app) }; m.add("Documents récents…") { RecentDocs.menu(app) }; if Tabs.handles(app.id) { m.add("Onglets ouverts…") { Tabs.menu(app) } }
+                    PreviewExtras.actions(app).forEach { a in
+                        m.add(a.0) {
+                            if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) }
+                        }
+                    }
+                }
                 menu.addItem(item("Nouvelle fenêtre", #selector(appNewWindow)))
                 menu.addItem(item("Masquer", #selector(appHide)))
                 menu.addItem(item("Quitter", #selector(appQuit)))
@@ -710,7 +737,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case .folder(let folder):
             menuFolder = folder
             if folder.path.hasPrefix("/") { menu.addItem(item("Ouvrir dans le Finder", #selector(folderOpen))) }
-            fill(menu) { m in m.sub("Icône") { FolderLook.menu($0, folder.path) }; if folder.path.hasPrefix("/") { m.add("Ouvrir dans le Terminal") { FileOps.terminal(URL(fileURLWithPath: folder.path)) }; m.add("Ranger par type…") { Tidy.sort(URL(fileURLWithPath: folder.path)) } } }
+            fill(menu) { m in
+                m.sub("Icône") { FolderLook.menu($0, folder.path) }
+                if folder.path.hasPrefix("/") {
+                    m.add("Ouvrir dans le Terminal") { FileOps.terminal(URL(fileURLWithPath: folder.path)) }; m.add("Ranger par type…") { Tidy.sort(URL(fileURLWithPath: folder.path)) }
+                }
+            }
             menu.addItem(item("Retirer du dock", #selector(folderRemove)))
         case .trash:
             menu.addItem(item("Ouvrir la corbeille", #selector(trashOpen)))
@@ -821,7 +853,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             let parts = (n.object as? String ?? "").split(separator: ":", maxSplits: 1).map(String.init)
             switch parts.first {
             case "launcher": self?.toggleLauncher(nil)
-            case "control": self?.toggleControl(nil, ["main": .main, "wifi": .wifi, "bluetooth": .bluetooth, "sound": .sound, "battery": .battery, "agenda": .agenda, "timers": .timers, "note": .note, "windows": .windows][parts.last ?? ""] ?? .main)
+                case "control":
+                    self?.toggleControl(
+                        nil,
+                        ["main": .main, "wifi": .wifi, "bluetooth": .bluetooth, "sound": .sound, "battery": .battery, "agenda": .agenda, "timers": .timers, "note": .note, "windows": .windows][
+                            parts.last ?? ""] ?? .main)
             case "clips": LauncherModel.shared.clips = parts.last == "1"
             case "toast": Toast.show("wifi", parts.last ?? "")
             case "edge": Prefs.shared.edge = Edge(rawValue: Int(parts.last ?? "") ?? 0) ?? .bottom

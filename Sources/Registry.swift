@@ -105,7 +105,9 @@ enum Deed {
     private static func one(_ s: String, _ trusted: Bool) {
         // Un lien bulle:// peut venir de n'importe quelle page web : jamais de script, et toujours une question.
         if !trusted {
-            guard !guarded.contains(s.split(separator: ":").first.map { $0.trimmingCharacters(in: .whitespaces).lowercased() } ?? ""), known(s), AskMore.confirm("Un lien demande une action à Bulle", "Il veut : \(describe(s)).", ok: "Autoriser") else { return }
+            guard !guarded.contains(s.split(separator: ":").first.map { $0.trimmingCharacters(in: .whitespaces).lowercased() } ?? ""), known(s),
+                AskMore.confirm("Un lien demande une action à Bulle", "Il veut : \(describe(s)).", ok: "Autoriser")
+            else { return }
         }
         let p = s.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }, arg = p.count > 1 ? p[1] : ""
         switch p[0].lowercased() {
@@ -132,14 +134,19 @@ enum Deed {
 enum MacPanes {
     static let list: [(name: String, id: String, words: String)] = [
         ("Wi-Fi", "com.apple.wifi-settings-extension", "reseau internet"), ("Bluetooth", "com.apple.BluetoothSettings", "casque souris"), ("Réseau", "com.apple.Network-Settings.extension", "ethernet dns proxy vpn"),
-        ("Batterie", "com.apple.Battery-Settings.extension", "energie charge limite"), ("Général", "com.apple.systempreferences.GeneralSettings", ""), ("Mise à jour de logiciels", "com.apple.Software-Update-Settings.extension", "macos version"),
+        ("Batterie", "com.apple.Battery-Settings.extension", "energie charge limite"), ("Général", "com.apple.systempreferences.GeneralSettings", ""),
+        ("Mise à jour de logiciels", "com.apple.Software-Update-Settings.extension", "macos version"),
         ("Stockage", "com.apple.settings.Storage", "disque espace"), ("Partage", "com.apple.Sharing-Settings.extension", "fichiers ecran connexion"), ("Time Machine", "com.apple.Time-Machine-Settings.extension", "sauvegarde"),
         ("Ouverture", "com.apple.LoginItems-Settings.extension", "demarrage login"), ("Langue et région", "com.apple.Localization-Settings.extension", "format date"), ("Date et heure", "com.apple.Date-Time-Settings.extension", "fuseau"),
-        ("Accessibilité", "com.apple.Accessibility-Settings.extension", "voiceover zoom contraste"), ("Apparence", "com.apple.Appearance-Settings.extension", "sombre clair accent"), ("Centre de contrôle", "com.apple.ControlCenter-Settings.extension", "barre menus"),
-        ("Bureau et Dock", "com.apple.Desktop-Settings.extension", "stage manager coins"), ("Moniteurs", "com.apple.Displays-Settings.extension", "ecran resolution night shift true tone"), ("Fond d'écran", "com.apple.Wallpaper-Settings.extension", "image"),
+        ("Accessibilité", "com.apple.Accessibility-Settings.extension", "voiceover zoom contraste"), ("Apparence", "com.apple.Appearance-Settings.extension", "sombre clair accent"),
+        ("Centre de contrôle", "com.apple.ControlCenter-Settings.extension", "barre menus"),
+        ("Bureau et Dock", "com.apple.Desktop-Settings.extension", "stage manager coins"), ("Moniteurs", "com.apple.Displays-Settings.extension", "ecran resolution night shift true tone"),
+        ("Fond d'écran", "com.apple.Wallpaper-Settings.extension", "image"),
         ("Notifications", "com.apple.Notifications-Settings.extension", "alertes"), ("Son", "com.apple.Sound-Settings.extension", "audio sortie entree"), ("Concentration", "com.apple.Focus-Settings.extension", "ne pas deranger"),
-        ("Temps d'écran", "com.apple.Screen-Time-Settings.extension", ""), ("Écran verrouillé", "com.apple.Lock-Screen-Settings.extension", "veille"), ("Confidentialité et sécurité", "com.apple.settings.PrivacySecurity.extension", "autorisations camera micro"),
-        ("Touch ID et mot de passe", "com.apple.Touch-ID-Settings.extension", "empreinte"), ("Clavier", "com.apple.Keyboard-Settings.extension", "raccourcis saisie"), ("Trackpad", "com.apple.Trackpad-Settings.extension", "gestes"), ("Souris", "com.apple.Mouse-Settings.extension", ""),
+        ("Temps d'écran", "com.apple.Screen-Time-Settings.extension", ""), ("Écran verrouillé", "com.apple.Lock-Screen-Settings.extension", "veille"),
+        ("Confidentialité et sécurité", "com.apple.settings.PrivacySecurity.extension", "autorisations camera micro"),
+        ("Touch ID et mot de passe", "com.apple.Touch-ID-Settings.extension", "empreinte"), ("Clavier", "com.apple.Keyboard-Settings.extension", "raccourcis saisie"),
+        ("Trackpad", "com.apple.Trackpad-Settings.extension", "gestes"), ("Souris", "com.apple.Mouse-Settings.extension", ""),
         ("Imprimantes et scanners", "com.apple.Print-Scan-Settings.extension", "impression"), ("AirDrop et Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "partage iphone")]
     static func find(_ s: String) -> (name: String, id: String, words: String)? { let q = LauncherModel.fold(s); return list.first { LauncherModel.fold($0.name) == q } }
     static func matching(_ q: String) -> [(name: String, id: String, words: String)] { list.filter { let w = LauncherModel.fold($0.name + " " + $0.words); return w.hasPrefix(q) || w.contains(" " + q) } }

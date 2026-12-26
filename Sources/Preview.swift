@@ -150,7 +150,17 @@ struct PreviewView: View {
     var body: some View {
         VStack(spacing: 0) {
             if model.items.isEmpty {
-                VStack(alignment: .leading, spacing: 4) { ForEach(model.recents, id: \.self) { u in Button { if let a = model.app { DockModel.shared.openFiles([u], with: a) }; model.close() } label: { HStack { FileThumb(url: u, size: 22); Text(u.lastPathComponent).font(.bulle(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0) } }.buttonStyle(PressStyle()) } }.padding(12)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(model.recents, id: \.self) { u in
+                        Button {
+                            if let a = model.app { DockModel.shared.openFiles([u], with: a) }; model.close()
+                        } label: {
+                            HStack {
+                                FileThumb(url: u, size: 22); Text(u.lastPathComponent).font(.bulle(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0)
+                            }
+                        }.buttonStyle(PressStyle())
+                    }
+                }.padding(12)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Self.gap) { ForEach(model.items) { i in PreviewCard(item: i, image: model.thumbs[i.windowID], icon: model.app?.icon, chosen: model.items.firstIndex { $0.id == i.id } == model.cursor) } }.padding(Self.pad)
@@ -158,7 +168,15 @@ struct PreviewView: View {
             }
             if let a = model.app, !model.items.isEmpty, PreviewExtras.wanted(a) { PreviewExtras(app: a).padding(.bottom, 6) }
         }
-        .overlay(alignment: .topTrailing) { if model.pinned { Button { model.pinned = false; model.close() } label: { Image(systemName: "pin.fill").font(.bulle(size: 11)).padding(7) }.buttonStyle(PressStyle()).accessibilityLabel("Ne plus garder ouvert") } }
+        .overlay(alignment: .topTrailing) {
+            if model.pinned {
+                Button {
+                    model.pinned = false; model.close()
+                } label: {
+                    Image(systemName: "pin.fill").font(.bulle(size: 11)).padding(7)
+                }.buttonStyle(PressStyle()).accessibilityLabel("Ne plus garder ouvert")
+            }
+        }
         .bulleGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.94, anchor: .bottom)
         .opacity(model.shown ? 1 : 0)
@@ -207,7 +225,11 @@ private struct PreviewCard: View {
             guard let s = NSScreen.screens.first(where: { $0.frame.insetBy(dx: -2, dy: -2).contains(m) }) else { return }
             model.close()
             AppWindows.show(w)
-            if let z = Zones.atEdge(CGPoint(x: m.x, y: Placer.top - m.y), Placer.flip(s.frame)) { Placer.put(z, w.element, on: s) } else if let f = AppWindows.frame(w.element), Placer.screen(of: f) != s { Placer.nextScreen(w.element, to: s) }
+                if let z = Zones.atEdge(CGPoint(x: m.x, y: Placer.top - m.y), Placer.flip(s.frame)) {
+                    Placer.put(z, w.element, on: s)
+                } else if let f = AppWindows.frame(w.element), Placer.screen(of: f) != s {
+                    Placer.nextScreen(w.element, to: s)
+                }
         })
         .overlay { MiddleClick { if let w = item.window { AppWindows.close(w); model.reload() } } menu: { menu() } }
         .overlay(alignment: .topLeading) {
@@ -233,7 +255,12 @@ private struct PreviewCard: View {
         let m = Pop(), w = item.window
         m.add(model.pinned ? "Ne plus garder l'aperçu ouvert" : "Garder l'aperçu ouvert") { model.pinned.toggle() }
         if let w { m.add("Fermer") { AppWindows.close(w); model.reload() } }
-        if model.items.count > 1 { m.add("Fermer toutes les autres") { let l = model.items.compactMap(\.window).filter { AppWindows.id($0.element) != item.windowID }; if AskMore.confirm("Fermer \(l.count) fenêtre\(l.count > 1 ? "s" : "") ?", "« \(item.title) » reste ouverte.", ok: "Fermer") { l.forEach(AppWindows.close); model.reload() } } }
+        if model.items.count > 1 {
+            m.add("Fermer toutes les autres") {
+                let l = model.items.compactMap(\.window).filter { AppWindows.id($0.element) != item.windowID }
+                if AskMore.confirm("Fermer \(l.count) fenêtre\(l.count > 1 ? "s" : "") ?", "« \(item.title) » reste ouverte.", ok: "Fermer") { l.forEach(AppWindows.close); model.reload() }
+            }
+        }
         m.add("Surveiller cette fenêtre") { Watch.start(WindowItem(id: item.windowID, pid: item.pid, app: model.app?.name ?? "", title: item.title, icon: nil)) }
         if NSScreen.screens.count > 1, let w { m.sub("Envoyer vers") { s in NSScreen.screens.forEach { x in s.add(x.localizedName) { Placer.nextScreen(w.element, to: x) } } } }
         return m

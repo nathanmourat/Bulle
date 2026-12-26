@@ -88,7 +88,9 @@ enum DDC {
     private static func f<T>(_ n: String, _ t: T.Type) -> T? { dlsym(UnsafeMutableRawPointer(bitPattern: -2), n).map { unsafeBitCast($0, to: t) } }
     static func packet(_ code: UInt8, _ v: UInt16) -> [UInt8] { var p: [UInt8] = [0x84, 0x03, code, UInt8(v >> 8), UInt8(v & 255)]; p.append(p.reduce(0x6E ^ 0x51, ^)); return p }
     static func set(_ d: Display, _ v: Float) {
-        guard let make = f("IOAVServiceCreateWithService", (@convention(c) (CFAllocator?, io_service_t) -> Unmanaged<AnyObject>?).self), let write = f("IOAVServiceWriteI2C", (@convention(c) (AnyObject, UInt32, UInt32, UnsafeMutableRawPointer, UInt32) -> Int32).self) else { return }
+        guard let make = f("IOAVServiceCreateWithService", (@convention(c) (CFAllocator?, io_service_t) -> Unmanaged<AnyObject>?).self),
+            let write = f("IOAVServiceWriteI2C", (@convention(c) (AnyObject, UInt32, UInt32, UnsafeMutableRawPointer, UInt32) -> Int32).self)
+        else { return }
         let index = Display.all.filter { !$0.builtin }.firstIndex { $0.id == d.id } ?? 0
         var it: io_iterator_t = 0, n = 0; guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("DCPAVServiceProxy"), &it) == KERN_SUCCESS else { return }
         defer { IOObjectRelease(it) }
@@ -106,12 +108,29 @@ private struct DisplaysView: View {
     var body: some View {
         let l = Display.all, box = l.reduce(CGRect.null) { $0.union($1.frame) }, k = min(460 / max(box.width, 1), 150 / max(box.height, 1))
         ScrollView { VStack(alignment: .leading, spacing: 14) {
-            ZStack(alignment: .topLeading) { ForEach(l) { d in RoundedRectangle(cornerRadius: 6).fill(d.main ? Color.accentColor.opacity(0.5) : .gray.opacity(0.35)).overlay { Text(d.name).font(.caption).multilineTextAlignment(.center) }.frame(width: d.frame.width * k - 3, height: d.frame.height * k - 3).offset(x: (d.frame.minX - box.minX) * k, y: (d.frame.minY - box.minY) * k) } }.frame(width: box.width * k, height: box.height * k, alignment: .topLeading).accessibilityLabel("Disposition des écrans")
+                ZStack(alignment: .topLeading) {
+                    ForEach(l) { d in
+                        RoundedRectangle(cornerRadius: 6).fill(d.main ? Color.accentColor.opacity(0.5) : .gray.opacity(0.35)).overlay { Text(d.name).font(.caption).multilineTextAlignment(.center) }
+                            .frame(width: d.frame.width * k - 3, height: d.frame.height * k - 3).offset(x: (d.frame.minX - box.minX) * k, y: (d.frame.minY - box.minY) * k)
+                    }
+                }.frame(width: box.width * k, height: box.height * k, alignment: .topLeading).accessibilityLabel("Disposition des écrans")
             ForEach(l) { d in
                 VStack(alignment: .leading) {
-                    HStack { Text(d.name).font(.headline); if d.main { Text("principal").font(.caption).foregroundStyle(.secondary) }; Spacer(); Button("Résolution…") { Displays.modeMenu(d) }; if !d.main { Button("Rendre principal") { Displays.makeMain(d) } } }
+                        HStack {
+                            Text(d.name).font(.headline); if d.main { Text("principal").font(.caption).foregroundStyle(.secondary) }; Spacer(); Button("Résolution…") { Displays.modeMenu(d) }
+                            if !d.main { Button("Rendre principal") { Displays.makeMain(d) } }
+                        }
                     HStack { Image(systemName: "sun.min"); Slider(value: Binding(get: { Displays.light(d) }, set: { Displays.setLight(d, $0); tick.v += 1 }), in: 0...1); Image(systemName: "sun.max") }
-                    HStack { Toggle("Écran noir", isOn: Binding(get: { Shade.shared.black.contains(d.id) }, set: { if $0 { Shade.shared.black.insert(d.id) } else { Shade.shared.black.remove(d.id) }; Shade.shared.update(); tick.v += 1 })).disabled(l.count < 2); Spacer(); Button("Amener le curseur ici") { CursorTools.center(d) } }
+                        HStack {
+                            Toggle(
+                                "Écran noir",
+                                isOn: Binding(
+                                    get: { Shade.shared.black.contains(d.id) },
+                                    set: {
+                                        if $0 { Shade.shared.black.insert(d.id) } else { Shade.shared.black.remove(d.id) }; Shade.shared.update(); tick.v += 1
+                                    })
+                            ).disabled(l.count < 2); Spacer(); Button("Amener le curseur ici") { CursorTools.center(d) }
+                        }
                 }.padding(10).background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
             }
             HStack { Button("Disposition dans macOS…") { Run.settings("com.apple.Displays-Settings.extension") }; Button("iPad en second écran…") { Sidecar.menu() } }
@@ -124,9 +143,17 @@ enum Sidecar {
     static func menu() {
         _ = dlopen("/System/Library/PrivateFrameworks/SidecarCore.framework/SidecarCore", RTLD_LAZY)
         func call(_ o: AnyObject, _ s: String) -> AnyObject? { let k = NSSelectorFromString(s); return o.responds(to: k) ? o.perform(k)?.takeUnretainedValue() : nil }
-        guard let c = NSClassFromString("SidecarDisplayManager") as? NSObject.Type, let m = call(c, "sharedManager"), let l = call(m, "devices") as? [NSObject], !l.isEmpty else { Toast.show("ipad.landscape", "Aucun iPad à proximité", seconds: 5, button: "Réglages") { Run.settings("com.apple.Displays-Settings.extension") }; return }
+        guard let c = NSClassFromString("SidecarDisplayManager") as? NSObject.Type, let m = call(c, "sharedManager"), let l = call(m, "devices") as? [NSObject], !l.isEmpty else {
+            Toast.show("ipad.landscape", "Aucun iPad à proximité", seconds: 5, button: "Réglages") { Run.settings("com.apple.Displays-Settings.extension") }; return
+        }
         let p = Pop(), on = call(m, "connectedDevices") as? [NSObject] ?? []
-        for d in l { let used = on.contains(d), s = NSSelectorFromString(used ? "disconnectFromDevice:completion:" : "connectToDevice:completion:"); p.add((used ? "Déconnecter " : "Connecter ") + ((call(d, "name") as? String) ?? "iPad"), used) { let done: @convention(block) (NSError?) -> Void = { e in DispatchQueue.main.async { if e != nil { Toast.show("ipad.landscape", "L'iPad a refusé la connexion") } } }; if m.responds(to: s) { _ = m.perform(s, with: d, with: done) } } }
+        for d in l {
+            let used = on.contains(d), s = NSSelectorFromString(used ? "disconnectFromDevice:completion:" : "connectToDevice:completion:")
+            p.add((used ? "Déconnecter " : "Connecter ") + ((call(d, "name") as? String) ?? "iPad"), used) {
+                let done: @convention(block) (NSError?) -> Void = { e in DispatchQueue.main.async { if e != nil { Toast.show("ipad.landscape", "L'iPad a refusé la connexion") } } }
+                if m.responds(to: s) { _ = m.perform(s, with: d, with: done) }
+            }
+        }
         p.popUp()
     }
 }
@@ -175,7 +202,10 @@ final class Shade {
         for s in l where black.contains(Display.id(s)) && l.count > 1 { veils.append(Veil(s.frame, Color.black)) }
         if reading { for s in l { veils.append(Veil(s.frame, Color(red: 1, green: 0.86, blue: 0.62).opacity(0.16))) } }
         if cinema || mode == 2 { for s in l { focus.append(Veil(s.frame, level: .normal, Color.black.opacity(cinema ? 1 : by))) } }
-        else if mode == 1, l.count > 1 { let p = NSEvent.mouseLocation; lastScreen = l.first { $0.frame.contains(p) }.map(Display.id) ?? 0; for s in l where Display.id(s) != lastScreen { veils.append(Veil(s.frame, Color.black.opacity(by))) } }
+        else if mode == 1, l.count > 1 {
+            let p = NSEvent.mouseLocation; lastScreen = l.first { $0.frame.contains(p) }.map(Display.id) ?? 0
+            for s in l where Display.id(s) != lastScreen { veils.append(Veil(s.frame, Color.black.opacity(by))) }
+        }
         veils.forEach { $0.orderFrontRegardless() }
         guard !focus.isEmpty || mode == 1 && l.count > 1 else { return }
         place()
@@ -211,12 +241,18 @@ enum Stage {
 
 enum CursorTools {
     static func center(_ d: Display) { CGWarpMouseCursorPosition(CGPoint(x: d.frame.midX, y: d.frame.midY)); CGAssociateMouseAndMouseCursorPosition(1); ring() }
-    static func next() { let l = Display.all; guard l.count > 1 else { Toast.show("display", "Un seul écran est branché"); return }; let p = CGEvent(source: nil)?.location ?? .zero, i = l.firstIndex { $0.frame.contains(p) } ?? 0; center(l[(i + 1) % l.count]) }
+    static func next() {
+        let l = Display.all; guard l.count > 1 else { Toast.show("display", "Un seul écran est branché"); return }
+        let p = CGEvent(source: nil)?.location ?? .zero, i = l.firstIndex { $0.frame.contains(p) } ?? 0; center(l[(i + 1) % l.count])
+    }
     static func ring() {
         let p = NSEvent.mouseLocation, v = Veil(CGRect(x: p.x - 110, y: p.y - 110, width: 220, height: 220), RingView())
         v.orderFrontRegardless(); DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { v.close() }
     }
-    private struct RingView: View { @StateObject private var s = Box(1.0); var body: some View { Circle().strokeBorder(Color.accentColor, lineWidth: 6).scaleEffect(s.v).opacity(0.9).onAppear { withAnimation(.easeIn(duration: 0.9)) { s.v = 0.15 } } } }
+    private struct RingView: View {
+        @StateObject private var s = Box(1.0)
+        var body: some View { Circle().strokeBorder(Color.accentColor, lineWidth: 6).scaleEffect(s.v).opacity(0.9).onAppear { withAnimation(.easeIn(duration: 0.9)) { s.v = 0.15 } } }
+    }
     // Secousse : quatre changements de sens en moins d'une demi-seconde.
     private static var turns: [Double] = [], lastX = 0.0, way = 0.0, shown = 0.0
     static func shake(_ x: Double, _ t: Double) -> Bool {
@@ -228,7 +264,10 @@ enum CursorTools {
     }
     // Curseur gardé sur l'écran où il se trouve.
     static var cage: CGRect?
-    static func toggleCage() { if cage != nil { cage = nil; Corners.load(); Toast.show("cursorarrow", "Curseur libre", seconds: 2); return }; let p = CGEvent(source: nil)?.location ?? .zero; cage = Display.all.first { $0.frame.contains(p) }?.frame; Corners.load(); Toast.show("lock", "Curseur gardé sur cet écran", seconds: 3) }
+    static func toggleCage() {
+        if cage != nil { cage = nil; Corners.load(); Toast.show("cursorarrow", "Curseur libre", seconds: 2); return }; let p = CGEvent(source: nil)?.location ?? .zero
+        cage = Display.all.first { $0.frame.contains(p) }?.frame; Corners.load(); Toast.show("lock", "Curseur gardé sur cet écran", seconds: 3)
+    }
 }
 enum Corners {
     private static var map: [Int: String] = [:], inside = -1, shakes = false, music = false
@@ -239,7 +278,10 @@ enum Corners {
         wanted = !map.isEmpty || shakes || music || CursorTools.cage != nil
     }
     /// 0 haut gauche, 1 haut droite, 2 bas gauche, 3 bas droite.
-    static func index(_ s: String) -> Int? { let q = LauncherModel.fold(s); guard q.contains("haut") || q.contains("bas"), q.contains("gauche") || q.contains("droit") else { return nil }; return (q.contains("bas") ? 2 : 0) + (q.contains("droit") ? 1 : 0) }
+    static func index(_ s: String) -> Int? {
+        let q = LauncherModel.fold(s); guard q.contains("haut") || q.contains("bas"), q.contains("gauche") || q.contains("droit") else { return nil }
+        return (q.contains("bas") ? 2 : 0) + (q.contains("droit") ? 1 : 0)
+    }
     static func corner(_ p: CGPoint, _ f: CGRect) -> Int { let l = p.x < f.minX + 3, r = p.x > f.maxX - 4, t = p.y > f.maxY - 3, b = p.y < f.minY + 4; return t && l ? 0 : t && r ? 1 : b && l ? 2 : b && r ? 3 : -1 }
     static func moved(_ e: NSEvent) {
         let p = NSEvent.mouseLocation
@@ -264,10 +306,21 @@ final class ScreenTools: ObservableObject {
     private var windows: [String: [Veil]] = [:], monitors: [String: [Any]] = [:], timers: [String: Timer] = [:]
     func isOn(_ k: String) -> Bool { windows[k] != nil }
     func off(_ k: String) { windows[k]?.forEach { $0.close() }; windows[k] = nil; monitors[k]?.forEach { NSEvent.removeMonitor($0) }; monitors[k] = nil; timers[k]?.invalidate(); timers[k] = nil }
-    private func on<V: View>(_ k: String, clicks: Bool = false, _ v: @escaping (NSScreen) -> V) { windows[k] = NSScreen.screens.map { s in let w = Veil(s.frame, clicks: clicks, v(s)); if clicks { w.keys = true; w.escape = { [weak self] in self?.off(k) } }; w.orderFrontRegardless(); if clicks, s == NSScreen.main { w.makeKey() }; return w } }
+    private func on<V: View>(_ k: String, clicks: Bool = false, _ v: @escaping (NSScreen) -> V) {
+        windows[k] = NSScreen.screens.map { s in
+            let w = Veil(s.frame, clicks: clicks, v(s)); if clicks { w.keys = true; w.escape = { [weak self] in self?.off(k) } }; w.orderFrontRegardless()
+            if clicks, s == NSScreen.main { w.makeKey() }; return w
+        }
+    }
     private func follow(_ k: String) {
         mouse = NSEvent.mouseLocation
-        monitors[k, default: []].append(contentsOf: [NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in self?.mouse = NSEvent.mouseLocation }, NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] e in self?.mouse = NSEvent.mouseLocation; return e }].compactMap { $0 })
+        monitors[k, default: []].append(
+            contentsOf: [
+                NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in self?.mouse = NSEvent.mouseLocation },
+                NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] e in
+                    self?.mouse = NSEvent.mouseLocation; return e
+                }
+            ].compactMap { $0 })
     }
     static func local(_ p: CGPoint, _ s: NSScreen) -> CGPoint { CGPoint(x: p.x - s.frame.minX, y: s.frame.maxY - p.y) }
 
@@ -280,7 +333,8 @@ final class ScreenTools: ObservableObject {
         if isOn("clics") { off("clics"); return }
         windows["clics"] = []
         monitors["clics"] = [NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { e in
-            let p = NSEvent.mouseLocation, v = Veil(CGRect(x: p.x - 30, y: p.y - 30, width: 60, height: 60), ClickDot(right: e.type == .rightMouseDown)); v.orderFrontRegardless(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { v.close() }
+                let p = NSEvent.mouseLocation, v = Veil(CGRect(x: p.x - 30, y: p.y - 30, width: 60, height: 60), ClickDot(right: e.type == .rightMouseDown)); v.orderFrontRegardless()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { v.close() }
         }].compactMap { $0 }
         Toast.show("cursorarrow.click", "Clics visibles à l'écran", seconds: 2)
     }
@@ -291,7 +345,16 @@ final class ScreenTools: ObservableObject {
         typed = "Touches affichées"
         on("touches") { _ in KeysView() }
         var work: DispatchWorkItem?
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in guard let self else { return }; let s = Self.name(e); typed = String((s.count > 1 ? s : typed.count > 24 || typed.contains(" ") || typed.count > 1 && typed.first!.isSymbol ? s : typed + s).suffix(24)); work?.cancel(); let w = DispatchWorkItem { self.typed = "" }; work = w; DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w) }) { monitors["touches"] = [m] }
+        if let m = NSEvent.addGlobalMonitorForEvents(
+            matching: .keyDown,
+            handler: { [weak self] e in
+                guard let self else { return }; let s = Self.name(e)
+                typed = String((s.count > 1 ? s : typed.count > 24 || typed.contains(" ") || typed.count > 1 && typed.first!.isSymbol ? s : typed + s).suffix(24)); work?.cancel()
+                let w = DispatchWorkItem { self.typed = "" }; work = w; DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w)
+            })
+        {
+            monitors["touches"] = [m]
+        }
     }
     static func name(_ e: NSEvent) -> String {
         let f = e.modifierFlags, special: [UInt16: String] = [36: "↩", 48: "⇥", 49: "␣", 51: "⌫", 53: "⎋", 123: "←", 124: "→", 125: "↓", 126: "↑"]
@@ -312,12 +375,63 @@ final class ScreenTools: ObservableObject {
         }
     }
 }
-private struct GridLines: View { var body: some View { Canvas { c, s in for (n, w) in [(12, 0.35), (2, 0.9)] { var p = Path(); for i in 1..<n { let x = s.width * CGFloat(i) / CGFloat(n), y = s.height * CGFloat(i) / CGFloat(n); p.move(to: .init(x: x, y: 0)); p.addLine(to: .init(x: x, y: s.height)); p.move(to: .init(x: 0, y: y)); p.addLine(to: .init(x: s.width, y: y)) }; c.stroke(p, with: .color(.cyan.opacity(w)), lineWidth: 1) } } } }
-private struct RulerLine: View { @ObservedObject private var t = ScreenTools.shared; let screen: NSScreen; var body: some View { let y = ScreenTools.local(t.mouse, screen).y; Color.clear.overlay(alignment: .top) { Rectangle().fill(.yellow.opacity(0.22)).overlay(alignment: .bottom) { Rectangle().fill(.orange).frame(height: 1.5) }.frame(height: 30).offset(y: y - 15) } } }
-private struct SpotView: View { @ObservedObject private var t = ScreenTools.shared; let screen: NSScreen; var body: some View { let p = ScreenTools.local(t.mouse, screen); Canvas { c, s in var q = Path(CGRect(origin: .zero, size: s)); q.addEllipse(in: CGRect(x: p.x - 110, y: p.y - 110, width: 220, height: 220)); c.fill(q, with: .color(.black.opacity(0.62)), style: FillStyle(eoFill: true)) } } }
-private struct ClickDot: View { let right: Bool; @StateObject private var s = Box(0.3); var body: some View { Circle().strokeBorder(right ? Color.orange : .accentColor, lineWidth: 4).scaleEffect(s.v).opacity(1.3 - s.v).onAppear { withAnimation(.easeOut(duration: 0.4)) { s.v = 1 } } } }
-private struct KeysView: View { @ObservedObject private var t = ScreenTools.shared; var body: some View { VStack { Spacer(); if !t.typed.isEmpty { Text(t.typed).font(.bulle(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 10).background(.black.opacity(0.72), in: .rect(cornerRadius: 18)).padding(.bottom, 170) } } } }
-private struct LoupeView: View { @ObservedObject private var t = ScreenTools.shared; var body: some View { Group { if let i = t.shot { Image(decorative: i, scale: 1).resizable().interpolation(.none) } else { Color.black.opacity(0.3) } }.clipShape(.rect(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.7), lineWidth: 2) } } }
+private struct GridLines: View {
+    var body: some View {
+        Canvas { c, s in
+            for (n, w) in [(12, 0.35), (2, 0.9)] {
+                var p = Path()
+                for i in 1..<n {
+                    let x = s.width * CGFloat(i) / CGFloat(n), y = s.height * CGFloat(i) / CGFloat(n); p.move(to: .init(x: x, y: 0)); p.addLine(to: .init(x: x, y: s.height))
+                    p.move(to: .init(x: 0, y: y)); p.addLine(to: .init(x: s.width, y: y))
+                }; c.stroke(p, with: .color(.cyan.opacity(w)), lineWidth: 1)
+            }
+        }
+    }
+}
+private struct RulerLine: View {
+    @ObservedObject private var t = ScreenTools.shared; let screen: NSScreen
+    var body: some View {
+        let y = ScreenTools.local(t.mouse, screen).y
+        Color.clear.overlay(alignment: .top) {
+            Rectangle().fill(.yellow.opacity(0.22)).overlay(alignment: .bottom) { Rectangle().fill(.orange).frame(height: 1.5) }.frame(height: 30).offset(y: y - 15)
+        }
+    }
+}
+private struct SpotView: View {
+    @ObservedObject private var t = ScreenTools.shared; let screen: NSScreen
+    var body: some View {
+        let p = ScreenTools.local(t.mouse, screen)
+        Canvas { c, s in
+            var q = Path(CGRect(origin: .zero, size: s)); q.addEllipse(in: CGRect(x: p.x - 110, y: p.y - 110, width: 220, height: 220))
+            c.fill(q, with: .color(.black.opacity(0.62)), style: FillStyle(eoFill: true))
+        }
+    }
+}
+private struct ClickDot: View {
+    let right: Bool; @StateObject private var s = Box(0.3)
+    var body: some View { Circle().strokeBorder(right ? Color.orange : .accentColor, lineWidth: 4).scaleEffect(s.v).opacity(1.3 - s.v).onAppear { withAnimation(.easeOut(duration: 0.4)) { s.v = 1 } } }
+}
+private struct KeysView: View {
+    @ObservedObject private var t = ScreenTools.shared
+    var body: some View {
+        VStack {
+            Spacer()
+            if !t.typed.isEmpty {
+                Text(t.typed).font(.bulle(size: 34, weight: .semibold, design: .rounded)).foregroundStyle(.white).padding(.horizontal, 22).padding(.vertical, 10).background(
+                    .black.opacity(0.72), in: .rect(cornerRadius: 18)
+                ).padding(.bottom, 170)
+            }
+        }
+    }
+}
+private struct LoupeView: View {
+    @ObservedObject private var t = ScreenTools.shared
+    var body: some View {
+        Group { if let i = t.shot { Image(decorative: i, scale: 1).resizable().interpolation(.none) } else { Color.black.opacity(0.3) } }.clipShape(.rect(cornerRadius: 16)).overlay {
+            RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.7), lineWidth: 2)
+        }
+    }
+}
 private struct MeasureView: View {
     let scale: CGFloat
     @StateObject private var a = Box<CGPoint?>(nil)
@@ -328,7 +442,8 @@ private struct MeasureView: View {
             if let a = a.v {
                 Path { $0.addRect(CGRect(x: min(a.x, b.v.x), y: min(a.y, b.v.y), width: abs(a.x - b.v.x), height: abs(a.y - b.v.y))); $0.move(to: a); $0.addLine(to: b.v) }.stroke(.bad, lineWidth: 1.5)
                 let w = abs(a.x - b.v.x), h = abs(a.y - b.v.y)
-                Text("\(Int(w)) × \(Int(h)) pt · \(Int(w * scale)) × \(Int(h * scale)) px · diagonale \(Int(hypot(w, h) * scale)) px").font(.bulle(size: 13, weight: .semibold)).foregroundStyle(.white).padding(7).background(.black.opacity(0.75), in: .rect(cornerRadius: 8)).fixedSize().offset(x: b.v.x + 12, y: b.v.y + 12)
+                Text("\(Int(w)) × \(Int(h)) pt · \(Int(w * scale)) × \(Int(h * scale)) px · diagonale \(Int(hypot(w, h) * scale)) px").font(.bulle(size: 13, weight: .semibold)).foregroundStyle(.white)
+                    .padding(7).background(.black.opacity(0.75), in: .rect(cornerRadius: 8)).fixedSize().offset(x: b.v.x + 12, y: b.v.y + 12)
             } else { Text("Tire un trait pour mesurer. Échap pour finir.").font(.headline).foregroundStyle(.white).padding(12).background(.black.opacity(0.7), in: .rect(cornerRadius: 10)).frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
     }
@@ -342,9 +457,19 @@ private struct DrawView: View {
         ZStack(alignment: .top) {
             Canvas { c, _ in for l in lines.v { var p = Path(); p.addLines(l.points); c.stroke(p, with: .color(l.color), style: StrokeStyle(lineWidth: l.width, lineCap: .round, lineJoin: .round)) } }
                 .background(Color.black.opacity(0.01)).contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 0).onChanged { g in if g.translation == .zero || lines.v.isEmpty { lines.v.append(Line(points: [g.startLocation], color: color.v, width: width.v)) }; lines.v[lines.v.count - 1].points.append(g.location) })
+                .gesture(
+                    DragGesture(minimumDistance: 0).onChanged { g in
+                        if g.translation == .zero || lines.v.isEmpty { lines.v.append(Line(points: [g.startLocation], color: color.v, width: width.v)) }
+                        lines.v[lines.v.count - 1].points.append(g.location)
+                    })
             HStack(spacing: 10) {
-                ForEach([Color.bad, .yellow, .good, .blue, .white, .black], id: \.self) { c in Button { color.v = c } label: { Circle().fill(c).frame(width: 22, height: 22).overlay { Circle().strokeBorder(.white, lineWidth: color.v == c ? 3 : 1) } }.buttonStyle(.plain) }
+                ForEach([Color.bad, .yellow, .good, .blue, .white, .black], id: \.self) { c in
+                    Button {
+                        color.v = c
+                    } label: {
+                        Circle().fill(c).frame(width: 22, height: 22).overlay { Circle().strokeBorder(.white, lineWidth: color.v == c ? 3 : 1) }
+                    }.buttonStyle(.plain)
+                }
                 Button { width.v = width.v == 4 ? 18 : 4 } label: { Image(systemName: width.v == 4 ? "scribble" : "highlighter").foregroundStyle(.white) }.buttonStyle(.plain)
                 Button { _ = lines.v.popLast() } label: { Image(systemName: "arrow.uturn.backward").foregroundStyle(.white) }.buttonStyle(.plain).keyboardShortcut("z")
                 Button { lines.v = [] } label: { Image(systemName: "trash").foregroundStyle(.white) }.buttonStyle(.plain)
@@ -357,15 +482,53 @@ private struct DrawView: View {
 struct Picked: Codable, Equatable { var hex = "" }
 enum Pipette {
     static let history = Stored<Picked>("couleurs", like: Picked())
-    static func pick(_ then: ((RGB) -> Void)? = nil) { NSColorSampler().show { c in guard let s = c?.usingColorSpace(.sRGB) else { return }; let r = RGB(r: s.redComponent, g: s.greenComponent, b: s.blueComponent), h = Opts.hex(r); history.list = Array(([Picked(hex: h)] + history.list.filter { $0.hex != h }).prefix(40)); if let then { then(r) } else { Clipboard.shared.copy("#" + h); Toast.show("eyedropper", "#\(h) copié", seconds: 4, button: "Historique") { show() } } } }
+    static func pick(_ then: ((RGB) -> Void)? = nil) {
+        NSColorSampler().show { c in
+            guard let s = c?.usingColorSpace(.sRGB) else { return }; let r = RGB(r: s.redComponent, g: s.greenComponent, b: s.blueComponent), h = Opts.hex(r)
+            history.list = Array(([Picked(hex: h)] + history.list.filter { $0.hex != h }).prefix(40))
+            if let then { then(r) } else { Clipboard.shared.copy("#" + h); Toast.show("eyedropper", "#\(h) copié", seconds: 4, button: "Historique") { show() } }
+        }
+    }
     static func show() { ToolWindow.show("Couleurs", CGSize(width: 400, height: 400)) { PickedView() } }
     /// Rapport de contraste défini par le W3C (WCAG 2).
     static func contrast(_ a: RGB, _ b: RGB) -> Double {
         func l(_ c: RGB) -> Double { func f(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b) }
         let x = l(a), y = l(b); return (max(x, y) + 0.05) / (min(x, y) + 0.05)
     }
-    static func check() { Toast.show("eyedropper", "Choisis la couleur du texte", seconds: 5); pick { a in Toast.show("eyedropper", "Puis celle du fond", seconds: 5); pick { b in let r = contrast(a, b); ToolText.show("Contraste", "\(Fmt.n(r, 3)) pour 1\n\nTexte normal : \(r >= 7 ? "très bon (AAA)" : r >= 4.5 ? "suffisant (AA)" : "insuffisant")\nGrand texte : \(r >= 4.5 ? "très bon (AAA)" : r >= 3 ? "suffisant (AA)" : "insuffisant")\n\nTexte #\(Opts.hex(a)), fond #\(Opts.hex(b))", size: CGSize(width: 380, height: 230)) } } }
-    private struct PickedView: View { @ObservedObject private var h = Pipette.history; var body: some View { VStack(alignment: .leading) { Button("Prendre une couleur") { Pipette.pick() }; ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 82))]) { ForEach(h.list, id: \.hex) { c in Button { Clipboard.shared.copy("#" + c.hex); Toast.show("doc.on.doc", "#\(c.hex) copié", seconds: 2) } label: { VStack { RoundedRectangle(cornerRadius: 8).fill((Opts.rgb(c.hex) ?? RGB()).color).frame(height: 44); Text("#" + c.hex).font(.caption.monospaced()) } }.buttonStyle(.plain) } } } } } }
+    static func check() {
+        Toast.show("eyedropper", "Choisis la couleur du texte", seconds: 5)
+        pick { a in
+            Toast.show("eyedropper", "Puis celle du fond", seconds: 5)
+            pick { b in
+                let r = contrast(a, b)
+                ToolText.show(
+                    "Contraste",
+                    "\(Fmt.n(r, 3)) pour 1\n\nTexte normal : \(r >= 7 ? "très bon (AAA)" : r >= 4.5 ? "suffisant (AA)" : "insuffisant")\nGrand texte : \(r >= 4.5 ? "très bon (AAA)" : r >= 3 ? "suffisant (AA)" : "insuffisant")\n\nTexte #\(Opts.hex(a)), fond #\(Opts.hex(b))",
+                    size: CGSize(width: 380, height: 230))
+            }
+        }
+    }
+    private struct PickedView: View {
+        @ObservedObject private var h = Pipette.history
+        var body: some View {
+            VStack(alignment: .leading) {
+                Button("Prendre une couleur") { Pipette.pick() }
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 82))]) {
+                        ForEach(h.list, id: \.hex) { c in
+                            Button {
+                                Clipboard.shared.copy("#" + c.hex); Toast.show("doc.on.doc", "#\(c.hex) copié", seconds: 2)
+                            } label: {
+                                VStack {
+                                    RoundedRectangle(cornerRadius: 8).fill((Opts.rgb(c.hex) ?? RGB()).color).frame(height: 44); Text("#" + c.hex).font(.caption.monospaced())
+                                }
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 // MARK: - Fond d'écran, encoche, veille
@@ -379,7 +542,12 @@ enum Walls {
         let p = Profiles.shared; let name = p.list.first { $0.id == p.current }?.name ?? ""
         path = path ?? optPairs("scr.wallProfiles").first { LauncherModel.fold($0.0) == LauncherModel.fold(name) }?.1
         let dir = NSString(string: optS("scr.wallFolder")).expandingTildeInPath
-        if path == nil, !dir.isEmpty { path = daily(((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { ["jpg", "jpeg", "png", "heic", "tiff", "webp"].contains(($0 as NSString).pathExtension.lowercased()) }.sorted(), Date()).map { dir + "/" + $0 } }
+        if path == nil, !dir.isEmpty {
+            path = daily(
+                ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter { ["jpg", "jpeg", "png", "heic", "tiff", "webp"].contains(($0 as NSString).pathExtension.lowercased()) }
+                    .sorted(), Date()
+            ).map { dir + "/" + $0 }
+        }
         guard let path = path.map({ NSString(string: $0).expandingTildeInPath }), path != last, FileManager.default.fileExists(atPath: path) else { return }
         last = path
         for s in NSScreen.screens { try? NSWorkspace.shared.setDesktopImageURL(URL(fileURLWithPath: path), for: s) }
@@ -395,21 +563,34 @@ final class LiveWall {
         guard !p.isEmpty, FileManager.default.fileExists(atPath: p) else { return }
         let q = AVQueuePlayer(); q.isMuted = true; q.preventsDisplaySleepDuringVideoPlayback = false; loop = AVPlayerLooper(player: q, templateItem: AVPlayerItem(url: URL(fileURLWithPath: p))); player = q
         windows = NSScreen.screens.map { s in
-            let w = Veil(s.frame, level: NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) + 1), Color.clear), v = NSView(frame: CGRect(origin: .zero, size: s.frame.size)), l = AVPlayerLayer(player: q); l.videoGravity = .resizeAspectFill; v.layer = l; v.wantsLayer = true; w.contentView = v; w.orderFrontRegardless(); return w
+            let w = Veil(s.frame, level: NSWindow.Level(Int(CGWindowLevelForKey(.desktopWindow)) + 1), Color.clear), v = NSView(frame: CGRect(origin: .zero, size: s.frame.size)),
+                l = AVPlayerLayer(player: q)
+            ; l.videoGravity = .resizeAspectFill; v.layer = l; v.wantsLayer = true; w.contentView = v; w.orderFrontRegardless(); return w
         }
         play()
     }
     /// Un fond que personne ne voit ne doit rien coûter.
-    func play() { guard let player else { return }; let on = !Pulse.shared.paused && !Pulse.shared.eco && Power.shared.plugged && windows.contains { $0.occlusionState.contains(.visible) }; if on, player.rate == 0 { player.play() } else if !on, player.rate != 0 { player.pause() } }
+    func play() {
+        guard let player else { return }; let on = !Pulse.shared.paused && !Pulse.shared.eco && Power.shared.plugged && windows.contains { $0.occlusionState.contains(.visible) }
+        if on, player.rate == 0 { player.play() } else if !on, player.rate != 0 { player.pause() }
+    }
 }
 final class Notch {
     static let shared = Notch()
     private var bands: [Veil] = []
-    static func rect(_ s: NSScreen) -> CGRect? { guard s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea else { return nil }; return CGRect(x: l.maxX, y: s.frame.maxY - s.safeAreaInsets.top, width: r.minX - l.maxX, height: s.safeAreaInsets.top) }
+    static func rect(_ s: NSScreen) -> CGRect? {
+        guard s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea else { return nil }
+        return CGRect(x: l.maxX, y: s.frame.maxY - s.safeAreaInsets.top, width: r.minX - l.maxX, height: s.safeAreaInsets.top)
+    }
     func update() {
         bands.forEach { $0.close() }; bands = []
         guard opt("scr.notch") else { return }
-        for s in NSScreen.screens where s.safeAreaInsets.top > 0 { let v = Veil(CGRect(x: s.frame.minX, y: s.frame.maxY - s.safeAreaInsets.top, width: s.frame.width, height: s.safeAreaInsets.top), level: NSWindow.Level(Int(CGWindowLevelForKey(.mainMenuWindow)) - 1), Color.black); v.orderFrontRegardless(); bands.append(v) }
+        for s in NSScreen.screens where s.safeAreaInsets.top > 0 {
+            let v = Veil(
+                CGRect(x: s.frame.minX, y: s.frame.maxY - s.safeAreaInsets.top, width: s.frame.width, height: s.safeAreaInsets.top),
+                level: NSWindow.Level(Int(CGWindowLevelForKey(.mainMenuWindow)) - 1), Color.black)
+            v.orderFrontRegardless(); bands.append(v)
+        }
     }
 }
 /// Heure et rendez-vous sur fond noir. Le moindre geste le ferme.
@@ -443,7 +624,13 @@ enum ScreenHooks {
     static func start() {
         Displays.changed(); Corners.load(); Walls.apply()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { _ in Displays.changed() }
-        for n in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] { NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { LiveWall.shared.play(); Shade.shared.place() } } }
+        for n in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    LiveWall.shared.play(); Shade.shared.place()
+                }
+            }
+        }
         Hooks.everyMinute.add([{ Walls.apply(); Warm.update(); LiveWall.shared.play() }, Saver.shared.minute])
         Hooks.onProfile.append { _ in Walls.apply() }
         Hooks.onQuit.append(Warm.stop)
@@ -452,11 +639,14 @@ enum ScreenHooks {
 var screenCommands: [Command] {
     let t = ScreenTools.shared
     return [cmd("Écrans", "display.2", "luminosite resolution principal moniteur") { Displays.show() },
-     cmd("Mode présentation", "rectangle.inset.filled.and.person.filled", "diaporama masquer") { Stage.toggle() }, cmd("Mode lecture", "book", "voile doux") { Shade.shared.toggleReading() }, cmd("Mode cinéma", "film", "noir video") { Shade.shared.toggleCinema() },
+        cmd("Mode présentation", "rectangle.inset.filled.and.person.filled", "diaporama masquer") { Stage.toggle() }, cmd("Mode lecture", "book", "voile doux") { Shade.shared.toggleReading() },
+        cmd("Mode cinéma", "film", "noir video") { Shade.shared.toggleCinema() },
      cmd("Loupe", "plus.magnifyingglass", "agrandir curseur") { t.loupe() }, cmd("Règle de lecture", "ruler", "ligne suivre") { t.ruler() }, cmd("Mesurer à l'écran", "ruler.fill", "pixels distance") { t.measure() },
-     cmd("Prendre une couleur", "eyedropper", "pipette") { Pipette.pick() }, cmd("Couleurs prises", "paintpalette", "pipette historique") { Pipette.show() }, cmd("Vérifier un contraste", "circle.righthalf.filled", "accessibilite couleurs") { Pipette.check() },
+        cmd("Prendre une couleur", "eyedropper", "pipette") { Pipette.pick() }, cmd("Couleurs prises", "paintpalette", "pipette historique") { Pipette.show() },
+        cmd("Vérifier un contraste", "circle.righthalf.filled", "accessibilite couleurs") { Pipette.check() },
      cmd("Grille de repères", "grid", "aligner") { t.grid() }, cmd("Dessiner sur l'écran", "pencil.tip", "annoter presentation") { t.draw() }, cmd("Projecteur autour du curseur", "light.max", "presentation") { t.spot() },
      cmd("Afficher les touches tapées", "keyboard", "demonstration") { t.keys() }, cmd("Afficher les clics", "cursorarrow.click", "demonstration") { t.clicks() },
-     cmd("Où est mon curseur ?", "cursorarrow.rays", "retrouver souris") { CursorTools.ring() }, cmd("Curseur sur l'autre écran", "arrow.right.to.line", "souris") { CursorTools.next() }, cmd("Garder le curseur sur cet écran", "lock", "jeu bloquer") { CursorTools.toggleCage() },
+        cmd("Où est mon curseur ?", "cursorarrow.rays", "retrouver souris") { CursorTools.ring() }, cmd("Curseur sur l'autre écran", "arrow.right.to.line", "souris") { CursorTools.next() },
+        cmd("Garder le curseur sur cet écran", "lock", "jeu bloquer") { CursorTools.toggleCage() },
      cmd("iPad en second écran", "ipad.landscape", "sidecar") { Sidecar.menu() }, cmd("Écran de veille avec l'agenda", "moon.stars", "heure") { Saver.shared.show() }]
 }

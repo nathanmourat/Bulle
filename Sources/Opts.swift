@@ -17,7 +17,9 @@ struct Opt: Identifiable {
 struct OptGroup: Identifiable { let name: String; let symbol: String; let list: [Opt]; var id: String { name } }
 
 func tog(_ id: String, _ name: String, _ help: String = "", _ on: Bool = false, then: @escaping () -> Void = {}) -> Opt { Opt(id: id, name: name, help: help, kind: .toggle, standard: on, then: then) }
-func num(_ id: String, _ name: String, _ help: String = "", _ v: Double, _ r: ClosedRange<Double>, _ step: Double = 1, _ unit: String = "", then: @escaping () -> Void = {}) -> Opt { Opt(id: id, name: name, help: help, kind: .number(r, step, unit), standard: v, then: then) }
+func num(_ id: String, _ name: String, _ help: String = "", _ v: Double, _ r: ClosedRange<Double>, _ step: Double = 1, _ unit: String = "", then: @escaping () -> Void = {}) -> Opt {
+    Opt(id: id, name: name, help: help, kind: .number(r, step, unit), standard: v, then: then)
+}
 func pick(_ id: String, _ name: String, _ help: String = "", _ list: [String], _ i: Int = 0, then: @escaping () -> Void = {}) -> Opt { Opt(id: id, name: name, help: help, kind: .choice(list), standard: i, then: then) }
 func field(_ id: String, _ name: String, _ help: String = "", _ v: String = "", _ prompt: String = "", then: @escaping () -> Void = {}) -> Opt { Opt(id: id, name: name, help: help, kind: .text(prompt), standard: v, then: then) }
 func rows(_ id: String, _ name: String, _ help: String, _ v: String = "", then: @escaping () -> Void = {}) -> Opt { Opt(id: id, name: name, help: help, kind: .lines(""), standard: v, then: then) }
@@ -26,7 +28,9 @@ func hue(_ id: String, _ name: String, _ help: String = "", _ c: RGB = RGB(), th
 final class Opts: ObservableObject {
     static let shared = Opts()
     static let groups: [OptGroup] = [dockOptions, lookOptions, folderOptions, placeOptions, previewOptions, menuOptions, searchOptions, scienceOptions, clipOptions, controlOptions, powerOptions, netOptions,
-                                     bluetoothOptions, soundOptions, screenOptions, studyOptions, planOptions, taskOptions, safetyOptions, captureOptions, autoOptions, messageOptions, accessOptions, widgetOptions, workspaceOptions, assistantOptions, devOptions, labOptions]
+        bluetoothOptions, soundOptions, screenOptions, studyOptions, planOptions, taskOptions, safetyOptions, captureOptions, autoOptions, messageOptions, accessOptions, widgetOptions,
+        workspaceOptions, assistantOptions, devOptions, labOptions
+    ]
     static let byID: [String: Opt] = Dictionary(groups.flatMap(\.list).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     private var values: [String: Any] = [:]
 

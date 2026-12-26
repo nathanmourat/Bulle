@@ -99,18 +99,31 @@ final class Vault: ObservableObject {
     /// Se referme avec l'écran, à la veille, et après cinq minutes sans y toucher.
     private func watch() {
         guard !watching else { return }; watching = true
-        for n in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] { NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in Vault.shared.lock() } }
+        for n in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: n, object: nil, queue: .main) { _ in Vault.shared.lock() }
+        }
         DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { _ in Vault.shared.lock() }
         Hooks.everyMinute.append { if Vault.shared.open, Date().timeIntervalSince(Vault.shared.touched) > 300 { Vault.shared.lock() } }
         Hooks.onQuit.append { Vault.shared.lock() }
     }
-    func export() { write(); if let u = AskMore.save("Coffre de notes.bulle") { do { try Data(contentsOf: Self.place).write(to: u); Toast.show("checkmark", "Copie chiffrée enregistrée. Elle s'ouvre avec la phrase de secours", seconds: 5) } catch { Toast.show("xmark.octagon", "Copie impossible") } } }
+    func export() {
+        write()
+        if let u = AskMore.save("Coffre de notes.bulle") {
+            do { try Data(contentsOf: Self.place).write(to: u); Toast.show("checkmark", "Copie chiffrée enregistrée. Elle s'ouvre avec la phrase de secours", seconds: 5) } catch {
+                Toast.show("xmark.octagon", "Copie impossible")
+            }
+        }
+    }
     /// Reprend une copie. Le coffre présent est gardé à côté, jamais écrasé.
     func bring() {
         guard let u = AskMore.files("Choisis une copie du coffre (.bulle)", many: false).first else { return }
         guard let d = try? Data(contentsOf: u), Self.read(u) != nil else { Toast.show("xmark.octagon", "Ce fichier n'est pas un coffre de Bulle"); return }
         lock()
-        if exists { guard AskMore.confirm("Remplacer le coffre de ce Mac ?", "L'actuel est gardé dans le dossier de Bulle, sous un autre nom.", ok: "Remplacer"), (try? FileManager.default.moveItem(at: Self.place, to: FileOps.free(Store.folder, "coffre-ancien.bulle"))) != nil else { return } }
+        if exists {
+            guard AskMore.confirm("Remplacer le coffre de ce Mac ?", "L'actuel est gardé dans le dossier de Bulle, sous un autre nom.", ok: "Remplacer"),
+                (try? FileManager.default.moveItem(at: Self.place, to: FileOps.free(Store.folder, "coffre-ancien.bulle"))) != nil
+            else { return }
+        }
         try? d.write(to: Self.place, options: .atomic); trouble = ""; objectWillChange.send()
     }
     func copy(_ t: String) {
@@ -138,8 +151,14 @@ struct VaultView: View {
             Text("Si tu perds Touch ID et la phrase, personne ne pourra lire ces notes, pas même Bulle.").fontWeight(.medium).multilineTextAlignment(.center)
             SecureField("Phrase de secours", text: $one.v).textFieldStyle(.roundedBorder).frame(width: 320)
             SecureField("La même, une deuxième fois", text: $two.v).textFieldStyle(.roundedBorder).frame(width: 320)
-            Text(one.v.isEmpty ? " " : !Vault.strong(one.v) ? "Encore trop courte ou trop simple." : two.v.isEmpty ? " " : one.v == two.v ? "Les deux sont identiques." : "Les deux sont différentes.").font(.caption).foregroundStyle(.secondary)
-            HStack { Button("Reprendre une copie…") { v.bring() }; Button(v.busy ? "Création…" : "Créer le coffre") { v.create(one.v); one.v = ""; two.v = "" }.buttonStyle(.borderedProminent).disabled(v.busy || !Vault.strong(one.v) || one.v != two.v) }
+            Text(one.v.isEmpty ? " " : !Vault.strong(one.v) ? "Encore trop courte ou trop simple." : two.v.isEmpty ? " " : one.v == two.v ? "Les deux sont identiques." : "Les deux sont différentes.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Button("Reprendre une copie…") { v.bring() }
+                Button(v.busy ? "Création…" : "Créer le coffre") {
+                    v.create(one.v); one.v = ""; two.v = ""
+                }.buttonStyle(.borderedProminent).disabled(v.busy || !Vault.strong(one.v) || one.v != two.v)
+            }
             if !v.trouble.isEmpty { Text(v.trouble).foregroundStyle(.orange) }
         }.frame(maxWidth: 460, maxHeight: .infinity).frame(maxWidth: .infinity)
     }
@@ -147,7 +166,14 @@ struct VaultView: View {
         VStack(spacing: 14) {
             Image(systemName: "lock.fill").font(.system(size: 44)); Text("Coffre fermé").font(.title2.bold())
             Button(v.busy ? "Ouverture…" : "Ouvrir avec Touch ID") { v.byTouch() }.buttonStyle(.borderedProminent).controlSize(.large).disabled(v.busy)
-            HStack { SecureField("Ou ta phrase de secours", text: $one.v).textFieldStyle(.roundedBorder).frame(width: 260).onSubmit { v.by(one.v); one.v = "" }; Button("Ouvrir") { v.by(one.v); one.v = "" }.disabled(v.busy || one.v.isEmpty) }
+            HStack {
+                SecureField("Ou ta phrase de secours", text: $one.v).textFieldStyle(.roundedBorder).frame(width: 260).onSubmit {
+                    v.by(one.v); one.v = ""
+                }
+                Button("Ouvrir") {
+                    v.by(one.v); one.v = ""
+                }.disabled(v.busy || one.v.isEmpty)
+            }
             if !v.trouble.isEmpty { Text(v.trouble).foregroundStyle(.orange) }
             Button("Reprendre une copie…") { v.bring() }.buttonStyle(.link)
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -157,14 +183,35 @@ struct VaultView: View {
         return HStack(alignment: .top, spacing: 14) {
             VStack(spacing: 8) {
                 TextField("Chercher", text: $q.v).textFieldStyle(.roundedBorder)
-                List(l, selection: Binding(get: { at.v }, set: { at.v = $0 })) { n in VStack(alignment: .leading) { Text(n.title.isEmpty ? "Sans titre" : n.title).lineLimit(1); Text(n.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary) } }.scrollContentBackground(.hidden)
-                HStack { Button("Nouvelle note") { let n = VaultNote(); v.notes.append(n); at.v = n.id; q.v = "" }; Spacer(); Menu("Autres actions") { Button("Enregistrer une copie chiffrée…") { v.export() }; Button("Reprendre une copie…") { v.bring() } }.menuStyle(.borderlessButton).fixedSize() }
+                List(l, selection: Binding(get: { at.v }, set: { at.v = $0 })) { n in
+                    VStack(alignment: .leading) {
+                        Text(n.title.isEmpty ? "Sans titre" : n.title).lineLimit(1); Text(n.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }.scrollContentBackground(.hidden)
+                HStack {
+                    Button("Nouvelle note") {
+                        let n = VaultNote(); v.notes.append(n); at.v = n.id; q.v = ""
+                    }; Spacer()
+                    Menu("Autres actions") {
+                        Button("Enregistrer une copie chiffrée…") { v.export() }; Button("Reprendre une copie…") { v.bring() }
+                    }.menuStyle(.borderlessButton).fixedSize()
+                }
             }.frame(width: 240)
             VStack(alignment: .leading, spacing: 8) {
                 if let i = v.notes.firstIndex(where: { $0.id == at.v }) {
                     TextField("Titre", text: Binding(get: { v.notes[safe: i]?.title ?? "" }, set: { if v.notes.indices.contains(i) { v.notes[i].title = $0; v.notes[i].date = Date() } })).textFieldStyle(.plain).font(.title3.bold())
-                    TextEditor(text: Binding(get: { v.notes[safe: i]?.text ?? "" }, set: { if v.notes.indices.contains(i) { v.notes[i].text = $0; v.notes[i].date = Date() } })).font(.body).scrollContentBackground(.hidden).padding(8).tile(12)
-                    HStack { Button("Copier") { v.copy(v.notes[i].text) }; Spacer(); Button("Supprimer…") { if AskMore.confirm("Supprimer « \(v.notes[i].title) » ?", "Cette note chiffrée ne passe pas par la corbeille : elle ne pourra pas être reprise.", ok: "Supprimer", danger: true) { v.notes.removeAll { $0.id == at.v }; at.v = nil } } }
+                    TextEditor(text: Binding(get: { v.notes[safe: i]?.text ?? "" }, set: { if v.notes.indices.contains(i) { v.notes[i].text = $0; v.notes[i].date = Date() } })).font(.body)
+                        .scrollContentBackground(.hidden).padding(8).tile(12)
+                    HStack {
+                        Button("Copier") { v.copy(v.notes[i].text) }; Spacer()
+                        Button("Supprimer…") {
+                            if AskMore.confirm(
+                                "Supprimer « \(v.notes[i].title) » ?", "Cette note chiffrée ne passe pas par la corbeille : elle ne pourra pas être reprise.", ok: "Supprimer", danger: true)
+                            {
+                                v.notes.removeAll { $0.id == at.v }; at.v = nil
+                            }
+                        }
+                    }
                 } else { Text("Choisis une note, ou crées-en une.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 HStack { Text("Se referme seul après cinq minutes ou avec l'écran.").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Fermer le coffre") { v.lock() } }
             }

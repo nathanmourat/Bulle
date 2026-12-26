@@ -161,7 +161,13 @@ struct ControlView: View {
         .padding(18)
         .frame(width: 370)
         .background { if opt("ctl.art") { CtlArt() } }
-        .overlay(alignment: .topTrailing) { Button { model.pinned.toggle() } label: { Image(systemName: model.pinned ? "pin.fill" : "pin").font(.bulle(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22) }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(9) }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                model.pinned.toggle()
+            } label: {
+                Image(systemName: model.pinned ? "pin.fill" : "pin").font(.bulle(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22)
+            }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(9)
+        }
         .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomTrailing)
         .opacity(model.shown ? 1 : 0)
@@ -187,7 +193,11 @@ private struct Page<C: View>: View {
                     .buttonStyle(PressStyle()).accessibilityLabel("Retour")
                 Text(title).font(.bulle(size: 17, weight: .semibold))
                 Spacer()
-                Button { ControlModel.detach(ControlModel.shared.page, title) } label: { Image(systemName: "macwindow").font(.bulle(size: 12)).frame(width: 30, height: 30) }.buttonStyle(PressStyle()).help("Ouvrir dans sa fenêtre").accessibilityLabel("Ouvrir dans sa fenêtre").padding(.trailing, 14)
+                Button {
+                    ControlModel.detach(ControlModel.shared.page, title)
+                } label: {
+                    Image(systemName: "macwindow").font(.bulle(size: 12)).frame(width: 30, height: 30)
+                }.buttonStyle(PressStyle()).help("Ouvrir dans sa fenêtre").accessibilityLabel("Ouvrir dans sa fenêtre").padding(.trailing, 14)
             }
             ScrollView(showsIndicators: false) { VStack(alignment: .leading, spacing: 8) { content }.frame(maxWidth: .infinity, alignment: .leading) }.frame(height: 500)
         }
@@ -255,7 +265,15 @@ private struct MainPage: View {
                     ForEach(Command.matching(q).prefix(8), id: \.name) { c in Row(c.symbol, c.name) { model.close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: c.run) } }
                     ForEach(MacPanes.matching(q).prefix(4), id: \.id) { p in Row("gearshape", "Réglage : " + p.name) { model.close(); Run.settings(p.id) } }
                 } }.frame(height: 420)
-            } else { TileFlow { ForEach(Array(list.enumerated()), id: \.element.id) { i, t in tile(t).overlay { if model.cursor == i { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2.5) } }.layoutValue(key: Cols.self, value: t.cols).layoutValue(key: Tall.self, value: tall(t)) } } }
+            } else {
+                TileFlow {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, t in
+                        tile(t).overlay { if model.cursor == i { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2.5) } }.layoutValue(
+                            key: Cols.self, value: t.cols
+                        ).layoutValue(key: Tall.self, value: tall(t))
+                    }
+                }
+            }
         }
     }
     private func tall(_ t: CtlTile) -> CGFloat { switch t.kind { case "net", "music": 132; case "light", "volume", "sound": 128; case "timer": 48; default: opt("ctl.compact") ? 44 : 62 } }
@@ -279,7 +297,14 @@ private struct MainPage: View {
                 }
             }
         case "deed": small(t.symbol.isEmpty ? "star.fill" : t.symbol, t.name) { model.close(); Deed.run(t.deed) }
-        default: if let d = CtlDef.of(t.kind) { small(d.symbol, d.name, active: d.on()) { if !d.stay { model.close() }; d.run(); if d.stay { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.objectWillChange.send() } } } } else { Color.clear }
+        default:
+            if let d = CtlDef.of(t.kind) {
+                small(d.symbol, d.name, active: d.on()) {
+                    if !d.stay { model.close() }; d.run(); if d.stay { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.objectWillChange.send() } }
+                }
+            } else {
+                Color.clear
+            }
         }
     }
 
@@ -368,7 +393,14 @@ private struct WifiPage: View {
                 info("macOS ne donne le nom des réseaux qu'aux apps qui ont accès à la position. Bulle s'en sert seulement pour cette liste.")
                 Row("location.fill", "Autoriser l'accès à la position…") { net.askLocation() }
             } else {
-                HStack { Head(net.scanning ? "Recherche des réseaux…" : "Réseaux"); Spacer(); Button { net.scan() } label: { Image(systemName: "arrow.clockwise").font(.bulle(size: 12, weight: .bold)) }.buttonStyle(PressStyle()).accessibilityLabel("Actualiser") }
+                HStack {
+                    Head(net.scanning ? "Recherche des réseaux…" : "Réseaux"); Spacer()
+                    Button {
+                        net.scan()
+                    } label: {
+                        Image(systemName: "arrow.clockwise").font(.bulle(size: 12, weight: .bold))
+                    }.buttonStyle(PressStyle()).accessibilityLabel("Actualiser")
+                }
                 ForEach(net.networks) { n in
                     Row(symbol: "wifi", title: n.ssid, detail: detail(n), active: n.current, action: { tap(n) }) {
                         if net.joining == n.ssid { ProgressView().controlSize(.small) }
@@ -387,7 +419,10 @@ private struct WifiPage: View {
             }
         }
         Head("Connexion")
-        Row(symbol: "arrow.up.arrow.down", title: "↓ \(Net.rate(net.down))   ↑ \(Net.rate(net.up))", detail: net.speedTest ?? (net.testing ? "Mesure en cours, environ 15 s…" : "Toucher pour tester la vitesse"), action: net.test) { if net.testing { ProgressView().controlSize(.small) } }
+        Row(
+            symbol: "arrow.up.arrow.down", title: "↓ \(Net.rate(net.down))   ↑ \(Net.rate(net.up))",
+            detail: net.speedTest ?? (net.testing ? "Mesure en cours, environ 15 s…" : "Toucher pour tester la vitesse"), action: net.test
+        ) { if net.testing { ProgressView().controlSize(.small) } }
         if let ip = net.ip { Row("number", ip, "Adresse IP, toucher pour copier") { Clipboard.shared.copy(ip); Toast.show("doc.on.doc", "Adresse copiée", seconds: 2) } }
         if let c = Cable.speed() { Row("cable.connector", c, "Ethernet") { NetTools.order() } }
         NetMore()
@@ -420,7 +455,9 @@ private struct BluetoothPage: View {
     @ObservedObject var status = Status.shared
     @ObservedObject var prefs = Prefs.shared
     var body: some View {
-        Row(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", detail: status.bluetooth ? "Activé" : "Désactivé", active: status.bluetooth, action: status.toggleBluetooth) { Text(status.bluetooth ? "Couper" : "Activer").font(.bulle(size: 11, weight: .medium)).opacity(0.8) }
+        Row(symbol: "dot.radiowaves.left.and.right", title: "Bluetooth", detail: status.bluetooth ? "Activé" : "Désactivé", active: status.bluetooth, action: status.toggleBluetooth) {
+            Text(status.bluetooth ? "Couper" : "Activer").font(.bulle(size: 11, weight: .medium)).opacity(0.8)
+        }
         if status.bluetooth {
             Head("Appareils jumelés")
             if bt.devices.isEmpty { info("Aucun appareil jumelé.") }
@@ -553,7 +590,11 @@ private struct AgendaPage: View {
                 Capsule().fill(e.color).frame(width: 4, height: 30)
                 VStack(alignment: .leading, spacing: 1) { Text(e.title).font(.bulle(size: 13, weight: .semibold)).lineLimit(2); Text(e.time).font(.bulle(size: 11)).opacity(0.75) }
                 Spacer(minLength: 0)
-                if let l = e.link { Button("Rejoindre") { NSWorkspace.shared.open(l); ControlModel.shared.close() }.buttonStyle(PressStyle()).font(.bulle(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13, active: true) }
+                if let l = e.link {
+                    Button("Rejoindre") {
+                        NSWorkspace.shared.open(l); ControlModel.shared.close()
+                    }.buttonStyle(PressStyle()).font(.bulle(size: 11, weight: .semibold)).padding(.horizontal, 10).frame(height: 26).tile(13, active: true)
+                }
             }
             .padding(9).tile(16).opacity(e.past ? 0.55 : 1)
         }
@@ -608,7 +649,9 @@ private struct NotePage: View {
 
 private struct WindowsPage: View {
     @ObservedObject var layouts = Layouts.shared
-    private let symbols: [Action: String] = [.left: "rectangle.lefthalf.filled", .right: "rectangle.righthalf.filled", .top: "rectangle.tophalf.filled", .bottom: "rectangle.bottomhalf.filled", .full: "rectangle.fill", .center: "rectangle.center.inset.filled",
+    private let symbols: [Action: String] = [
+        .left: "rectangle.lefthalf.filled", .right: "rectangle.righthalf.filled", .top: "rectangle.tophalf.filled", .bottom: "rectangle.bottomhalf.filled", .full: "rectangle.fill",
+        .center: "rectangle.center.inset.filled",
         .topLeft: "rectangle.inset.topleft.filled", .topRight: "rectangle.inset.topright.filled", .bottomLeft: "rectangle.inset.bottomleft.filled", .bottomRight: "rectangle.inset.bottomright.filled"]
     var body: some View {
         Head("Placer la fenêtre active")

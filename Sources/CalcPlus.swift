@@ -23,7 +23,13 @@ private struct CalcHistoryView: View {
             if h.list.isEmpty { Text("Les calculs copiés depuis la recherche apparaissent ici.").foregroundStyle(.secondary) }
             ScrollView { LazyVStack(alignment: .leading, spacing: 6) { ForEach(h.list) { l in
                 HStack { VStack(alignment: .leading) { Text(l.text).font(.bulle(size: 12)).foregroundStyle(.secondary); Text(l.result).font(.bulle(size: 15, weight: .semibold)) }; Spacer()
-                    Menu { Button("Copier le résultat") { Clipboard.shared.copy(l.result) }; Button("Copier les étapes") { Clipboard.shared.copy(([l.text] + l.steps + ["Résultat : " + l.result]).joined(separator: "\n")) }; if let t = Latex.of(l.text) { Button("Copier en LaTeX") { Clipboard.shared.copy(t) } } } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).fixedSize()
+                            Menu {
+                                Button("Copier le résultat") { Clipboard.shared.copy(l.result) }
+                                Button("Copier les étapes") { Clipboard.shared.copy(([l.text] + l.steps + ["Résultat : " + l.result]).joined(separator: "\n")) }
+                                if let t = Latex.of(l.text) { Button("Copier en LaTeX") { Clipboard.shared.copy(t) } }
+                            } label: {
+                                Image(systemName: "ellipsis.circle")
+                            }.menuStyle(.borderlessButton).fixedSize()
                 }.padding(8).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 9)).help(l.steps.joined(separator: "\n"))
             } } }
             Button("Tout effacer") { h.list = [] }.disabled(h.list.isEmpty)
@@ -73,7 +79,9 @@ struct Latex {
         if p.isNumber {
             var n = ""
             while let d = peek, d.isASCII && d.isNumber || ",.".contains(d) { n += ",.".contains(d) ? "{,}" : String(d); i += 1 }
-            if let e = peek, "eE".contains(e), i + 1 < c.count, c[i + 1].isNumber || "+-".contains(c[i + 1]) && i + 2 < c.count && c[i + 2].isNumber { i += 1; var x = take("+-").map { $0 == "-" ? "-" : "" } ?? ""; while let d = peek, d.isNumber { x.append(d); i += 1 }; n += " \\times 10^{\(x)}" }
+            if let e = peek, "eE".contains(e), i + 1 < c.count, c[i + 1].isNumber || "+-".contains(c[i + 1]) && i + 2 < c.count && c[i + 2].isNumber {
+                i += 1; var x = take("+-").map { $0 == "-" ? "-" : "" } ?? ""; while let d = peek, d.isNumber { x.append(d); i += 1 }; n += " \\times 10^{\(x)}"
+            }
             return n.isEmpty ? nil : Bit(tex: n)
         }
         guard p.isLetter else { return nil }
@@ -81,7 +89,13 @@ struct Latex {
         while let d = peek, d.isLetter || d.isNumber || d == "_" { w.append(d); i += 1 }
         if peek == "(" , w.count > 1 {
             guard let a = atom() else { return nil }
-            switch w { case "sqrt", "racine": return Bit(tex: "\\sqrt{\(a.bare)}"); case "abs": return Bit(tex: "\\left|\(a.bare)\\right|"); case "exp": return Bit(tex: "e^{\(a.bare)}"); case "sin", "cos", "tan", "ln", "log": return Bit(tex: "\\\(w)\(a.tex)"); default: return Bit(tex: "\\operatorname{\(w)}\(a.tex)") }
+            switch w {
+            case "sqrt", "racine": return Bit(tex: "\\sqrt{\(a.bare)}")
+            case "abs": return Bit(tex: "\\left|\(a.bare)\\right|")
+            case "exp": return Bit(tex: "e^{\(a.bare)}")
+            case "sin", "cos", "tan", "ln", "log": return Bit(tex: "\\\(w)\(a.tex)")
+            default: return Bit(tex: "\\operatorname{\(w)}\(a.tex)")
+            }
         }
         if w == "π" { return Bit(tex: "\\pi") }
         if Self.greek.contains(w.lowercased()) { return Bit(tex: "\\" + w) }
@@ -92,9 +106,17 @@ struct Latex {
 
 /// Affiche une formule LaTeX courante, sans réseau : WebKit sait dessiner le MathML.
 struct MathML {
-    private static let signs: [String: String] = ["times": "×", "cdot": "·", "div": "÷", "pm": "±", "mp": "∓", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠", "ne": "≠", "approx": "≈", "sim": "∼", "equiv": "≡", "propto": "∝", "infty": "∞", "to": "→", "rightarrow": "→", "Rightarrow": "⇒", "Leftrightarrow": "⇔", "partial": "∂", "nabla": "∇", "in": "∈", "notin": "∉", "forall": "∀", "exists": "∃", "cup": "∪", "cap": "∩", "subset": "⊂", "emptyset": "∅", "ldots": "…", "cdots": "⋯", "perp": "⊥", "parallel": "∥", "circ": "∘", "langle": "⟨", "rangle": "⟩", "{": "{", "}": "}", "%": "%", "|": "‖"]
+    private static let signs: [String: String] = [
+        "times": "×", "cdot": "·", "div": "÷", "pm": "±", "mp": "∓", "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠", "ne": "≠", "approx": "≈", "sim": "∼", "equiv": "≡", "propto": "∝",
+        "infty": "∞", "to": "→", "rightarrow": "→", "Rightarrow": "⇒", "Leftrightarrow": "⇔", "partial": "∂", "nabla": "∇", "in": "∈", "notin": "∉", "forall": "∀", "exists": "∃", "cup": "∪",
+        "cap": "∩", "subset": "⊂", "emptyset": "∅", "ldots": "…", "cdots": "⋯", "perp": "⊥", "parallel": "∥", "circ": "∘", "langle": "⟨", "rangle": "⟩", "{": "{", "}": "}", "%": "%", "|": "‖"
+    ]
     private static let big: [String: String] = ["int": "∫", "iint": "∬", "oint": "∮", "sum": "∑", "prod": "∏", "lim": "lim"]
-    private static let greek: [String: String] = ["alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "rho": "ρ", "sigma": "σ", "tau": "τ", "phi": "φ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω", "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Pi": "Π", "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω", "hbar": "ℏ", "ell": "ℓ"]
+    private static let greek: [String: String] = [
+        "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ε", "varepsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ", "iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ", "nu": "ν",
+        "xi": "ξ", "pi": "π", "rho": "ρ", "sigma": "σ", "tau": "τ", "phi": "φ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω", "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Pi": "Π",
+        "Sigma": "Σ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω", "hbar": "ℏ", "ell": "ℓ"
+    ]
     private var t: [String], i = 0
     private init(_ s: String) {
         t = []; let c = Array(s); var k = 0
@@ -150,12 +172,28 @@ struct MathML {
     }
     private mutating func arg() -> String { while i < t.count, t[i] == " " { i += 1 }; return i < t.count ? atom()?.0 ?? "<mrow></mrow>" : "<mrow></mrow>" }
     private mutating func words() -> String { guard i < t.count, t[i] == "{" else { return "" }; i += 1; var s = ""; while i < t.count, t[i] != "}" { s += t[i]; i += 1 }; i += 1; return Self.esc(s) }
-    static func show(_ s: String) { ToolWindow.show("Formule", CGSize(width: 560, height: 260)) { VStack { MathView(html: of(s)); HStack { Button("Copier le LaTeX") { Clipboard.shared.copy(s) }; Text("Les commandes rares peuvent manquer.").font(.caption).foregroundStyle(.secondary) } } } }
+    static func show(_ s: String) {
+        ToolWindow.show("Formule", CGSize(width: 560, height: 260)) {
+            VStack {
+                MathView(html: of(s))
+                HStack {
+                    Button("Copier le LaTeX") { Clipboard.shared.copy(s) }; Text("Les commandes rares peuvent manquer.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
 }
 struct MathView: NSViewRepresentable {
     let html: String
-    func makeNSView(context: Context) -> WKWebView { let c = WKWebViewConfiguration(); c.defaultWebpagePreferences.allowsContentJavaScript = false; let v = WKWebView(frame: .zero, configuration: c); v.underPageBackgroundColor = .clear; v.setValue(false, forKey: "drawsBackground"); return v }
-    func updateNSView(_ v: WKWebView, context: Context) { v.loadHTMLString("<meta charset=utf-8><style>html{color-scheme:light dark}body{display:grid;place-items:center;height:92vh;margin:0;font-size:26px;color:\(!Look.light ? "white" : "black")}</style>" + html, baseURL: nil) }
+    func makeNSView(context: Context) -> WKWebView {
+        let c = WKWebViewConfiguration(); c.defaultWebpagePreferences.allowsContentJavaScript = false; let v = WKWebView(frame: .zero, configuration: c); v.underPageBackgroundColor = .clear
+        v.setValue(false, forKey: "drawsBackground"); return v
+    }
+    func updateNSView(_ v: WKWebView, context: Context) {
+        v.loadHTMLString(
+            "<meta charset=utf-8><style>html{color-scheme:light dark}body{display:grid;place-items:center;height:92vh;margin:0;font-size:26px;color:\(!Look.light ? "white" : "black")}</style>" + html,
+            baseURL: nil)
+    }
 }
 
 // MARK: - Courbe
@@ -175,7 +213,10 @@ enum Plot {
         // Près d'une asymptote, on coupe la courbe au lieu d'écraser tout le reste.
         let low = ok[ok.count / 50], high = ok[ok.count - 1 - ok.count / 50], pad = max(high - low, 1e-9) * 2
         var run = 0, out: [P] = []
-        for (i, v) in y.enumerated() { if !v.isFinite || v > high + pad || v < low - pad { run += 1; continue }; if let l = out.last, l.run == run, abs(v - l.y) > (high - low + 1e-9) * 1.5 { run += 1 }; out.append(P(id: i, x: a + (b - a) * Double(i) / Double(n), y: v, run: run)) }
+        for (i, v) in y.enumerated() {
+            if !v.isFinite || v > high + pad || v < low - pad { run += 1; continue }; if let l = out.last, l.run == run, abs(v - l.y) > (high - low + 1e-9) * 1.5 { run += 1 }
+            out.append(P(id: i, x: a + (b - a) * Double(i) / Double(n), y: v, run: run))
+        }
         return out
     }
     static func show(_ f: String, _ a: Double, _ b: Double) {
@@ -209,20 +250,37 @@ enum Solar {
     /// Énergie = puissance × soleil reçu sur le plan des panneaux × rendement global. La NASA donne le soleil, pas les pertes : 0,78 en tient compte (chaleur, onduleur, câbles).
     static let ratio = 0.78
     static func nasa(_ r: [String: Any], _ kwc: Double, lat: Double) -> Yield? {
-        guard let p = (r["properties"] as? [String: Any])?["parameter"] as? [String: [String: Double]], let best = p["SI_TILTED_AVG_OPTIMAL"]?["ANN"], best > 0, let angle = p["SI_TILTED_AVG_OPTIMAL_ANG"]?["ANN"], let l = p["SI_TILTED_AVG_LATITUDE"] else { return nil }
+        guard let p = (r["properties"] as? [String: Any])?["parameter"] as? [String: [String: Double]], let best = p["SI_TILTED_AVG_OPTIMAL"]?["ANN"], best > 0,
+            let angle = p["SI_TILTED_AVG_OPTIMAL_ANG"]?["ANN"], let l = p["SI_TILTED_AVG_LATITUDE"]
+        else { return nil }
         // Les mois viennent d'une inclinaison fixe, remise à l'échelle du total annuel de la meilleure inclinaison.
         let raw = zip(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], [31.0, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]).map { (l[$0] ?? -1) * $1 }
         guard raw.allSatisfy({ $0 >= 0 }), raw.reduce(0, +) > 0 else { return nil }
         let year = kwc * best * 365.25 * ratio, k = year / raw.reduce(0, +)
-        return Yield(year: year, months: raw.map { $0 * k }, note: "Inclinaison \(Fmt.n(angle, 2))°, face au \(lat < 0 ? "nord" : "sud"), rendement global de 78 %. Ordre de grandeur : le relief et les ombres ne comptent pas.", source: "Source : NASA POWER, moyenne sur 25 ans. PVGIS ne répondait pas.")
+        return Yield(
+            year: year, months: raw.map { $0 * k },
+            note: "Inclinaison \(Fmt.n(angle, 2))°, face au \(lat < 0 ? "nord" : "sud"), rendement global de 78 %. Ordre de grandeur : le relief et les ombres ne comptent pas.",
+            source: "Source : NASA POWER, moyenne sur 25 ans. PVGIS ne répondait pas.")
     }
     static func show(_ kwc: Double, _ city: String) {
         Toast.show("sun.max", "Calcul de la production solaire…", seconds: 40)
         Task { @MainActor in
             guard let p = await Forecast.place(city) else { Toast.show("sun.max", "Ville introuvable"); return }
             var got: Yield?
-            if let u = Web.url("https://re.jrc.ec.europa.eu/api/v5_3/PVcalc", ["lat": "\(p.lat)", "lon": "\(p.lon)", "peakpower": "\(kwc)", "loss": "14", "optimalangles": "1", "outputformat": "json"]), let r = await Web.json(u, "production solaire") as? [String: Any] { got = pvgis(r, kwc) }
-            if got == nil, let u = Web.url("https://power.larc.nasa.gov/api/temporal/climatology/point", ["parameters": "SI_TILTED_AVG_OPTIMAL,SI_TILTED_AVG_OPTIMAL_ANG,SI_TILTED_AVG_LATITUDE", "community": "RE", "latitude": "\(p.lat)", "longitude": "\(p.lon)", "format": "JSON"]), let r = await Web.json(u, "ensoleillement") as? [String: Any] { got = nasa(r, kwc, lat: p.lat) }
+            if let u = Web.url(
+                "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc", ["lat": "\(p.lat)", "lon": "\(p.lon)", "peakpower": "\(kwc)", "loss": "14", "optimalangles": "1", "outputformat": "json"]),
+                let r = await Web.json(u, "production solaire") as? [String: Any]
+            {
+                got = pvgis(r, kwc)
+            }
+            if got == nil,
+                let u = Web.url(
+                    "https://power.larc.nasa.gov/api/temporal/climatology/point",
+                    ["parameters": "SI_TILTED_AVG_OPTIMAL,SI_TILTED_AVG_OPTIMAL_ANG,SI_TILTED_AVG_LATITUDE", "community": "RE", "latitude": "\(p.lat)", "longitude": "\(p.lon)", "format": "JSON"]),
+                let r = await Web.json(u, "ensoleillement") as? [String: Any]
+            {
+                got = nasa(r, kwc, lat: p.lat)
+            }
             guard let y = got else { Toast.show("sun.max", "Aucune source n'a répondu pour \(p.name)"); return }
             Toast.dismiss()
             let names = ["jan", "fév", "mar", "avr", "mai", "juin", "juil", "août", "sep", "oct", "nov", "déc"]
@@ -241,8 +299,24 @@ extension Science {
         var out: [Found] = []
         if let p = Plot.parse(s) { out.append(Found(name: "Tracer \(p.0)", copy: "", detail: "De \(Fmt.n(p.1)) à \(Fmt.n(p.2))", symbol: "chart.xyaxis.line") { Plot.show(p.0, p.1, p.2) }) }
         if let p = Solar.parse(s) { out.append(Found(name: "Production solaire de \(Fmt.n(p.0)) kWc", copy: "", detail: p.1.isEmpty ? "Dans ta ville, sur un an" : "À \(p.1), sur un an", symbol: "sun.max") { Solar.show(p.0, p.1) }) }
-        if let m = s.wholeMatch(of: /(?i)latex\s+(.+)/) { let x = String(m.1); if MathML.looksLike(x) { out.append(Found(name: "Afficher la formule", copy: "", detail: x, symbol: "function") { MathML.show(x) }) } else if let t = Latex.of(x) { out.append(Found(name: t, copy: t, detail: "LaTeX · Entrée pour copier", symbol: "function")) } }
-        if let m = s.wholeMatch(of: /(?i)(?:étapes|etapes|détail|detail)\s+(.+)/) { var p = Calc.Parser(String(m.1)); if let v = p.parse(), !p.trace.isEmpty { let t = p.trace; out.append(Found(name: t.joined(separator: "  →  "), copy: (["\(m.1)"] + t + ["Résultat : " + Calc.format(v, grouping: true)]).joined(separator: "\n"), detail: "Étapes du calcul · Entrée pour copier", symbol: "list.number")) } }
+        if let m = s.wholeMatch(of: /(?i)latex\s+(.+)/) {
+            let x = String(m.1)
+            if MathML.looksLike(x) {
+                out.append(Found(name: "Afficher la formule", copy: "", detail: x, symbol: "function") { MathML.show(x) })
+            } else if let t = Latex.of(x) {
+                out.append(Found(name: t, copy: t, detail: "LaTeX · Entrée pour copier", symbol: "function"))
+            }
+        }
+        if let m = s.wholeMatch(of: /(?i)(?:étapes|etapes|détail|detail)\s+(.+)/) {
+            var p = Calc.Parser(String(m.1))
+            if let v = p.parse(), !p.trace.isEmpty {
+                let t = p.trace
+                out.append(
+                    Found(
+                        name: t.joined(separator: "  →  "), copy: (["\(m.1)"] + t + ["Résultat : " + Calc.format(v, grouping: true)]).joined(separator: "\n"),
+                        detail: "Étapes du calcul · Entrée pour copier", symbol: "list.number"))
+            }
+        }
         return out
     }
 }

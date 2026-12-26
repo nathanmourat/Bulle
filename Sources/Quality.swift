@@ -36,7 +36,9 @@ final class Quality: Stored<LinkPoint> {
     static func cause(_ l: [LinkPoint]) -> String? {
         let b = l.filter { score($0) < 65 && $0.box > 0 }; guard b.count >= 3 else { return nil }
         let near = b.filter { $0.boxLoss > 5 || $0.box > 30 }.count
-        return near * 2 > b.count ? "La box répond mal elle aussi à ces moments : le Wi-Fi est en cause. Rapproche-toi, passe en 5 GHz, ou branche un câble." : "La box répond bien à ces moments : la gêne vient de l'opérateur ou du site, pas de ton Wi-Fi."
+        return near * 2 > b.count
+            ? "La box répond mal elle aussi à ces moments : le Wi-Fi est en cause. Rapproche-toi, passe en 5 GHz, ou branche un câble."
+            : "La box répond bien à ces moments : la gêne vient de l'opérateur ou du site, pas de ton Wi-Fi."
     }
     static func minute() { if opt("net.quality"), Calendar.current.component(.minute, from: Date()) % 5 == 0 { Task { @MainActor in await shared.measure() } } }
     @MainActor func measure() async {
@@ -58,21 +60,31 @@ struct QualityView: View {
             Text("Huit petits paquets vers ta box et vers 1.1.1.1, un serveur de Cloudflare. Rien sur un partage de connexion. Les mesures restent sept jours sur ce Mac.").font(.caption).foregroundStyle(.secondary)
             if let l = q.list.last {
                 let s = Quality.score(l)
-                Label("Maintenant : \(Quality.word(s)). " + (l.loss >= 100 ? "Aucune réponse." : "\(Int(l.ms)) ms, \(Int(l.loss)) % de pertes."), systemImage: s >= 75 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").font(.headline).foregroundStyle(s >= 75 ? .green : s >= 45 ? .yellow : .red)
+                    Label(
+                        "Maintenant : \(Quality.word(s)). " + (l.loss >= 100 ? "Aucune réponse." : "\(Int(l.ms)) ms, \(Int(l.loss)) % de pertes."),
+                        systemImage: s >= 75 ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                    ).font(.headline).foregroundStyle(s >= 75 ? .green : s >= 45 ? .yellow : .red)
             } else { Text("Aucune mesure pour l'instant.").foregroundStyle(.secondary) }
             if today.count > 1 {
                 Text("Délai aujourd'hui, en ms").font(.headline)
-                Chart(today, id: \.t) { p in LineMark(x: .value("Heure", Date(timeIntervalSince1970: p.t)), y: .value("ms", p.ms)); if p.loss > 0 { PointMark(x: .value("Heure", Date(timeIntervalSince1970: p.t)), y: .value("ms", p.ms)).foregroundStyle(.red) } }.frame(height: 130)
+                    Chart(today, id: \.t) { p in
+                        LineMark(x: .value("Heure", Date(timeIntervalSince1970: p.t)), y: .value("ms", p.ms))
+                        if p.loss > 0 { PointMark(x: .value("Heure", Date(timeIntervalSince1970: p.t)), y: .value("ms", p.ms)).foregroundStyle(.red) }
+                    }.frame(height: 130)
                 Text("Un point rouge : des paquets perdus.").font(.caption).foregroundStyle(.secondary)
             }
             if !q.list.isEmpty {
                 Text("Qualité selon l'heure, sur sept jours").font(.headline)
-                Chart(hours(), id: \.0) { h in BarMark(x: .value("Heure", h.0), y: .value("Qualité", h.1), width: .fixed(14)).foregroundStyle(h.1 >= 75 ? Color.green : h.1 >= 45 ? .yellow : .red) }.chartXScale(domain: -0.5...23.5).chartYScale(domain: 0...100).frame(height: 120)
+                    Chart(hours(), id: \.0) { h in BarMark(x: .value("Heure", h.0), y: .value("Qualité", h.1), width: .fixed(14)).foregroundStyle(h.1 >= 75 ? Color.green : h.1 >= 45 ? .yellow : .red)
+                    }.chartXScale(domain: -0.5...23.5).chartYScale(domain: 0...100).frame(height: 120)
                 Text(hard.isEmpty ? "Aucune heure difficile relevée." : "Heures difficiles : " + hard.map { "de \($0.from) h à \($0.to) h" }.joined(separator: ", ") + ".").fontWeight(.medium)
                 if let c = Quality.cause(q.list) { Text(c) }
             }
             HStack { Button(q.busy ? "Mesure…" : "Mesurer maintenant") { Task { @MainActor in await q.measure() } }.disabled(q.busy); Button("Diagnostic complet") { NetTools.diagnose() } }
         }.frame(maxWidth: .infinity, alignment: .leading) }
     }
-    private func hours() -> [(Int, Double)] { Dictionary(grouping: q.list) { Calendar.current.component(.hour, from: Date(timeIntervalSince1970: $0.t)) }.map { ($0.key, $0.value.map(Quality.score).reduce(0, +) / Double($0.value.count)) }.sorted { $0.0 < $1.0 } }
+    private func hours() -> [(Int, Double)] {
+        Dictionary(grouping: q.list) { Calendar.current.component(.hour, from: Date(timeIntervalSince1970: $0.t)) }.map { ($0.key, $0.value.map(Quality.score).reduce(0, +) / Double($0.value.count)) }
+            .sorted { $0.0 < $1.0 }
+    }
 }

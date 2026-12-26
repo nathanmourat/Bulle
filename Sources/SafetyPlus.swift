@@ -31,7 +31,9 @@ enum Backups {
     static let folder = Store.folder.appending(path: "Sauvegardes")
     private static let skip: Set<String> = ["energie.json", "autre-mac.json", "images-vues.json", "captures-texte.json", "energie-apps.json", "qualite-reseau.json"]
     /// Réglages et listes ; ni images, ni signature, ni copies chiffrées.
-    static func files(_ d: URL = Store.folder) -> [URL] { ((try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []).filter { ["json", "txt"].contains($0.pathExtension) && !skip.contains($0.lastPathComponent) } }
+    static func files(_ d: URL = Store.folder) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []).filter { ["json", "txt"].contains($0.pathExtension) && !skip.contains($0.lastPathComponent) }
+    }
     static var list: [URL] { ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []).filter(\.hasDirectoryPath).sorted { $0.lastPathComponent > $1.lastPathComponent } }
     @discardableResult static func make(_ why: String = "") -> URL? {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"
@@ -58,7 +60,10 @@ enum Backups {
             for x in files(d) { let to = Store.folder.appending(path: x.lastPathComponent); if let c = try? Data(contentsOf: x) { try? c.write(to: to, options: .atomic) } }
         }
     }
-    static func menu() { let m = Pop(); let l = list; if l.isEmpty { m.add("Aucune sauvegarde", enabled: false) {} }; for d in l { m.add(d.lastPathComponent) { restore(d) } }; m.line(); m.add("Sauvegarder maintenant") { Toast.show(make() == nil ? "xmark.octagon" : "checkmark", list.isEmpty ? "Échec" : "Réglages sauvegardés", seconds: 2) }; m.popUp() }
+    static func menu() {
+        let m = Pop(); let l = list; if l.isEmpty { m.add("Aucune sauvegarde", enabled: false) {} }; for d in l { m.add(d.lastPathComponent) { restore(d) } }; m.line()
+        m.add("Sauvegarder maintenant") { Toast.show(make() == nil ? "xmark.octagon" : "checkmark", list.isEmpty ? "Échec" : "Réglages sauvegardés", seconds: 2) }; m.popUp()
+    }
 }
 enum Relaunch {
     /// Écrit tout, laisse `change` modifier les fichiers, puis sort sans que rien ne réécrive derrière.
@@ -88,12 +93,16 @@ enum Versions {
     }
     static func certificate(_ u: URL = Bundle.main.bundleURL) -> SecCertificate? { (info(u)?[kSecCodeInfoCertificates as String] as? [SecCertificate])?.first }
     static var expiry: Date? {
-        guard let c = certificate(), let v = SecCertificateCopyValues(c, [kSecOIDX509V1ValidityNotAfter] as CFArray, nil) as? [String: Any], let e = v[kSecOIDX509V1ValidityNotAfter as String] as? [String: Any], let s = e[kSecPropertyKeyValue as String] as? Double else { return nil }
+        guard let c = certificate(), let v = SecCertificateCopyValues(c, [kSecOIDX509V1ValidityNotAfter] as CFArray, nil) as? [String: Any],
+            let e = v[kSecOIDX509V1ValidityNotAfter as String] as? [String: Any], let s = e[kSecPropertyKeyValue as String] as? Double
+        else { return nil }
         return Date(timeIntervalSinceReferenceDate: s)
     }
     /// Pourquoi refuser cette copie, ou nil si elle est bonne : même certificat, même app, et la version annoncée.
     static func refusal(_ u: URL, wanted: String? = nil) -> String? {
-        guard let a = certificate(u), let b = certificate(), KeyChange.accepts(SecCertificateCopyData(a) as Data, current: SecCertificateCopyData(b) as Data, announced: KeyChange.announced), Bundle(url: u)?.bundleIdentifier == Bundle.main.bundleIdentifier else { return "Refusé : cette app n'a pas la même signature que ta Bulle" }
+        guard let a = certificate(u), let b = certificate(), KeyChange.accepts(SecCertificateCopyData(a) as Data, current: SecCertificateCopyData(b) as Data, announced: KeyChange.announced),
+            Bundle(url: u)?.bundleIdentifier == Bundle.main.bundleIdentifier
+        else { return "Refusé : cette app n'a pas la même signature que ta Bulle" }
         guard let wanted else { return nil }
         let v = version(u); return v == wanted && newer(v, than: now) ? nil : "Refusé : le fichier contient Bulle \(v), pas la \(wanted) annoncée"
     }
@@ -143,15 +152,26 @@ enum Safe {
     static var hidden = false
     static func panic() {
         hidden.toggle()
-        if hidden { ToolWindow.closeAll(); ControlModel.shared.close(); LauncherModel.shared.close(); for w in NSApp.windows where w.isVisible && w.level.rawValue < NSWindow.Level.statusBar.rawValue + 200 { w.alphaValue = 0; w.ignoresMouseEvents = true; w.setAccessibilityElement(false); kept.append(w) } }
+        if hidden {
+            ToolWindow.closeAll(); ControlModel.shared.close(); LauncherModel.shared.close()
+            for w in NSApp.windows where w.isVisible && w.level.rawValue < NSWindow.Level.statusBar.rawValue + 200 {
+                w.alphaValue = 0; w.ignoresMouseEvents = true; w.setAccessibilityElement(false); kept.append(w)
+            }
+        }
         else { kept.forEach { $0.alphaValue = 1; $0.ignoresMouseEvents = false }; kept = []; NotificationCenter.default.post(name: .init("bulle.visibilite"), object: nil); Prefs.shared.rebuild() }
     }
     private static var kept: [NSWindow] = []
     static func eraseAll() {
-        guard AskMore.confirm("Effacer toutes les données de Bulle ?", "Réglages, profils, widgets, notes et historiques vont dans la corbeille ou sont remis à zéro. La signature locale reste, sinon macOS redemanderait toutes les autorisations. Le dossier de notes que tu as choisi toi-même n'est pas touché.", ok: "Tout effacer", danger: true) else { return }
+        guard
+            AskMore.confirm(
+                "Effacer toutes les données de Bulle ?",
+                "Réglages, profils, widgets, notes et historiques vont dans la corbeille ou sont remis à zéro. La signature locale reste, sinon macOS redemanderait toutes les autorisations. Le dossier de notes que tu as choisi toi-même n'est pas touché.",
+                ok: "Tout effacer", danger: true)
+        else { return }
         guard let t = Ask.text("Dernière vérification", "Écris EFFACER pour confirmer", ""), t.trimmingCharacters(in: .whitespaces) == "EFFACER" else { return }
         Relaunch.quietly({
-            for u in (try? FileManager.default.contentsOfDirectory(at: Store.folder, includingPropertiesForKeys: nil)) ?? [] where u.lastPathComponent != "signature" && !u.lastPathComponent.hasPrefix("arret-") { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
+                for u in (try? FileManager.default.contentsOfDirectory(at: Store.folder, includingPropertiesForKeys: nil)) ?? []
+                where u.lastPathComponent != "signature" && !u.lastPathComponent.hasPrefix("arret-") { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }
             UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
         }, open: false)
     }
@@ -168,7 +188,9 @@ enum Guardian {
     static func start() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Upgrade.welcome() }
         launches(); Hooks.everyMinute.append(minute); Hooks.onActivate.append(Safe.guardApp)
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in if opt("safety.crash"), let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { crashed(a) } }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { n in
+            if opt("safety.crash"), let a = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { crashed(a) }
+        }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 20) {
             let ok = Versions.info(Bundle.main.bundleURL) != nil, end = Versions.expiry
             DispatchQueue.main.async {
@@ -191,9 +213,19 @@ enum Guardian {
             if let old { for x in l.subtracting(old) { Toast.show("power", "Un programme s'est ajouté au démarrage : \((x as NSString).lastPathComponent)", seconds: 15, button: "Voir") { StartView.show() } } }
             if l != old { UserDefaults.standard.set(Array(l), forKey: "demarrages") }
         }
-        if opt("safety.smart"), once("smart") { Shell.run("/usr/sbin/diskutil", ["info", "-plist", "disk0"], timeout: 20) { d in if let p = d.flatMap({ try? PropertyListSerialization.propertyList(from: $0, format: nil) }) as? [String: Any], let s = p["SMARTStatus"] as? String, s != "Verified", s != "Not Supported" { Toast.show("externaldrive.badge.exclamationmark", "Le disque signale un problème (\(s)). Sauvegarde tes fichiers.", seconds: 30) } } }
+        if opt("safety.smart"), once("smart") {
+            Shell.run("/usr/sbin/diskutil", ["info", "-plist", "disk0"], timeout: 20) { d in
+                if let p = d.flatMap({ try? PropertyListSerialization.propertyList(from: $0, format: nil) }) as? [String: Any], let s = p["SMARTStatus"] as? String, s != "Verified",
+                    s != "Not Supported"
+                {
+                    Toast.show("externaldrive.badge.exclamationmark", "Le disque signale un problème (\(s)). Sauvegarde tes fichiers.", seconds: 30)
+                }
+            }
+        }
         if optN("safety.backupAge") > 0, once("tm") { Shell.run("/usr/bin/tmutil", ["latestbackup"], timeout: 20) { d in
-            guard let m = String(decoding: d ?? Data(), as: UTF8.self).firstMatch(of: /(\d{4}-\d{2}-\d{2})-\d{6}/), let x = Energy.stamp.date(from: String(m.1)) else { Toast.show("clock.arrow.circlepath", "Aucune sauvegarde Time Machine trouvée", seconds: 9); return }
+                guard let m = String(decoding: d ?? Data(), as: UTF8.self).firstMatch(of: /(\d{4}-\d{2}-\d{2})-\d{6}/), let x = Energy.stamp.date(from: String(m.1)) else {
+                    Toast.show("clock.arrow.circlepath", "Aucune sauvegarde Time Machine trouvée", seconds: 9); return
+                }
             let n = Int(Date().timeIntervalSince(x) / 86400); if n > optI("safety.backupAge") { Toast.show("clock.arrow.circlepath", "Dernière sauvegarde du Mac il y a \(n) jours", seconds: 9) } } }
     }
     /// L'app de devant n'a pas répondu deux minutes de suite.
@@ -205,7 +237,11 @@ enum Guardian {
             let bad = AXUIElementCopyAttributeValue(e, kAXRoleAttribute as CFString, &v) == .cannotComplete
             DispatchQueue.main.async {
                 stuck[a.processIdentifier] = bad ? (stuck[a.processIdentifier] ?? 0) + 1 : 0
-                if stuck[a.processIdentifier] == 2 { Toast.show("hourglass", "\(a.localizedName ?? "L'app") ne répond plus", seconds: 20, button: "Forcer à quitter") { if AskMore.confirm("Forcer \(a.localizedName ?? "l'app") à quitter ?", "Ce qui n'est pas enregistré sera perdu.", ok: "Forcer", danger: true) { a.forceTerminate() } } }
+                if stuck[a.processIdentifier] == 2 {
+                    Toast.show("hourglass", "\(a.localizedName ?? "L'app") ne répond plus", seconds: 20, button: "Forcer à quitter") {
+                        if AskMore.confirm("Forcer \(a.localizedName ?? "l'app") à quitter ?", "Ce qui n'est pas enregistré sera perdu.", ok: "Forcer", danger: true) { a.forceTerminate() }
+                    }
+                }
             }
         }
     }
@@ -228,7 +264,15 @@ enum Guardian {
     static func repair() {
         let d = UserDefaults.standard
         for g in Opts.groups { for o in g.list { if let v = d.object(forKey: "o." + o.id), !o.accepts(v) { d.removeObject(forKey: "o." + o.id); Journal.note("Réparation", "réglage « \(o.name) » remis à sa valeur d'origine") } } }
-        for u in Backups.files() where u.pathExtension == "json" { if let x = try? Data(contentsOf: u), !x.isEmpty, (try? JSONSerialization.jsonObject(with: x, options: .fragmentsAllowed)) == nil { let to = FileOps.free(Store.folder, u.lastPathComponent + ".abime"); if (try? FileManager.default.moveItem(at: u, to: to)) != nil { Journal.note("Réparation", "\(u.lastPathComponent) illisible, mis de côté"); Toast.show("bandage", "Un fichier abîmé a été mis de côté. Tes sauvegardes sont dans les réglages.", seconds: 10) } } }
+        for u in Backups.files() where u.pathExtension == "json" {
+            if let x = try? Data(contentsOf: u), !x.isEmpty, (try? JSONSerialization.jsonObject(with: x, options: .fragmentsAllowed)) == nil {
+                let to = FileOps.free(Store.folder, u.lastPathComponent + ".abime")
+                if (try? FileManager.default.moveItem(at: u, to: to)) != nil {
+                    Journal.note("Réparation", "\(u.lastPathComponent) illisible, mis de côté")
+                    Toast.show("bandage", "Un fichier abîmé a été mis de côté. Tes sauvegardes sont dans les réglages.", seconds: 10)
+                }
+            }
+        }
     }
 }
 /// Vérifie que ce dont Bulle dépend existe encore, après une mise à jour de macOS.
@@ -236,8 +280,12 @@ enum SelfCheck {
     static func run() -> [(String, Bool)] {
         func has(_ l: String, _ s: String) -> Bool { dlopen(l, RTLD_LAZY).flatMap { dlsym($0, s) } != nil }
         let sky = "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight"
-        return [("Fenêtres visibles", (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [Any])?.isEmpty == false), ("Bureaux", has(sky, "SLSCopyManagedDisplaySpaces")), ("Luminosité", has("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", "DisplayServicesGetBrightness")),
-                ("Batterie", Energy.stamp.string(from: Date()).count == 10), ("Outils de macOS", ["/usr/sbin/screencapture", "/usr/bin/shortcuts", "/usr/bin/pmset", "/usr/sbin/networksetup"].allSatisfy(FileManager.default.isExecutableFile)), ("Calculs", Calc.answer("2*3+1")?.copy == "7"),
+        return [
+            ("Fenêtres visibles", (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [Any])?.isEmpty == false), ("Bureaux", has(sky, "SLSCopyManagedDisplaySpaces")),
+            ("Luminosité", has("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", "DisplayServicesGetBrightness")),
+            ("Batterie", Energy.stamp.string(from: Date()).count == 10),
+            ("Outils de macOS", ["/usr/sbin/screencapture", "/usr/bin/shortcuts", "/usr/bin/pmset", "/usr/sbin/networksetup"].allSatisfy(FileManager.default.isExecutableFile)),
+            ("Calculs", Calc.answer("2*3+1")?.copy == "7"),
                 ("Réglages", (try? Prefs.pack(.standard, Bundle.main.bundleIdentifier ?? "")).flatMap(Prefs.unpack) != nil), ("Widgets", Widgets.shared.damaged.isEmpty), ("Signature", Versions.info(Bundle.main.bundleURL) != nil)]
     }
     static func afterUpdate() {
@@ -252,7 +300,9 @@ enum Sync {
     private static var me: String { let d = UserDefaults.standard; if let s = d.string(forKey: "NSBulleMac") { return s }; let s = UUID().uuidString; d.set(s, forKey: "NSBulleMac"); return s }
     private static var last: Data?, asked: Date?
     static func minute() {
-        guard opt("safety.sync"), FileManager.default.fileExists(atPath: dir.path), var mine = try? PropertyListSerialization.propertyList(from: Prefs.pack(.standard, Bundle.main.bundleIdentifier ?? ""), format: nil) as? [String: Any] else { return }
+        guard opt("safety.sync"), FileManager.default.fileExists(atPath: dir.path),
+            var mine = try? PropertyListSerialization.propertyList(from: Prefs.pack(.standard, Bundle.main.bundleIdentifier ?? ""), format: nil) as? [String: Any]
+        else { return }
         let seen = UserDefaults.standard.double(forKey: "NSBulleSync"), at = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
         if let d = try? Data(contentsOf: file), let p = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any], p["mac"] as? String != me, at.timeIntervalSince1970 > seen + 1 {
             guard asked != at else { return }; asked = at
@@ -276,12 +326,21 @@ struct StartView: View {
     static func show() { ToolWindow.show("Programmes lancés au démarrage", CGSize(width: 560, height: 500)) { StartView() } }
     var body: some View { VStack(alignment: .leading) {
         Text("Fichiers de lancement posés par tes apps. Les apps ouvertes à l'ouverture de session se règlent dans macOS.").font(.caption).foregroundStyle(.secondary)
-        List(l.v, id: \.path) { u in HStack { VStack(alignment: .leading) { Text(u.deletingPathExtension().lastPathComponent); Text(u.path.hasPrefix(NSHomeDirectory()) ? "Pour toi" : "Pour tout le Mac").font(.caption).foregroundStyle(.secondary) }; Spacer(); Button("Montrer") { NSWorkspace.shared.activateFileViewerSelecting([u]) }; if u.path.hasPrefix(NSHomeDirectory()) { Button("Désactiver") { off(u, true) }; Button("Activer") { off(u, false) } } } }.scrollContentBackground(.hidden)
+            List(l.v, id: \.path) { u in
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(u.deletingPathExtension().lastPathComponent); Text(u.path.hasPrefix(NSHomeDirectory()) ? "Pour toi" : "Pour tout le Mac").font(.caption).foregroundStyle(.secondary)
+                    }; Spacer(); Button("Montrer") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+                    if u.path.hasPrefix(NSHomeDirectory()) { Button("Désactiver") { off(u, true) }; Button("Activer") { off(u, false) } }
+                }
+            }.scrollContentBackground(.hidden)
         Button("Ouverture dans les réglages de macOS") { Run.settings("com.apple.LoginItems-Settings.extension") }
     } }
     private func off(_ u: URL, _ stop: Bool) {
         guard let p = NSDictionary(contentsOf: u), let label = p["Label"] as? String else { return }
-        Shell.run("/bin/launchctl", [stop ? "disable" : "enable", "gui/\(getuid())/\(label)"], timeout: 10) { Toast.show("power", $0 == nil ? "macOS a refusé" : stop ? "Ne se lancera plus au prochain démarrage" : "Se lancera au prochain démarrage", seconds: 4) }
+        Shell.run("/bin/launchctl", [stop ? "disable" : "enable", "gui/\(getuid())/\(label)"], timeout: 10) {
+            Toast.show("power", $0 == nil ? "macOS a refusé" : stop ? "Ne se lancera plus au prochain démarrage" : "Se lancera au prochain démarrage", seconds: 4)
+        }
     }
 }
 enum Uninstall {
@@ -295,11 +354,19 @@ enum Uninstall {
     }
     static func ask() { if let u = AskMore.files("Quelle app désinstaller ?", many: false).first { run(u) } }
     static func run(_ u: URL) {
-        guard u.pathExtension == "app", let id = Bundle(url: u)?.bundleIdentifier, !id.hasPrefix("com.apple."), !u.path.hasPrefix("/System"), id != Bundle.main.bundleIdentifier else { Toast.show("xmark.octagon", "Cette app ne peut pas être désinstallée d'ici"); return }
+        guard u.pathExtension == "app", let id = Bundle(url: u)?.bundleIdentifier, !id.hasPrefix("com.apple."), !u.path.hasPrefix("/System"), id != Bundle.main.bundleIdentifier else {
+            Toast.show("xmark.octagon", "Cette app ne peut pas être désinstallée d'ici"); return
+        }
         let n = u.deletingPathExtension().lastPathComponent, l = [u] + related(id, n)
         Task { @MainActor in
             let sizes = await Task.detached { l.map { Tidy.folderSize($0) } }.value
-            guard AskMore.confirm("Mettre \(n) et ses fichiers à la corbeille ?", zip(l, sizes).map { "\($0.0.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) (\(Fmt.bytes($0.1)))" }.joined(separator: "\n") + "\n\nTotal : \(Fmt.bytes(sizes.reduce(0, +))). Ses réglages et données partent avec. Tu peux tout récupérer tant que la corbeille n'est pas vidée.", ok: "Corbeille", danger: true) else { return }
+            guard
+                AskMore.confirm(
+                    "Mettre \(n) et ses fichiers à la corbeille ?",
+                    zip(l, sizes).map { "\($0.0.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")) (\(Fmt.bytes($0.1)))" }.joined(separator: "\n")
+                        + "\n\nTotal : \(Fmt.bytes(sizes.reduce(0, +))). Ses réglages et données partent avec. Tu peux tout récupérer tant que la corbeille n'est pas vidée.", ok: "Corbeille",
+                    danger: true)
+            else { return }
             NSRunningApplication.runningApplications(withBundleIdentifier: id).forEach { $0.terminate() }
             try? await Task.sleep(for: .seconds(1.5))
             guard NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty else { Toast.show("xmark.octagon", "\(n) est encore ouverte : quitte-la d'abord"); return }
@@ -317,7 +384,12 @@ enum Uninstall {
             let sized: [(String, Double)] = paths.map(weigh), big = sized.filter { (x: (String, Double)) -> Bool in x.1 > 2e8 }, l = big.sorted { (a: (String, Double), b: (String, Double)) -> Bool in a.1 > b.1 }
             ToolWindow.show("Gros fichiers oubliés", CGSize(width: 600, height: 480)) { VStack(alignment: .leading) {
                 Text("Plus de 200 Mo, pas utilisés ou pas modifiés depuis 6 mois.").font(.caption).foregroundStyle(.secondary)
-                List(l.prefix(100), id: \.0) { x in HStack { Text(x.0.replacingOccurrences(of: NSHomeDirectory(), with: "~")).lineLimit(1).truncationMode(.middle); Spacer(); Text(Fmt.bytes(x.1)).monospacedDigit(); Button("Montrer") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: x.0)]) } } }.scrollContentBackground(.hidden)
+                    List(l.prefix(100), id: \.0) { x in
+                        HStack {
+                            Text(x.0.replacingOccurrences(of: NSHomeDirectory(), with: "~")).lineLimit(1).truncationMode(.middle); Spacer(); Text(Fmt.bytes(x.1)).monospacedDigit()
+                            Button("Montrer") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: x.0)]) }
+                        }
+                    }.scrollContentBackground(.hidden)
             } }
         }
     }
@@ -335,19 +407,51 @@ struct Welcome: View {
     static func first() { let d = UserDefaults.standard; if !d.bool(forKey: "accueilVu"), d.object(forKey: "autorisationsVues") == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { show() } } }
     var body: some View { VStack(alignment: .leading, spacing: 12) {
         Text("Chaque autorisation est facultative. Donne seulement celles qui te servent, tu pourras changer d'avis.").font(.callout)
-        ScrollView { ForEach(p.rows) { r in HStack(alignment: .top) { Image(systemName: r.ok ? "checkmark.circle.fill" : "circle").foregroundStyle(r.ok ? .good : .secondary); VStack(alignment: .leading, spacing: 2) { Text(r.name).font(.headline); Text("Exemple : " + (Self.why[r.service]?.0 ?? r.use)).font(.callout); Text("Sans elle : " + (Self.why[r.service]?.1 ?? "le reste marche")).font(.caption).foregroundStyle(.secondary) }; Spacer(); if !r.ok { Button("Autoriser…", action: r.ask) } }.padding(.vertical, 5) } }
+            ScrollView {
+                ForEach(p.rows) { r in
+                    HStack(alignment: .top) {
+                        Image(systemName: r.ok ? "checkmark.circle.fill" : "circle").foregroundStyle(r.ok ? .good : .secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.name).font(.headline); Text("Exemple : " + (Self.why[r.service]?.0 ?? r.use)).font(.callout)
+                            Text("Sans elle : " + (Self.why[r.service]?.1 ?? "le reste marche")).font(.caption).foregroundStyle(.secondary)
+                        }; Spacer(); if !r.ok { Button("Autoriser…", action: r.ask) }
+                    }.padding(.vertical, 5)
+                }
+            }
         HStack { Button("Revoir l'état") { p.refresh() }; Button("Mode d'emploi") { Manual.show() }; Spacer(); Button("Terminer") { ToolWindow.close("Bienvenue dans Bulle") }.keyboardShortcut(.defaultAction) }
     } }
 }
 struct Manual: View {
     private static let text = Bundle.main.url(forResource: "README", withExtension: "md").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "Mode d'emploi absent de cette copie de Bulle."
     /// Un chapitre par titre « ## ».
-    static func parts(_ s: String) -> [(String, String)] { let p = s.replacing(#/(?s)\n### En images\n.*?(?=\n## )/#, with: "").replacing(#/<\/?[a-z][^>\n]*>/#, with: "").replacingOccurrences(of: "\n---\n", with: "\n").components(separatedBy: "\n## ").filter { !$0.hasPrefix("Sommaire") }; return [("Présentation", p[0].trimmingCharacters(in: .whitespacesAndNewlines))] + p.dropFirst().map { x in let l = x.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false); return (String(l[0]), l.count > 1 ? String(l[1]) : "") } }
+    static func parts(_ s: String) -> [(String, String)] {
+        let p = s.replacing(#/(?s)\n### En images\n.*?(?=\n## )/#, with: "").replacing(#/<\/?[a-z][^>\n]*>/#, with: "").replacingOccurrences(of: "\n---\n", with: "\n").components(separatedBy: "\n## ")
+            .filter { !$0.hasPrefix("Sommaire") }
+        return [("Présentation", p[0].trimmingCharacters(in: .whitespacesAndNewlines))]
+            + p.dropFirst().map { x in
+                let l = x.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false); return (String(l[0]), l.count > 1 ? String(l[1]) : "")
+            }
+    }
     static func show() { ToolWindow.show("Mode d'emploi", CGSize(width: 820, height: 620)) { Manual() } }
     @StateObject private var at = Box(0)
     @StateObject private var q = Box("")
     var body: some View { let all = Self.parts(Self.text), l = all.indices.filter { q.v.isEmpty || LauncherModel.fold(all[$0].0 + all[$0].1).contains(LauncherModel.fold(q.v)) }
-        HStack { VStack { TextField("Rechercher", text: $q.v).textFieldStyle(.roundedBorder); ScrollView { VStack(alignment: .leading) { ForEach(l, id: \.self) { i in Button { at.v = i } label: { Text(all[i].0).frame(maxWidth: .infinity, alignment: .leading).padding(6).background(at.v == i ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect) }.buttonStyle(.plain) } } } }.frame(width: 210)
+        HStack {
+            VStack {
+                TextField("Rechercher", text: $q.v).textFieldStyle(.roundedBorder)
+                ScrollView {
+                    VStack(alignment: .leading) {
+                        ForEach(l, id: \.self) { i in
+                            Button {
+                                at.v = i
+                            } label: {
+                                Text(all[i].0).frame(maxWidth: .infinity, alignment: .leading).padding(6).background(at.v == i ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 7))
+                                    .contentShape(.rect)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
+            }.frame(width: 210)
             ScrollView { MarkdownView(text: all[l.contains(at.v) ? at.v : l.first ?? 0].1, folder: Store.folder) { _ in }.frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 8) } }
     }
 }
@@ -371,14 +475,38 @@ struct SafetySection: View {
 struct Issue: View {
     @StateObject private var t = Box("Ce qui s'est passé :\n\n\nÉtat de Bulle :\n" + Doctor.report() + "\n\nJournal :\n" + Journal.text)
     static func show() { ToolWindow.show("Signaler un problème", CGSize(width: 600, height: 560)) { Issue() } }
-    var body: some View { VStack(alignment: .leading) { Text("Relis et retire ce que tu ne veux pas partager. Rien ne part tout seul.").font(.callout); TextEditor(text: $t.v).font(.bulle(size: 12, design: .monospaced)).scrollContentBackground(.hidden); HStack { Button("Copier") { Clipboard.shared.copy(t.v); Toast.show("doc.on.doc", "Copié", seconds: 2) }; Button("Enregistrer…") { if let u = AskMore.save("Signalement Bulle.txt") { try? Data(t.v.utf8).write(to: u) } } } } }
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Relis et retire ce que tu ne veux pas partager. Rien ne part tout seul.").font(.callout)
+            TextEditor(text: $t.v).font(.bulle(size: 12, design: .monospaced)).scrollContentBackground(.hidden)
+            HStack {
+                Button("Copier") {
+                    Clipboard.shared.copy(t.v); Toast.show("doc.on.doc", "Copié", seconds: 2)
+                }; Button("Enregistrer…") { if let u = AskMore.save("Signalement Bulle.txt") { try? Data(t.v.utf8).write(to: u) } }
+            }
+        }
+    }
 }
 var safetyCommands: [Command] {
-    [cmd("Sauvegardes des réglages", "clock.arrow.circlepath", "retour arriere restaurer") { Backups.menu() }, cmd("Chercher une nouvelle version de Bulle", "arrow.down.circle", "mise a jour maj update installer") { Upgrade.shared.look() }, cmd("Installer une version de Bulle…", "square.and.arrow.down", "mise a jour") { Versions.choose() }, cmd("Revenir à la version précédente de Bulle", "arrow.uturn.backward", "mise a jour") { Versions.back() },
-     cmd("Relancer Bulle en mode sans échec", "bandage", "depannage") { Safe.restart() }, cmd("Mode d'emploi de Bulle", "book", "aide documentation") { Manual.show() }, cmd("Accueil et autorisations", "hand.raised", "premier lancement") { Welcome.show() }, cmd("Vérifier Bulle", "checkmark.seal", "test sante") { SelfCheck.show() },
+    [
+        cmd("Sauvegardes des réglages", "clock.arrow.circlepath", "retour arriere restaurer") { Backups.menu() },
+        cmd("Chercher une nouvelle version de Bulle", "arrow.down.circle", "mise a jour maj update installer") { Upgrade.shared.look() },
+        cmd("Installer une version de Bulle…", "square.and.arrow.down", "mise a jour") { Versions.choose() },
+        cmd("Revenir à la version précédente de Bulle", "arrow.uturn.backward", "mise a jour") { Versions.back() },
+        cmd("Relancer Bulle en mode sans échec", "bandage", "depannage") { Safe.restart() }, cmd("Mode d'emploi de Bulle", "book", "aide documentation") { Manual.show() },
+        cmd("Accueil et autorisations", "hand.raised", "premier lancement") { Welcome.show() }, cmd("Vérifier Bulle", "checkmark.seal", "test sante") { SelfCheck.show() },
      cmd("Signaler un problème de Bulle…", "exclamationmark.bubble", "journal erreur") { Issue.show() }, cmd("Tout masquer ou remettre", "eye.slash", "urgence panique cacher") { Safe.panic() },
-     cmd("Couper ou remettre les connexions de Bulle", "network.slash", "internet hors ligne") { setOpt("safety.offline", !opt("safety.offline")); Toast.show("network.slash", opt("safety.offline") ? "Bulle ne se connecte plus à Internet" : "Connexions de Bulle permises", seconds: 3) },
+        cmd("Couper ou remettre les connexions de Bulle", "network.slash", "internet hors ligne") {
+            setOpt("safety.offline", !opt("safety.offline")); Toast.show("network.slash", opt("safety.offline") ? "Bulle ne se connecte plus à Internet" : "Connexions de Bulle permises", seconds: 3)
+        },
      cmd("Mode discret", "eye.trianglebadge.exclamationmark", "flouter apercus") { setOpt("safety.blur", !opt("safety.blur")); Toast.show("eye", opt("safety.blur") ? "Aperçus floutés" : "Aperçus nets", seconds: 2) },
-     cmd("Programmes lancés au démarrage", "power", "ouverture session agents") { StartView.show() }, cmd("Désinstaller une app…", "trash", "supprimer fichiers") { Uninstall.ask() }, cmd("Gros fichiers oubliés", "externaldrive", "place disque") { Uninstall.forgotten() },
-     cmd("Reprendre les apps du Dock macOS…", "dock.rectangle", "importer") { let l = Profiles.systemDockApps(); if AskMore.confirm("Ajouter les \(l.count) apps du Dock macOS à ce profil ?", "Rien n'est retiré, et le Dock de macOS ne change pas.") { Profiles.shared.list[Profiles.shared.index(nil)].apps += l.filter { !Profiles.shared.list[Profiles.shared.index(nil)].apps.contains($0) }; Profiles.shared.commit() } }]
+        cmd("Programmes lancés au démarrage", "power", "ouverture session agents") { StartView.show() }, cmd("Désinstaller une app…", "trash", "supprimer fichiers") { Uninstall.ask() },
+        cmd("Gros fichiers oubliés", "externaldrive", "place disque") { Uninstall.forgotten() },
+        cmd("Reprendre les apps du Dock macOS…", "dock.rectangle", "importer") {
+            let l = Profiles.systemDockApps()
+            if AskMore.confirm("Ajouter les \(l.count) apps du Dock macOS à ce profil ?", "Rien n'est retiré, et le Dock de macOS ne change pas.") {
+                Profiles.shared.list[Profiles.shared.index(nil)].apps += l.filter { !Profiles.shared.list[Profiles.shared.index(nil)].apps.contains($0) }; Profiles.shared.commit()
+            }
+        }
+    ]
 }

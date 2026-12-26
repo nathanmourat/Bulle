@@ -47,7 +47,11 @@ final class TidyLog: Stored<TidyBatch> {
     func undo() {
         guard let b = list.first else { Toast.show("arrow.uturn.backward", "Aucun rangement à annuler"); return }
         let r = Self.back(b); list.removeFirst()
-        Toast.show(r.stuck.isEmpty ? "arrow.uturn.backward" : "exclamationmark.triangle", r.stuck.isEmpty ? "\(r.done) fichier\(r.done > 1 ? "s" : "") remis à leur place" : "\(r.done) remis, \(r.stuck.count) laissé\(r.stuck.count > 1 ? "s" : "") : déplacé depuis, ou place déjà prise", seconds: 6)
+        Toast.show(
+            r.stuck.isEmpty ? "arrow.uturn.backward" : "exclamationmark.triangle",
+            r.stuck.isEmpty
+                ? "\(r.done) fichier\(r.done > 1 ? "s" : "") remis à leur place" : "\(r.done) remis, \(r.stuck.count) laissé\(r.stuck.count > 1 ? "s" : "") : déplacé depuis, ou place déjà prise",
+            seconds: 6)
     }
     func told(_ n: Int) { if n > 0 { Toast.show("folder", "\(n) fichier\(n > 1 ? "s" : "") rangé\(n > 1 ? "s" : "")", seconds: 15, button: "Annuler") { self.undo() } } }
 }
@@ -69,7 +73,9 @@ final class TidyRules: Stored<TidyRule> {
     static func path(_ s: String) -> URL { URL(fileURLWithPath: (s as NSString).expandingTildeInPath).standardizedFileURL }
     static func dir(_ r: TidyRule, _ f: File) -> URL? {
         let c = Calendar.current.dateComponents([.year, .month], from: f.date)
-        let s = r.vers.replacingOccurrences(of: "{année}", with: "\(c.year ?? 0)").replacingOccurrences(of: "{mois}", with: String(format: "%02d", c.month ?? 0)).replacingOccurrences(of: "{type}", with: FileOps.kind(f.url)).replacingOccurrences(of: "{extension}", with: f.url.pathExtension.lowercased().nilIfEmpty ?? "sans extension").trimmingCharacters(in: .whitespaces)
+        let s = r.vers.replacingOccurrences(of: "{année}", with: "\(c.year ?? 0)").replacingOccurrences(of: "{mois}", with: String(format: "%02d", c.month ?? 0)).replacingOccurrences(
+            of: "{type}", with: FileOps.kind(f.url)
+        ).replacingOccurrences(of: "{extension}", with: f.url.pathExtension.lowercased().nilIfEmpty ?? "sans extension").trimmingCharacters(in: .whitespaces)
         guard !s.isEmpty, !s.components(separatedBy: "/").contains("..") else { return nil }
         return s.hasPrefix("/") || s.hasPrefix("~") ? path(s) : path(r.dossier).appending(path: s).standardizedFileURL
     }
@@ -174,7 +180,14 @@ struct TidyPreview: View {
                     }
                 }.scrollContentBackground(.hidden)
             }
-            HStack { Spacer(); Button("Fermer") { ToolWindow.close("Aperçu du rangement") }; if !plan.isEmpty { Button("Ranger \(n) fichier\(n > 1 ? "s" : "")") { let l = plan.filter { !off.v.contains($0.file) }; ToolWindow.close("Aperçu du rangement"); TidyLog.shared.told(TidyLog.shared.run("Règles de rangement", l)) }.buttonStyle(.borderedProminent).disabled(n == 0) } }
+            HStack {
+                Spacer(); Button("Fermer") { ToolWindow.close("Aperçu du rangement") }
+                if !plan.isEmpty {
+                    Button("Ranger \(n) fichier\(n > 1 ? "s" : "")") {
+                        let l = plan.filter { !off.v.contains($0.file) }; ToolWindow.close("Aperçu du rangement"); TidyLog.shared.told(TidyLog.shared.run("Règles de rangement", l))
+                    }.buttonStyle(.borderedProminent).disabled(n == 0)
+                }
+            }
         }
     }
 }
@@ -197,9 +210,16 @@ final class FilePane: ObservableObject {
     static func read(_ d: URL, hidden: Bool, order: Int) -> [Item]? {
         let k: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey]
         guard let l = try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: k, options: hidden ? [] : .skipsHiddenFiles) else { return nil }
-        return l.map { u in let v = try? u.resourceValues(forKeys: Set(k)); return Item(url: u, dir: v?.isDirectory == true && v?.isPackage != true, size: v?.fileSize ?? 0, date: v?.contentModificationDate ?? .distantPast) }.sorted { a, b in
+        return l.map { u in
+            let v = try? u.resourceValues(forKeys: Set(k))
+            return Item(url: u, dir: v?.isDirectory == true && v?.isPackage != true, size: v?.fileSize ?? 0, date: v?.contentModificationDate ?? .distantPast)
+        }.sorted { a, b in
             if a.dir != b.dir { return a.dir }
-            switch order { case 1 where a.date != b.date: return a.date > b.date; case 2 where a.size != b.size: return a.size > b.size; default: return a.url.lastPathComponent.localizedStandardCompare(b.url.lastPathComponent) == .orderedAscending }
+            switch order {
+            case 1 where a.date != b.date: return a.date > b.date
+            case 2 where a.size != b.size: return a.size > b.size
+            default: return a.url.lastPathComponent.localizedStandardCompare(b.url.lastPathComponent) == .orderedAscending
+            }
         }
     }
     func go(_ u: URL, keep: Bool = true) {
@@ -211,7 +231,12 @@ final class FilePane: ObservableObject {
     func up() { if dir.path != "/" { go(dir.deletingLastPathComponent()) } }
     func load() {
         let d = dir, h = hidden, o = order
-        DispatchQueue.global(qos: .userInitiated).async { let l = Self.read(d, hidden: h, order: o); DispatchQueue.main.async { guard d == self.dir else { return }; self.refused = l == nil; if self.items != l ?? [] { self.items = l ?? [] }; self.picked.formIntersection(self.items.map(\.url)) } }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let l = Self.read(d, hidden: h, order: o)
+            DispatchQueue.main.async {
+                guard d == self.dir else { return }; self.refused = l == nil; if self.items != l ?? [] { self.items = l ?? [] }; self.picked.formIntersection(self.items.map(\.url))
+            }
+        }
     }
     /// Le volet suit ce qui change dans le dossier, même depuis le Finder.
     func watch() {
@@ -244,7 +269,12 @@ final class Panes: ObservableObject {
             }
         }
     }
-    func folder() { if let n = Ask.text("Nom du dossier", "", "Nouveau dossier"), !n.isEmpty, !n.contains("/"), !n.hasPrefix(".") { let u = FileOps.free(here.dir, n); if (try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: false)) == nil { Toast.show("xmark.octagon", "macOS a refusé de créer ce dossier") }; here.load() } }
+    func folder() {
+        if let n = Ask.text("Nom du dossier", "", "Nouveau dossier"), !n.isEmpty, !n.contains("/"), !n.hasPrefix(".") {
+            let u = FileOps.free(here.dir, n)
+            if (try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: false)) == nil { Toast.show("xmark.octagon", "macOS a refusé de créer ce dossier") }; here.load()
+        }
+    }
 }
 
 struct PanesView: View {
@@ -278,7 +308,10 @@ struct PaneView: View {
     @ObservedObject var pane: FilePane
     @ObservedObject var work: Panes
     let side: Int
-    private static let places: [(String, String)] = [("Dossier personnel", "~"), ("Bureau", "~/Desktop"), ("Documents", "~/Documents"), ("Téléchargements", "~/Downloads"), ("Images", "~/Pictures"), ("Applications", "/Applications"), ("Disques", "/Volumes")]
+    private static let places: [(String, String)] = [
+        ("Dossier personnel", "~"), ("Bureau", "~/Desktop"), ("Documents", "~/Documents"), ("Téléchargements", "~/Downloads"), ("Images", "~/Pictures"), ("Applications", "/Applications"),
+        ("Disques", "/Volumes")
+    ]
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
@@ -290,7 +323,13 @@ struct PaneView: View {
                     Button("Même dossier que l'autre volet") { pane.go((side == 0 ? work.right : work.left).dir) }
                 }
                 TextField("Filtrer", text: $pane.filter).textFieldStyle(.roundedBorder).frame(width: 110)
-                Menu { Picker("Trier", selection: $pane.order) { Text("Nom").tag(0); Text("Date").tag(1); Text("Taille").tag(2) }.pickerStyle(.inline); Toggle("Fichiers cachés", isOn: $pane.hidden) } label: { Image(systemName: "arrow.up.arrow.down") }.menuIndicator(.hidden).fixedSize().accessibilityLabel("Tri et affichage")
+                Menu {
+                    Picker("Trier", selection: $pane.order) {
+                        Text("Nom").tag(0); Text("Date").tag(1); Text("Taille").tag(2)
+                    }.pickerStyle(.inline); Toggle("Fichiers cachés", isOn: $pane.hidden)
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                }.menuIndicator(.hidden).fixedSize().accessibilityLabel("Tri et affichage")
             }
             List(pane.shown, selection: Binding(get: { pane.picked }, set: { pane.picked = $0; if work.side != side { work.side = side } })) { i in
                 HStack(spacing: 7) {
@@ -337,7 +376,9 @@ final class TabGroups: Stored<TabGroup> {
             guard !p.isEmpty else { Toast.show("square.on.square", "Aucun onglet lisible. L'accord se donne dans Confidentialité et sécurité > Automatisation", seconds: 6); return }
             if let g { if let i = self.list.firstIndex(where: { $0.id == g.id }) { self.list[i].pages = p; self.list[i].browser = id; self.list[i].date = Date() } }
             else {
-                let info = "\(p.count) onglets de \(a.localizedName ?? "")." + (id == "com.apple.Safari" ? " Safari ne dit pas quelles fenêtres sont privées : ferme-les avant si tu ne veux pas les garder." : " Les fenêtres privées sont laissées de côté.")
+                let info =
+                    "\(p.count) onglets de \(a.localizedName ?? "")."
+                    + (id == "com.apple.Safari" ? " Safari ne dit pas quelles fenêtres sont privées : ferme-les avant si tu ne veux pas les garder." : " Les fenêtres privées sont laissées de côté.")
                 guard let n = Ask.text("Nom du groupe", info, "Groupe du \(Date().formatted(date: .abbreviated, time: .omitted))"), !n.isEmpty else { return }
                 self.list.insert(TabGroup(name: n, date: Date(), browser: id, pages: p), at: 0)
             }
@@ -360,7 +401,11 @@ struct TabGroupsView: View {
                     VStack(alignment: .leading, spacing: 4) { ForEach(g.pages, id: \.url) { p in HStack {
                         Button { if let u = URL(string: p.url) { NSWorkspace.shared.open(u) } } label: { Text(p.title.isEmpty ? p.url : p.title).lineLimit(1).truncationMode(.middle) }.buttonStyle(.link).help(p.url)
                         Spacer()
-                        Button { if let i = store.list.firstIndex(where: { $0.id == g.id }) { store.list[i].pages.removeAll { $0.url == p.url } } } label: { Image(systemName: "xmark") }.buttonStyle(.plain).accessibilityLabel("Retirer \(p.title)")
+                                            Button {
+                                                if let i = store.list.firstIndex(where: { $0.id == g.id }) { store.list[i].pages.removeAll { $0.url == p.url } }
+                                            } label: {
+                                                Image(systemName: "xmark")
+                                            }.buttonStyle(.plain).accessibilityLabel("Retirer \(p.title)")
                     } } }.padding(.top, 6)
                 } label: { HStack {
                     VStack(alignment: .leading, spacing: 2) { Text(g.name).fontWeight(.semibold); Text("\(g.pages.count) onglets, \(g.date.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary) }

@@ -114,7 +114,11 @@ final class LauncherModel: ObservableObject {
             } else { out.append(Entry(id: "mot", name: "« \(parts[1]) » est absent du dictionnaire de macOS", kind: .word, symbol: "character.book.closed")) }
         }
         if let t = Countdown.parse(raw) {
-            out.append(Entry(id: "minuteur", name: "Minuteur de \(Countdown.format(Int(t.minutes * 60)))\(t.label == "Minuteur" ? "" : " : \(t.label)")", kind: .command, symbol: "timer", detail: "Entrée pour démarrer") { Countdown.shared.start(minutes: t.minutes, label: t.label) })
+            out.append(
+                Entry(
+                    id: "minuteur", name: "Minuteur de \(Countdown.format(Int(t.minutes * 60)))\(t.label == "Minuteur" ? "" : " : \(t.label)")", kind: .command, symbol: "timer",
+                    detail: "Entrée pour démarrer"
+                ) { Countdown.shared.start(minutes: t.minutes, label: t.label) })
         }
         return out
     }
@@ -128,14 +132,20 @@ final class LauncherModel: ObservableObject {
         if clips {
             if Safe.sharing { results = []; return }        // écran partagé : rien de copié à montrer
             let pinned = Set(board.pins.compactMap(\.text))
-            results = (board.pins + board.items.filter { !($0.text.map(pinned.contains) ?? false) }).filter { c in (kind == nil || ClipKind.of(c) == kind) && (q.isEmpty || Self.fold((c.text ?? c.title) + " " + (c.title2 ?? "") + " " + c.app).contains(q)) }.map(Self.clip)
+            results = (board.pins + board.items.filter { !($0.text.map(pinned.contains) ?? false) }).filter { c in
+                (kind == nil || ClipKind.of(c) == kind) && (q.isEmpty || Self.fold((c.text ?? c.title) + " " + (c.title2 ?? "") + " " + c.app).contains(q))
+            }.map(Self.clip)
             return
         }
         base = []; tail = []; files = []; late = [:]
         guard filters.isEmpty else { results = []; if !raw.isEmpty || !filters.subtracting([.content]).isEmpty { later(raw) }; return }
         guard !raw.isEmpty else { results = []; return }
         let calc = Calc.answer(raw).map { [Entry(id: "calcul", name: $0.text, kind: .calc, symbol: "equal", detail: "Entrée pour copier le résultat", value: $0.copy)] } ?? []
-        let science = Science.answers(raw).enumerated().map { i, f in Entry(id: "science:\(i)", name: f.name, kind: .command, symbol: f.symbol, detail: f.detail, run: { if let r = f.run { r() } else if !f.copy.isEmpty { Clipboard.shared.copy(f.copy); Toast.show("doc.on.doc", "Résultat copié", seconds: 2) } }) }
+        let science = Science.answers(raw).enumerated().map { i, f in
+            Entry(
+                id: "science:\(i)", name: f.name, kind: .command, symbol: f.symbol, detail: f.detail,
+                run: { if let r = f.run { r() } else if !f.copy.isEmpty { Clipboard.shared.copy(f.copy); Toast.show("doc.on.doc", "Résultat copié", seconds: 2) } })
+        }
         let panes = raw.count < 3 ? [] : MacPanes.matching(q).prefix(2).map { p in Entry(id: "reglage:" + p.id, name: "Réglage : " + p.name, kind: .command, symbol: "gearshape", detail: "Réglages Système") { Run.settings(p.id) } }
         let formulas = Formulas.shared.matching(raw).prefix(2).map { f in Entry(id: "formule:" + f.name, name: f.formula, kind: .command, symbol: "function", detail: f.name + " · " + f.note) { Clipboard.shared.copy(f.formula) } }
         let copied = raw.count < 2 ? [] : (board.pins + board.items).filter { Self.fold($0.text ?? $0.title).contains(q) }.prefix(2).map(Self.clip)
@@ -287,7 +297,10 @@ struct LauncherView: View {
                     .onKeyPress(.rightArrow) { guard model.grid else { return .ignored }; model.move(1); return .handled }
                     .onKeyPress(.space) { model.moved && model.quickLook() ? .handled : .ignored }
                     .onKeyPress(characters: ["k"], phases: .down) { k in guard k.modifiers == .command, let e = model.visible[safe: model.selection] else { return .ignored }; EntryActions.popUp(e); return .handled }
-                    .onKeyPress(characters: .decimalDigits, phases: .down) { k in guard k.modifiers == .command, model.clips, let n = Int(String(k.key.character)), n > 0, let e = model.results[safe: n - 1] else { return .ignored }; model.open(e); return .handled }
+                    .onKeyPress(characters: .decimalDigits, phases: .down) { k in
+                        guard k.modifiers == .command, model.clips, let n = Int(String(k.key.character)), n > 0, let e = model.results[safe: n - 1] else { return .ignored }; model.open(e)
+                        return .handled
+                    }
                     .onKeyPress(characters: ["y"], phases: .down) { $0.modifiers == .command && model.quickLook() ? .handled : .ignored }
                     .onKeyPress(.leftArrow) { guard model.grid else { return .ignored }; model.move(-1); return .handled }
             }
@@ -336,7 +349,9 @@ struct LauncherView: View {
             else { ForEach(FileFilter.allCases) { f in chip(f.rawValue, model.filters.contains(f)) { if model.filters.contains(f) { model.filters.remove(f) } else { model.filters.insert(f) } } } }
         } }
     }
-    private func chip(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View { Button(t, action: act).buttonStyle(PressStyle()).font(.bulle(size: 11.5, weight: .medium)).padding(.horizontal, 10).frame(height: 24).tile(12, active: on) }
+    private func chip(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
+        Button(t, action: act).buttonStyle(PressStyle()).font(.bulle(size: 11.5, weight: .medium)).padding(.horizontal, 10).frame(height: 24).tile(12, active: on)
+    }
 
     private var grid: some View {
         VStack(alignment: .leading, spacing: 10) {

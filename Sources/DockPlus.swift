@@ -101,7 +101,12 @@ enum DockSort {
     }
     static func unused() {
         let l = DockModel.shared.full.filter { $0.kind == .app && $0.pinned && !$0.running && AppUse.shared.idle($0.id) }
-        guard !l.isEmpty else { Toast.show("checkmark", Date().timeIntervalSince1970 - AppUse.shared.since < 30 * 86400 ? "Bulle compte l'usage depuis moins d'un mois : reviens plus tard" : "Toutes les apps du dock ont servi ce mois-ci"); return }
+        guard !l.isEmpty else {
+            Toast.show(
+                "checkmark",
+                Date().timeIntervalSince1970 - AppUse.shared.since < 30 * 86400 ? "Bulle compte l'usage depuis moins d'un mois : reviens plus tard" : "Toutes les apps du dock ont servi ce mois-ci")
+            return
+        }
         guard AskMore.confirm("Retirer \(l.count) app\(l.count > 1 ? "s" : "") du dock ?", "Pas ouvertes depuis un mois : \(l.map(\.name).joined(separator: ", ")). Elles restent installées.", ok: "Retirer du dock") else { return }
         DockModel.shared.keepUndo()
         l.forEach { DockModel.shared.setPinned($0.path, false) }
@@ -122,7 +127,9 @@ enum DockDeed {
         NSImage(size: NSSize(width: 128, height: 128), flipped: false) { r in
             let hue = Double(name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 100) / 100, box = NSBezierPath(roundedRect: r.insetBy(dx: 12, dy: 12), xRadius: 26, yRadius: 26)
             NSGradient(starting: NSColor(hue: hue, saturation: 0.55, brightness: 0.95, alpha: 1), ending: NSColor(hue: hue, saturation: 0.75, brightness: 0.65, alpha: 1))?.draw(in: box, angle: -90)
-            if let i = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 50, weight: .medium).applying(.init(paletteColors: [.white]))) { i.draw(in: NSRect(x: 64 - i.size.width / 2, y: 64 - i.size.height / 2, width: i.size.width, height: i.size.height)) }
+            if let i = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 50, weight: .medium).applying(.init(paletteColors: [.white]))) {
+                i.draw(in: NSRect(x: 64 - i.size.width / 2, y: 64 - i.size.height / 2, width: i.size.width, height: i.size.height))
+            }
             return true
         }.fitted(128)
     }
@@ -147,7 +154,10 @@ enum DockDeed {
 struct DockClock: View {
     @ObservedObject private var s = Status.shared
     var height: CGFloat
-    var body: some View { Text(Style.now.time.isEmpty ? s.now.formatted(.dateTime.hour().minute()) : Style.text(s.now, Style.now.time)).font(.bulle(size: height * 0.62, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5) }
+    var body: some View {
+        Text(Style.now.time.isEmpty ? s.now.formatted(.dateTime.hour().minute()) : Style.text(s.now, Style.now.time)).font(.bulle(size: height * 0.62, weight: .semibold, design: .rounded))
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+    }
 }
 
 extension DockModel {

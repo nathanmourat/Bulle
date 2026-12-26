@@ -26,7 +26,10 @@ struct Repo: Identifiable, Equatable {
     func s(_ n: Int, _ one: String, _ many: String) -> String? { n == 0 ? nil : "\(n) \(n > 1 ? many : one)" }
     var words: String {
         if !ok { return "Git n'a pas pu le lire" }
-        let l = [s(clash, "conflit", "conflits"), s(changed, "fichier modifié", "fichiers modifiés"), s(fresh, "nouveau fichier", "nouveaux fichiers"), s(ahead, "version à envoyer", "versions à envoyer"), s(behind, "version à recevoir", "versions à recevoir"), s(stash, "mise de côté", "mises de côté")].compactMap { $0 }
+        let l = [
+            s(clash, "conflit", "conflits"), s(changed, "fichier modifié", "fichiers modifiés"), s(fresh, "nouveau fichier", "nouveaux fichiers"), s(ahead, "version à envoyer", "versions à envoyer"),
+            s(behind, "version à recevoir", "versions à recevoir"), s(stash, "mise de côté", "mises de côté")
+        ].compactMap { $0 }
         return l.isEmpty ? (upstream ? "À jour" : "À jour, sans dépôt distant") : l.joined(separator: ", ") + (upstream ? "" : ", sans dépôt distant")
     }
 }
@@ -36,13 +39,19 @@ final class Repos: ObservableObject {
     @Published private(set) var list: [Repo] = []
     @Published private(set) var busy = false
     /// Sans les outils d'Apple, /usr/bin/git ouvrirait une fenêtre d'installation.
-    static var git: String? { ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/Library/Developer/CommandLineTools/usr/bin/git", "/Applications/Xcode.app/Contents/Developer/usr/bin/git"].first { FileManager.default.isExecutableFile(atPath: $0) } }
+    static var git: String? {
+        ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/Library/Developer/CommandLineTools/usr/bin/git", "/Applications/Xcode.app/Contents/Developer/usr/bin/git"].first {
+            FileManager.default.isExecutableFile(atPath: $0)
+        }
+    }
 
     static func find(_ roots: [String], deep: Int = 3) -> [String] {
         let fm = FileManager.default; var out: [String] = [], skip: Set = ["node_modules", "Library", "build", "vendor", "Pods", "venv", "target"]; skip.insert(".Trash")
         func walk(_ p: String, _ left: Int) {
             guard out.count < 300 else { return }; if fm.fileExists(atPath: p + "/.git") { out.append(p); return }; guard left > 0 else { return }
-            for n in (try? fm.contentsOfDirectory(atPath: p))?.sorted() ?? [] where !n.hasPrefix(".") && !skip.contains(n) { var d: ObjCBool = false; let x = p + "/" + n; if fm.fileExists(atPath: x, isDirectory: &d), d.boolValue, (try? fm.destinationOfSymbolicLink(atPath: x)) == nil { walk(x, left - 1) } }
+            for n in (try? fm.contentsOfDirectory(atPath: p))?.sorted() ?? [] where !n.hasPrefix(".") && !skip.contains(n) {
+                var d: ObjCBool = false; let x = p + "/" + n; if fm.fileExists(atPath: x, isDirectory: &d), d.boolValue, (try? fm.destinationOfSymbolicLink(atPath: x)) == nil { walk(x, left - 1) }
+            }
         }
         var seen = Set<String>(); for r in roots { let p = NSString(string: r).expandingTildeInPath; if seen.insert(p.lowercased()).inserted, fm.fileExists(atPath: p) { walk(p, deep) } }
         return Array(Set(out)).sorted()
@@ -86,21 +95,39 @@ struct ReposView: View {
     var body: some View {
         let l = r.list.filter { all.v || !$0.calm }, busy = r.list.filter { !$0.calm }.count
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text(Repos.git == nil ? "Git n'est pas installé." : r.list.isEmpty ? (r.busy ? "Recherche…" : "Aucun dépôt trouvé.") : "\(r.list.count) dépôt\(r.list.count > 1 ? "s" : ""), \(busy) à regarder").font(.headline); Spacer(); Toggle("Montrer ceux à jour", isOn: $all.v); Button("Actualiser") { r.load() }.disabled(r.busy); Button("Vérifier en ligne") { r.load(online: true) }.disabled(r.busy) }
+            HStack {
+                Text(
+                    Repos.git == nil
+                        ? "Git n'est pas installé." : r.list.isEmpty ? (r.busy ? "Recherche…" : "Aucun dépôt trouvé.") : "\(r.list.count) dépôt\(r.list.count > 1 ? "s" : ""), \(busy) à regarder"
+                ).font(.headline); Spacer(); Toggle("Montrer ceux à jour", isOn: $all.v); Button("Actualiser") { r.load() }.disabled(r.busy)
+                Button("Vérifier en ligne") { r.load(online: true) }.disabled(r.busy)
+            }
             ScrollView { LazyVStack(spacing: 6) { ForEach(l) { x in row(x) } } }
-            HStack { Text("Bulle regarde seulement. Elle n'envoie et ne fusionne rien.").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Ajouter un dossier…") { if let u = AskMore.folder("Dossier qui contient des dépôts Git") { setOpt("dev.roots", (optL("dev.roots") + [u.path]).joined(separator: "\n")); r.load() } } }
+            HStack {
+                Text("Bulle regarde seulement. Elle n'envoie et ne fusionne rien.").font(.caption).foregroundStyle(.secondary); Spacer()
+                Button("Ajouter un dossier…") {
+                    if let u = AskMore.folder("Dossier qui contient des dépôts Git") { setOpt("dev.roots", (optL("dev.roots") + [u.path]).joined(separator: "\n")); r.load() }
+                }
+            }
         }
     }
     private func row(_ x: Repo) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: !x.ok || x.clash > 0 ? "exclamationmark.triangle.fill" : x.calm ? "checkmark.circle" : x.behind > 0 ? "arrow.down.circle" : x.changed + x.fresh > 0 ? "pencil.circle" : "arrow.up.circle").foregroundStyle(!x.ok || x.clash > 0 ? .red : x.calm ? .green : .orange).frame(width: 22)
+            Image(
+                systemName: !x.ok || x.clash > 0
+                    ? "exclamationmark.triangle.fill" : x.calm ? "checkmark.circle" : x.behind > 0 ? "arrow.down.circle" : x.changed + x.fresh > 0 ? "pencil.circle" : "arrow.up.circle"
+            ).foregroundStyle(!x.ok || x.clash > 0 ? .red : x.calm ? .green : .orange).frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 HStack { Text(x.name).fontWeight(.medium); Text(x.branch).font(.caption.monospaced()).padding(.horizontal, 6).padding(.vertical, 1).background(.quaternary, in: .rect(cornerRadius: 5)) }.lineLimit(1)
                 Text(x.words).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }
             Spacer(); if x.last > 0 { Text(Date(timeIntervalSince1970: x.last).formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary) }
             Button("Ouvrir") { Repos.open(x) }
-            Menu { Button("Montrer dans le Finder") { Repos.open(x, 0) }; Button("Ouvrir dans Terminal") { Repos.open(x, 1) }; Button("Copier le chemin") { Clipboard.shared.copy(x.path) } } label: { Image(systemName: "ellipsis.circle") }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Actions pour \(x.name)")
+            Menu {
+                Button("Montrer dans le Finder") { Repos.open(x, 0) }; Button("Ouvrir dans Terminal") { Repos.open(x, 1) }; Button("Copier le chemin") { Clipboard.shared.copy(x.path) }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Actions pour \(x.name)")
         }.padding(9).tile(12).help(x.path)
     }
 }
@@ -141,8 +168,16 @@ final class Servers: ObservableObject {
     /// Demande poliment, puis propose de forcer si le programme n'a pas obéi.
     func stop(_ s: Server) {
         guard Server.path(s.pid) == s.path else { load(); return }      // le numéro a pu passer à un autre programme
-        if let a = NSRunningApplication(processIdentifier: s.pid), a.activationPolicy == .regular { guard AskMore.confirm("Quitter \(a.localizedName ?? s.name) ?", "Ce serveur appartient à une app ouverte. La quitter ferme aussi ses fenêtres.", ok: "Quitter") else { return }; a.terminate() }
-        else { guard AskMore.confirm("Arrêter \(s.name) ?", "Port \(s.ports.map(String.init).joined(separator: ", "))" + (s.folder.isEmpty || s.folder == "/" ? "" : ", dossier \(s.folder)") + ".", ok: "Arrêter") else { return }; guard kill(s.pid, SIGTERM) == 0 else { Toast.show("xmark.octagon", "macOS refuse d'arrêter ce programme"); return } }
+        if let a = NSRunningApplication(processIdentifier: s.pid), a.activationPolicy == .regular {
+            guard AskMore.confirm("Quitter \(a.localizedName ?? s.name) ?", "Ce serveur appartient à une app ouverte. La quitter ferme aussi ses fenêtres.", ok: "Quitter") else { return }
+            a.terminate()
+        }
+        else {
+            guard
+                AskMore.confirm(
+                    "Arrêter \(s.name) ?", "Port \(s.ports.map(String.init).joined(separator: ", "))" + (s.folder.isEmpty || s.folder == "/" ? "" : ", dossier \(s.folder)") + ".", ok: "Arrêter")
+            else { return }; guard kill(s.pid, SIGTERM) == 0 else { Toast.show("xmark.octagon", "macOS refuse d'arrêter ce programme"); return }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             self.load(); guard kill(s.pid, 0) == 0, Server.path(s.pid) == s.path else { Toast.show("checkmark", "\(s.name) est arrêté", seconds: 3); return }
             Toast.show("hourglass", "\(s.name) tourne encore", seconds: 12, button: "Forcer l'arrêt") { if Server.path(s.pid) == s.path { kill(s.pid, SIGKILL) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.load() } }
@@ -157,7 +192,16 @@ struct ServersView: View {
     var body: some View {
         let l = s.list.filter { (system.v || !$0.system) && $0.pid != getpid() }
         VStack(alignment: .leading, spacing: 12) {
-            HStack { Text(l.isEmpty ? "Aucun serveur ouvert." : "\(l.count) programme\(l.count > 1 ? "s" : "") en écoute").font(.headline); Spacer(); Toggle("Ceux de macOS aussi", isOn: Binding(get: { system.v }, set: { system.v = $0; setOpt("dev.system", $0) })) }
+            HStack {
+                Text(l.isEmpty ? "Aucun serveur ouvert." : "\(l.count) programme\(l.count > 1 ? "s" : "") en écoute").font(.headline); Spacer()
+                Toggle(
+                    "Ceux de macOS aussi",
+                    isOn: Binding(
+                        get: { system.v },
+                        set: {
+                            system.v = $0; setOpt("dev.system", $0)
+                        }))
+            }
             ScrollView { LazyVStack(spacing: 6) { ForEach(l) { row($0) } } }
             Text("Orange : joignable depuis les autres appareils du réseau, sauf si le pare-feu le bloque.").font(.caption).foregroundStyle(.secondary)
         }.onReceive(tick) { _ in s.load() }
@@ -165,7 +209,13 @@ struct ServersView: View {
     private func row(_ x: Server) -> some View {
         HStack(spacing: 10) {
             Image(systemName: x.open ? "network" : "desktopcomputer").foregroundStyle(x.open ? .orange : .secondary).frame(width: 22).accessibilityLabel(x.open ? "Ouvert sur le réseau" : "Ce Mac seulement")
-            VStack(alignment: .leading, spacing: 2) { HStack { Text(x.name).fontWeight(.medium); Text(x.ports.prefix(6).map(String.init).joined(separator: ", ") + (x.ports.count > 6 ? "…" : "")).font(.callout.monospacedDigit()).foregroundStyle(.secondary) }.lineLimit(1); if !x.folder.isEmpty, x.folder != "/" { Text((x.folder as NSString).abbreviatingWithTildeInPath).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) } }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text(x.name).fontWeight(.medium)
+                    Text(x.ports.prefix(6).map(String.init).joined(separator: ", ") + (x.ports.count > 6 ? "…" : "")).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                }.lineLimit(1)
+                if !x.folder.isEmpty, x.folder != "/" { Text((x.folder as NSString).abbreviatingWithTildeInPath).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
+            }
             Spacer(); if let p = x.ports.first { Button("Ouvrir") { if let u = URL(string: "http://localhost:\(p)") { NSWorkspace.shared.open(u) } } }
             Button("Arrêter…") { s.stop(x) }.disabled(x.user != NSUserName()).accessibilityLabel("Arrêter \(x.name)")
         }.padding(9).tile(12)

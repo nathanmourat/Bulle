@@ -108,7 +108,9 @@ enum Bench {
                 if got == want { good += 1 } else { print("  « \(q) » → \(got) au lieu de \(want)") }
             }
             print("commandes : \(good)/\(wishes.count) justes, \(listed) dans la liste courte, \(Fmt.n(slow, 1)) s au plus")
-            func show(_ n: String, _ f: () async throws -> String) async { let t = Date(); let r: String; do { r = try await f() } catch { r = "ERREUR \(Brain.say(error)) \(error)" }; print("\n[\(n), \(Fmt.n(Date().timeIntervalSince(t), 1)) s]\n\(r)") }
+                func show(_ n: String, _ f: () async throws -> String) async {
+                    let t = Date(); let r: String; do { r = try await f() } catch { r = "ERREUR \(Brain.say(error)) \(error)" }; print("\n[\(n), \(Fmt.n(Date().timeIntervalSince(t), 1)) s]\n\(r)")
+                }
             let letter = "Salut, sa te dit de venir manger à la maison jeudi a 19h30 ? On habite au 12 rue des Lilas. Il y auras aussi Paul et Léa. Ils on dit qu'ils ramenait le dessert !"
             await show("correction") { try await Assistant.correct(letter) }
             await show("plus formel") { try await Assistant.apply(.formal, letter) }
@@ -306,7 +308,10 @@ enum Clicks {
     }
     private static func pick(_ w: NSWindow, _ name: String) {
         var e = tree(w).first { $0.label == name || $0.value == name }?.element
-        while let x = e { var v: CFTypeRef?; AXUIElementCopyAttributeValue(x, kAXRoleAttribute as CFString, &v); if v as? String == "AXRow" { break }; var p: CFTypeRef?; AXUIElementCopyAttributeValue(x, kAXParentAttribute as CFString, &p); e = p.map { $0 as! AXUIElement } }
+            while let x = e {
+                var v: CFTypeRef?; AXUIElementCopyAttributeValue(x, kAXRoleAttribute as CFString, &v); if v as? String == "AXRow" { break }; var p: CFTypeRef?
+                AXUIElementCopyAttributeValue(x, kAXParentAttribute as CFString, &p); e = p.map { $0 as! AXUIElement }
+            }
         check(e.map { AXUIElementSetAttributeValue($0, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success } ?? false, "choisir « \(name) »"); pump(0.3)
     }
     /// Deux volets, règles et annulation, avec de vrais fichiers dans un dossier jetable.
@@ -327,8 +332,14 @@ enum Clicks {
         let rules = TidyRules.shared.list; TidyRules.shared.list = [TidyRule(dossier: a.path, genre: "Images", vers: "Rangées")]
         if let w = open("Règles de rangement") {
             check(find(w, "Ranger tout seul : regarde d'abord l'aperçu") != nil, "seul après l'aperçu"); click(w, "Voir l'aperçu"); pump(0.4)
-            if let p = NSApp.windows.first(where: { $0.title == "Aperçu du rangement" && $0.isVisible }) { check(names(a).contains("photo.png"), "l'aperçu ne bouge rien"); click(p, "Ranger 1 fichier"); check(until { names(a.appending(path: "Rangées")) == ["photo.png"] }, "rangé après accord") } else { check(false, "aperçu du rangement") }
-            check(find(w, "Ranger tout seul, toutes les dix minutes") != nil, "seul possible ensuite"); click(w, "Annuler le dernier rangement"); check(names(a) == ["deux.txt", "photo.png", "un.txt"], "rangement annulé, dossier vide retiré : \(names(a))"); w.close()
+                if let p = NSApp.windows.first(where: { $0.title == "Aperçu du rangement" && $0.isVisible }) {
+                    check(names(a).contains("photo.png"), "l'aperçu ne bouge rien"); click(p, "Ranger 1 fichier")
+                    check(until { names(a.appending(path: "Rangées")) == ["photo.png"] }, "rangé après accord")
+                } else {
+                    check(false, "aperçu du rangement")
+                }
+                check(find(w, "Ranger tout seul, toutes les dix minutes") != nil, "seul possible ensuite"); click(w, "Annuler le dernier rangement")
+                check(names(a) == ["deux.txt", "photo.png", "un.txt"], "rangement annulé, dossier vide retiré : \(names(a))"); w.close()
         }
         TidyRules.shared.list = rules; try? fm.removeItem(at: top)
     }
@@ -344,7 +355,17 @@ enum Clicks {
             check(until { tree(w).contains { $0.role == "AXTextField" && $0.value.contains("B12") } }, "lieu lu dans le message : \(tree(w).filter { $0.role == "AXTextField" }.map(\.value))"); w.close()
         }
         let before = Cards.shared.list.count
-        if let w = made("Fiches proposées", { Assistant.cards("Cours") { [Paper.Page(number: 1, text: "La puissance électrique vaut la tension multipliée par l'intensité. Elle se mesure en watts. L'énergie est la puissance multipliée par le temps.")] } }) {
+            if let w = made(
+                "Fiches proposées",
+                {
+                    Assistant.cards("Cours") {
+                        [
+                            Paper.Page(
+                                number: 1, text: "La puissance électrique vaut la tension multipliée par l'intensité. Elle se mesure en watts. L'énergie est la puissance multipliée par le temps.")
+                        ]
+                    }
+                })
+            {
             if until({ find(w, "Ajouter ", role: "AXButton") != nil && !tree(w).contains { $0.label.hasPrefix("Partie") } }) { click(w, "Ajouter ", role: "AXButton") } else { check(false, "aucune fiche proposée") }
             check(Cards.shared.list.count > before, "fiches ajoutées"); check(Cards.shared.list.last?.deck == "Cours", "matière reprise du titre")
             NSApp.windows.filter { $0 is ToolWindow && $0.isVisible }.forEach { $0.close() }
@@ -354,7 +375,8 @@ enum Clicks {
     private static func work() {
         if let w = open("Tâches et projets") {
             field(w, 0, "Relire le cours demain 45 min ! #Maths"); click(w, "Ajouter", role: "AXButton"); let t = Todos.shared.list.last
-            check(t?.title == "Relire le cours" && t?.minutes == 45 && t?.project == "Maths", "tâche ajoutée : \(String(describing: t))"); click(w, "Détails de Relire le cours"); check(find(w, "Supprimer", role: "AXButton") != nil, "détails ouverts")
+                check(t?.title == "Relire le cours" && t?.minutes == 45 && t?.project == "Maths", "tâche ajoutée : \(String(describing: t))"); click(w, "Détails de Relire le cours")
+                check(find(w, "Supprimer", role: "AXButton") != nil, "détails ouverts")
             click(w, "Terminer Relire le cours"); check((Todos.shared.list.last?.done ?? 0) > 0, "tâche terminée"); w.close()
         }
         let n = Rules.shared.list.count

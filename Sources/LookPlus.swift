@@ -146,7 +146,9 @@ struct DockBack: View {
                     Color.clear.frame(width: max(0, r.upperBound - r.lowerBound), height: h).background { fill(s) }.bulleGlass(s, tint: tint).offset(x: r.lowerBound)
                 }
             case .shelf:
-                RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [Look.ink.opacity(0.32), Look.ink.opacity(0.12)], startPoint: .top, endPoint: .bottom)).frame(width: layout.length, height: h * 0.34).overlay(alignment: .top) { Rectangle().fill(Look.ink.opacity(0.5)).frame(height: 1) }
+                RoundedRectangle(cornerRadius: 5).fill(LinearGradient(colors: [Look.ink.opacity(0.32), Look.ink.opacity(0.12)], startPoint: .top, endPoint: .bottom)).frame(
+                    width: layout.length, height: h * 0.34
+                ).overlay(alignment: .top) { Rectangle().fill(Look.ink.opacity(0.5)).frame(height: 1) }
             case .bare: Color.clear.frame(width: layout.length, height: h)
             case .pixel:
                 Rectangle().fill(Look.light ? Color(white: 0.85) : Color(white: 0.12)).frame(width: layout.length, height: h).overlay { Rectangle().strokeBorder(Look.ink.opacity(0.9), lineWidth: 3) }
@@ -163,7 +165,10 @@ struct DockBack: View {
         if !style.gradient.isEmpty { s.fill(LinearGradient(colors: style.gradient, startPoint: .leading, endPoint: .trailing).opacity(0.4)) }
     }
     @ViewBuilder private func glare<S: Shape>(_ s: S) -> some View {
-        if style.glare, hover.amp > 0 { s.fill(RadialGradient(colors: [.white.opacity(0.35), .clear], center: UnitPoint(x: (hover.mouse + layout.offset) / max(layout.length, 1), y: 0.7), startRadius: 0, endRadius: 150)).blendMode(.plusLighter).allowsHitTesting(false) }
+        if style.glare, hover.amp > 0 {
+            s.fill(RadialGradient(colors: [.white.opacity(0.35), .clear], center: UnitPoint(x: (hover.mouse + layout.offset) / max(layout.length, 1), y: 0.7), startRadius: 0, endRadius: 150))
+                .blendMode(.plusLighter).allowsHitTesting(false)
+        }
     }
     private var pieces: [ClosedRange<CGFloat>] {
         var x: CGFloat = 0, out: [ClosedRange<CGFloat>] = []
@@ -174,7 +179,11 @@ struct DockBack: View {
     }
     private var season: some View {
         let set = [["❄️", "☃️", "❄️"], ["🍂", "🍁", "🍄"], ["🌸", "🌷", "🌼"], ["🎃", "🕸️", "🦇"], ["🔴", "🟡", "🟢", "🔵"]][min(style.season, 5) - 1]
-        return HStack { ForEach(0..<max(3, Int(layout.length / 110)), id: \.self) { i in Text(set[i % set.count]).font(.bulle(size: style.season == 5 ? 8 : 15)).offset(y: i % 2 == 0 ? -9 : -5); if i < max(3, Int(layout.length / 110)) - 1 { Spacer(minLength: 0) } } }.padding(.horizontal, 18).accessibilityHidden(true)
+        return HStack {
+            ForEach(0..<max(3, Int(layout.length / 110)), id: \.self) { i in
+                Text(set[i % set.count]).font(.bulle(size: style.season == 5 ? 8 : 15)).offset(y: i % 2 == 0 ? -9 : -5); if i < max(3, Int(layout.length / 110)) - 1 { Spacer(minLength: 0) }
+            }
+        }.padding(.horizontal, 18).accessibilityHidden(true)
     }
 }
 
@@ -216,18 +225,24 @@ final class Themes: Stored<SavedTheme> {
         let p = Prefs.shared
         func n(_ k: String, _ s: Double, _ r: ClosedRange<Double>) -> Double { min(max(v[k] as? Double ?? s, r.lowerBound), r.upperBound) }
         func rgb(_ k: String) -> RGB { (v[k] as? Data).flatMap { try? JSONDecoder().decode(RGB.self, from: $0) } ?? RGB() }
-        p.iconSize = n("iconSize", 50, 30...72); p.magnify = n("magnify", 0.62, 0...1); p.tint = n("tint", 0.2, 0...1); p.gap = n("gap", 8, 0...24); p.radius = n("radius", 28, 0...40); p.shadow = n("shadow", 0, 0...1); p.speed = n("speed", 1, 0.2...3)
+        p.iconSize = n("iconSize", 50, 30...72); p.magnify = n("magnify", 0.62, 0...1); p.tint = n("tint", 0.2, 0...1); p.gap = n("gap", 8, 0...24); p.radius = n("radius", 28, 0...40)
+        p.shadow = n("shadow", 0, 0...1); p.speed = n("speed", 1, 0.2...3)
         p.theme = ((v["theme"] as? Int) ?? (v["theme"] as? Data).flatMap { Int(String(decoding: $0, as: UTF8.self)) }).flatMap(Theme.init) ?? .dark
         p.themeColor = rgb("themeColor"); p.iconColor = rgb("iconColor"); p.tintIcons = v["tintIcons"] as? Bool ?? false
         for o in lookOptions.list where o.id != "look.background" {
-            if let x = v["o." + o.id], type(of: x as AnyObject) == type(of: o.standard as AnyObject) || (x is NSNumber && o.standard is NSNumber) || (x is String && o.standard is String) { UserDefaults.standard.set(x, forKey: "o." + o.id) } else { UserDefaults.standard.removeObject(forKey: "o." + o.id) }
+            if let x = v["o." + o.id], type(of: x as AnyObject) == type(of: o.standard as AnyObject) || (x is NSNumber && o.standard is NSNumber) || (x is String && o.standard is String) {
+                UserDefaults.standard.set(x, forKey: "o." + o.id)
+            } else {
+                UserDefaults.standard.removeObject(forKey: "o." + o.id)
+            }
         }
         Opts.shared.forget(); Style.reload()
     }
     func share(_ t: SavedTheme) { if let u = AskMore.save("\(t.name).bulletheme") { try? PropertyListSerialization.data(fromPropertyList: ["themeBulle": 1, "nom": t.name, "valeurs": t.data], format: .binary, options: 0).write(to: u) } }
     func open() {
         guard let u = AskMore.files("Choisis un thème de Bulle", many: false).first else { return }
-        guard let d = try? Data(contentsOf: u), let p = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any], p["themeBulle"] != nil, let v = p["valeurs"] as? Data else { Toast.show("xmark.octagon", "Ce fichier n'est pas un thème de Bulle"); return }
+        guard let d = try? Data(contentsOf: u), let p = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any], p["themeBulle"] != nil, let v = p["valeurs"] as? Data
+        else { Toast.show("xmark.octagon", "Ce fichier n'est pas un thème de Bulle"); return }
         list.append(SavedTheme(name: p["nom"] as? String ?? "Thème", data: v))
     }
 
@@ -237,7 +252,9 @@ final class Themes: Stored<SavedTheme> {
         let files = (try? FileManager.default.contentsOfDirectory(at: u, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
         let byName = Dictionary(files.map { (LauncherModel.fold($0.deletingPathExtension().lastPathComponent), $0) }, uniquingKeysWith: { a, _ in a })
         var n = 0
-        for a in DockModel.shared.full.flatMap({ $0.kind == .group ? $0.members : [$0] }) where a.kind == .app { if let f = byName[LauncherModel.fold(a.name)] ?? byName[LauncherModel.fold(a.id)], let i = NSImage(contentsOf: f) { DockModel.setIcon(a, i); n += 1 } }
+        for a in DockModel.shared.full.flatMap({ $0.kind == .group ? $0.members : [$0] }) where a.kind == .app {
+            if let f = byName[LauncherModel.fold(a.name)] ?? byName[LauncherModel.fold(a.id)], let i = NSImage(contentsOf: f) { DockModel.setIcon(a, i); n += 1 }
+        }
         Toast.show("paintpalette", n == 0 ? "Aucun fichier ne porte le nom d'une app du dock" : "\(n) icône\(n > 1 ? "s" : "") changée\(n > 1 ? "s" : "")")
     }
 }
@@ -247,8 +264,20 @@ struct ThemesSection: View {
     @ObservedObject private var t = Themes.shared
     var body: some View {
         Section("Thèmes enregistrés") {
-            ForEach(t.list) { x in HStack { Text(x.name); Spacer(); Button("Utiliser") { t.apply(x) }; Button("Partager…") { t.share(x) }; Button { t.list.removeAll { $0.id == x.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } }
-            HStack { Button("Enregistrer l'apparence actuelle…") { t.saveAsk() }; Button("Ouvrir un thème…") { t.open() }; Button("Éditeur…") { ThemeEditor.show() }; Button("Bibliothèque…") { ThemeLibrary.show() }; Button("Paquet d'icônes…") { Themes.importIcons() } }
+            ForEach(t.list) { x in
+                HStack {
+                    Text(x.name); Spacer(); Button("Utiliser") { t.apply(x) }; Button("Partager…") { t.share(x) }
+                    Button {
+                        t.list.removeAll { $0.id == x.id }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }.buttonStyle(.plain).accessibilityLabel("Retirer")
+                }
+            }
+            HStack {
+                Button("Enregistrer l'apparence actuelle…") { t.saveAsk() }; Button("Ouvrir un thème…") { t.open() }; Button("Éditeur…") { ThemeEditor.show() }
+                Button("Bibliothèque…") { ThemeLibrary.show() }; Button("Paquet d'icônes…") { Themes.importIcons() }
+            }
         }
     }
 }
@@ -257,7 +286,10 @@ struct ThemesSection: View {
 
 enum StatusPieces {
     /// Ordre d'origine. Les autres thèmes ajoutent les leurs, masqués tant qu'on ne les active pas.
-    static let standard: [(id: String, name: String)] = [("menus", "Menus de l'app"), ("buttons", "Boutons de l'app"), ("title", "App et document"), ("music", "Lecture"), ("agenda", "Prochain événement"), ("exam", "Examen"), ("weather", "Météo"), ("rate", "Débit"), ("wifi", "Wi-Fi"), ("sound", "Son"), ("battery", "Batterie"), ("clock", "Heure")]
+    static let standard: [(id: String, name: String)] = [
+        ("menus", "Menus de l'app"), ("buttons", "Boutons de l'app"), ("title", "App et document"), ("music", "Lecture"), ("agenda", "Prochain événement"), ("exam", "Examen"), ("weather", "Météo"),
+        ("rate", "Débit"), ("wifi", "Wi-Fi"), ("sound", "Son"), ("battery", "Batterie"), ("clock", "Heure")
+    ]
     static var order: [String] {
         let saved = (UserDefaults.standard.stringArray(forKey: "ordreEtat") ?? []).filter { s in standard.contains { $0.id == s } }
         return saved + standard.map(\.id).filter { !saved.contains($0) }
@@ -268,7 +300,11 @@ struct StatusOrderSection: View {
     @ObservedObject private var s = Style.shared
     var body: some View {
         Section("Ordre près de l'heure (glisse les lignes)") {
-            List { ForEach(StatusPieces.order, id: \.self) { id in Label(tr(StatusPieces.standard.first { $0.id == id }?.name ?? id), systemImage: "line.3.horizontal") }.onMove { from, to in var l = StatusPieces.order; l.move(fromOffsets: from, toOffset: to); StatusPieces.set(l) } }.frame(height: 270)
+            List {
+                ForEach(StatusPieces.order, id: \.self) { id in Label(tr(StatusPieces.standard.first { $0.id == id }?.name ?? id), systemImage: "line.3.horizontal") }.onMove { from, to in
+                    var l = StatusPieces.order; l.move(fromOffsets: from, toOffset: to); StatusPieces.set(l)
+                }
+            }.frame(height: 270)
             Button("Ordre d'origine") { StatusPieces.set([]) }
         }
     }

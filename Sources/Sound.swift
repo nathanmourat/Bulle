@@ -144,7 +144,13 @@ final class Sound: ObservableObject {
         let c = g.contains { $0 != 0 } ? g : []
         if save, let a = apps.first(where: { $0.id == id }) { var m = AppSounds.get(a.name); m.eq = c; AppSounds.set(m) }
         curves[id] = c.isEmpty ? nil : c
-        if c.isEmpty, gains[id] == nil, routes[id] == nil { taps[id] = nil; applyEQ() } else if let t = taps[id], let uid = routes[id] ?? outputs.first(where: { $0.id == output })?.uid { t.equalize(EQSet(gains: curve(id, uid))) } else { open(id) }
+        if c.isEmpty, gains[id] == nil, routes[id] == nil {
+            taps[id] = nil; applyEQ()
+        } else if let t = taps[id], let uid = routes[id] ?? outputs.first(where: { $0.id == output })?.uid {
+            t.equalize(EQSet(gains: curve(id, uid)))
+        } else {
+            open(id)
+        }
     }
     /// Réglage de la sortie et réglage de l'app, additionnés bande par bande.
     static func sum(_ a: [Double], _ b: [Double]) -> [Double] { (0..<10).map { min(max((a[safe: $0] ?? 0) + (b[safe: $0] ?? 0), -18), 18) } }
@@ -164,7 +170,9 @@ final class Sound: ObservableObject {
     /// Égaliseur de la sortie en cours. Les apps déjà captées à part gardent leur propre circuit.
     func applyEQ() {
         whole = nil
-        guard let uid = outputs.first(where: { $0.id == output })?.uid, let e = EQ.shared.list.first(where: { $0.uid == uid && $0.on }) else { for (id, t) in taps where routes[id] == nil { t.equalize(EQSet(gains: curves[id] ?? [])) }; return }
+        guard let uid = outputs.first(where: { $0.id == output })?.uid, let e = EQ.shared.list.first(where: { $0.uid == uid && $0.on }) else {
+            for (id, t) in taps where routes[id] == nil { t.equalize(EQSet(gains: curves[id] ?? [])) }; return
+        }
         for (id, t) in taps where routes[id] == nil { t.equalize(EQSet(gains: curve(id, uid))) }
         Private.audioCapture { ok in if ok { self.whole = AppTap(process: nil, excluding: Self.me + Array(self.taps.keys), output: uid, gain: Float(e.boost), eq: e) } }
     }
@@ -189,7 +197,10 @@ final class AppTap {
     /// Sans programme désigné, capte tout le Mac sauf `excluding`. Avec `listen`, copie le son sans le toucher.
     init?(process: AudioObjectID?, excluding: [AudioObjectID] = [], output: String, gain g: Float, eq: EQSet? = nil, listen: (UnsafeMutablePointer<Float>, UnsafeMutablePointer<Int>)? = nil) {
         mix = Mix(g)
-        rate = CA.ids(CA.system, kAudioHardwarePropertyDevices).first { CA.string($0, kAudioDevicePropertyDeviceUID) == output }.flatMap { CA.get($0, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, Double(48000)) } ?? 48000
+        rate =
+            CA.ids(CA.system, kAudioHardwarePropertyDevices).first { CA.string($0, kAudioDevicePropertyDeviceUID) == output }.flatMap {
+                CA.get($0, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, Double(48000))
+            } ?? 48000
         if let eq { mix.set(eq.gains, rate: rate) }
         let d = process.map { CATapDescription(stereoMixdownOfProcesses: [$0]) } ?? CATapDescription(stereoGlobalTapButExcludeProcesses: excluding)
         d.uuid = UUID()

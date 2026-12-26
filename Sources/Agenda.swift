@@ -107,7 +107,11 @@ final class Agenda: ObservableObject {
         var out: [Hit] = []
         if eventsAllowed {
             let now = Date(), l = store.events(matching: store.predicateForEvents(withStart: now.addingTimeInterval(-90 * 86400), end: now.addingTimeInterval(365 * 86400), calendars: nil))
-            out = l.filter { LauncherModel.fold($0.title ?? "").contains(q) }.sorted { abs($0.startDate.timeIntervalSince(now)) < abs($1.startDate.timeIntervalSince(now)) }.prefix(5).map { Hit(id: ($0.eventIdentifier ?? "") + "\($0.startDate.timeIntervalSince1970)", title: $0.title ?? "", detail: $0.startDate.formatted(date: .abbreviated, time: $0.isAllDay ? .omitted : .shortened), done: false, date: $0.startDate) }
+            out = l.filter { LauncherModel.fold($0.title ?? "").contains(q) }.sorted { abs($0.startDate.timeIntervalSince(now)) < abs($1.startDate.timeIntervalSince(now)) }.prefix(5).map {
+                Hit(
+                    id: ($0.eventIdentifier ?? "") + "\($0.startDate.timeIntervalSince1970)", title: $0.title ?? "",
+                    detail: $0.startDate.formatted(date: .abbreviated, time: $0.isAllDay ? .omitted : .shortened), done: false, date: $0.startDate)
+            }
         }
         return out + reminders.filter { LauncherModel.fold($0.title ?? "").contains(q) }.prefix(3).map { Hit(id: $0.calendarItemIdentifier, title: $0.title ?? "", detail: "Rappel", done: true, date: nil) }
     }

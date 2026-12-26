@@ -45,7 +45,10 @@ final class Permissions: ObservableObject {
 
 enum SettingsTab: Hashable { case look, profiles, widgets, functions, keys, system, group(String)
     static let shared = Box(SettingsTab.look)
-    static let main: [(SettingsTab, String, String)] = [(.look, "Apparence", "paintbrush"), (.profiles, "Profils", "rectangle.stack"), (.widgets, "Widgets", "photo.stack"), (.functions, "Fonctions", "switch.2"), (.keys, "Raccourcis", "keyboard"), (.system, "Système", "gearshape")]
+    static let main: [(SettingsTab, String, String)] = [
+        (.look, "Apparence", "paintbrush"), (.profiles, "Profils", "rectangle.stack"), (.widgets, "Widgets", "photo.stack"), (.functions, "Fonctions", "switch.2"), (.keys, "Raccourcis", "keyboard"),
+        (.system, "Système", "gearshape")
+    ]
 }
 
 struct SettingsView: View {
@@ -58,7 +61,11 @@ struct SettingsView: View {
                 TextField(tr("Rechercher un réglage"), text: $query.v).textFieldStyle(.roundedBorder).padding([.horizontal, .top], 10)
                 List(selection: Binding(get: { Optional(tab.v) }, set: { if let t = $0 { tab.v = t; query.v = "" } })) {
                     Section { ForEach(SettingsTab.main, id: \.0) { t in Label(tr(t.1), systemImage: t.2).tag(t.0) } }
-                    Section(tr("Options")) { ForEach(opt("access.simple") ? groups.filter { [accessOptions.name, safetyOptions.name].contains($0.name) } : groups, id: \.name) { g in Label(tr(g.name), systemImage: g.symbol).tag(SettingsTab.group(g.name)) } }
+                    Section(tr("Options")) {
+                        ForEach(opt("access.simple") ? groups.filter { [accessOptions.name, safetyOptions.name].contains($0.name) } : groups, id: \.name) { g in
+                            Label(tr(g.name), systemImage: g.symbol).tag(SettingsTab.group(g.name))
+                        }
+                    }
                 }.listStyle(.sidebar)
             }.frame(width: 215)
             Divider()

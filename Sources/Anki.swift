@@ -87,7 +87,8 @@ enum Anki {
 
     /// Le paquet est déplié dans un dossier provisoire, lu, puis le dossier est effacé.
     static func read(_ u: URL, pictures to: URL = pictures) throws -> [Card] {
-        let dir = FileManager.default.temporaryDirectory.appending(path: "anki-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = FileManager.default.temporaryDirectory.appending(path: "anki-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
         let size = tool("/usr/bin/zipinfo", ["-t", u.path]).firstMatch(of: /(\d+) bytes uncompressed/).flatMap { Int($0.1) } ?? 0
         guard size > 0 else { throw Bad(why: "Ce fichier n'est pas un paquet Anki.") }; guard size < 2 << 30 else { throw Bad(why: "Ce paquet dépasse 2 Go.") }
         _ = tool("/usr/bin/unzip", ["-qq", "-o", u.path, "-d", dir.path])
@@ -109,7 +110,9 @@ enum Anki {
             try db.ask("SELECT ntid, ord, config FROM templates") { r in let c = Base.blob(r, 2); kinds[Base.int(r, 0)]?.faces[Base.int(r, 1)] = (Proto.text(c, 1), Proto.text(c, 2)) }
             try db.ask("SELECT id, name FROM decks") { r in decks[Base.int(r, 0)] = Base.text(r, 1).replacingOccurrences(of: "\u{1f}", with: "::") }
         } else {
-            func json(_ c: String) throws -> [String: [String: Any]] { var s = ""; try db.ask("SELECT \(c) FROM col") { s = Base.text($0, 0) }; return (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: [String: Any]] ?? [:] }
+            func json(_ c: String) throws -> [String: [String: Any]] {
+                var s = ""; try db.ask("SELECT \(c) FROM col") { s = Base.text($0, 0) }; return (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: [String: Any]] ?? [:]
+            }
             for (k, m) in try json("models") { guard let id = Int(k) else { continue }
                 var x = Kind(cloze: m["type"] as? Int == 1); x.fields = (m["flds"] as? [[String: Any]] ?? []).sorted { ($0["ord"] as? Int ?? 0) < ($1["ord"] as? Int ?? 0) }.map { $0["name"] as? String ?? "" }
                 for t in m["tmpls"] as? [[String: Any]] ?? [] { x.faces[t["ord"] as? Int ?? 0] = (t["qfmt"] as? String ?? "", t["afmt"] as? String ?? "") }; kinds[id] = x }
@@ -129,7 +132,10 @@ enum Anki {
             var c = Card(deck: decks[Base.int(r, 9) != 0 ? Base.int(r, 9) : Base.int(r, 4)] ?? "Anki", front: plain(q), back: plain(a)); c.pic = image(q); c.picBack = image(a); c.origin = "\(Base.text(r, 0)):\(ord)"
             if c.front.isEmpty, c.pic.isEmpty { return }
             // Une carte déjà apprise garde son avance : intervalle, facilité et prochaine date.
-            if Base.int(r, 5) == 2, Base.int(r, 7) > 0 { c.step = Double(Base.int(r, 7)); c.ease = min(max(Double(Base.int(r, 8)) / 1000, 1.3), 3); let due = Base.int(r, 9) != 0 ? Base.int(r, 10) : Base.int(r, 6); c.next = Date(timeIntervalSince1970: Double(made + due * 86_400)) }
+            if Base.int(r, 5) == 2, Base.int(r, 7) > 0 {
+                c.step = Double(Base.int(r, 7)); c.ease = min(max(Double(Base.int(r, 8)) / 1000, 1.3), 3); let due = Base.int(r, 9) != 0 ? Base.int(r, 10) : Base.int(r, 6)
+                c.next = Date(timeIntervalSince1970: Double(made + due * 86_400))
+            }
             out.append(c)
         }
         if out.count == 1, out[0].front.contains("Anki 2.1") || out[0].front.contains("latest Anki") { throw Bad(why: "Ce paquet demande une version plus récente de Bulle.") }
@@ -148,19 +154,41 @@ enum Anki {
     // MARK: Écrire
 
     static func write(_ l: [Card], to: URL, pictures from: URL = pictures, now: Date = Date()) throws {
-        let dir = FileManager.default.temporaryDirectory.appending(path: "anki-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = FileManager.default.temporaryDirectory.appending(path: "anki-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
         let s = Int(now.timeIntervalSince1970), day = Int(Calendar.current.startOfDay(for: now).timeIntervalSince1970), model = 1_735_200_000_001
         func number(_ t: String) -> Int { SHA256.hash(data: Data(t.utf8)).prefix(5).reduce(0) { $0 << 8 | Int($1) } + 1_600_000_000_000 }      // le même paquet garde le même numéro
         func json(_ o: Any) throws -> String { String(decoding: try JSONSerialization.data(withJSONObject: o), as: UTF8.self) }
-        func html(_ t: String, _ p: String) -> String { t.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\n", with: "<br>") + (p.isEmpty ? "" : "<br><img src=\"\(p)\">") }
+        func html(_ t: String, _ p: String) -> String {
+            t.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;").replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\n", with: "<br>")
+                + (p.isEmpty ? "" : "<br><img src=\"\(p)\">")
+        }
         let names = Set(l.map { $0.deck.nilIfEmpty ?? "Bulle" }).sorted(), zero = [0, 0]
-        func deck(_ id: Int, _ n: String) -> [String: Any] { ["id": id, "name": n, "desc": "", "conf": 1, "dyn": 0, "collapsed": false, "extendNew": 10, "extendRev": 50, "mod": s, "usn": -1, "lrnToday": zero, "newToday": zero, "revToday": zero, "timeToday": zero] }
+        func deck(_ id: Int, _ n: String) -> [String: Any] {
+            [
+                "id": id, "name": n, "desc": "", "conf": 1, "dyn": 0, "collapsed": false, "extendNew": 10, "extendRev": 50, "mod": s, "usn": -1, "lrnToday": zero, "newToday": zero, "revToday": zero,
+                "timeToday": zero
+            ]
+        }
         var decks: [String: Any] = ["1": deck(1, "Default")]; for n in names { decks["\(number(n))"] = deck(number(n), n) }
         func field(_ n: String, _ o: Int) -> [String: Any] { ["name": n, "ord": o, "font": "Arial", "size": 20, "media": [String](), "rtl": false, "sticky": false] }
-        let models: [String: Any] = ["\(model)": ["id": model, "name": "Bulle", "type": 0, "mod": s, "usn": -1, "sortf": 0, "did": number(names.first ?? "Bulle"), "tags": [String](), "vers": [String](), "latexPre": "\\documentclass[12pt]{article}\n\\begin{document}\n", "latexPost": "\\end{document}", "req": [[0, "any", [0]] as [Any]],
-            "css": ".card { font-family: -apple-system, Arial; font-size: 20px; text-align: center; }", "flds": [field("Recto", 0), field("Verso", 1)], "tmpls": [["name": "Carte 1", "ord": 0, "qfmt": "{{Recto}}", "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Verso}}", "bqfmt": "", "bafmt": "", "did": NSNull()] as [String: Any]]] as [String: Any]]
-        let conf: [String: Any] = ["activeDecks": [1], "addToCur": true, "collapseTime": 1200, "curDeck": 1, "curModel": "\(model)", "dueCounts": true, "estTimes": true, "newBury": true, "newSpread": 0, "nextPos": l.count + 1, "sortBackwards": false, "sortType": "noteFld", "timeLim": 0]
-        let dconf: [String: Any] = ["1": ["id": 1, "name": "Default", "autoplay": true, "maxTaken": 60, "mod": 0, "replayq": true, "timer": 0, "usn": 0, "lapse": ["delays": [10], "leechAction": 0, "leechFails": 8, "minInt": 1, "mult": 0] as [String: Any], "new": ["bury": true, "delays": [1, 10], "initialFactor": 2500, "ints": [1, 4, 7], "order": 1, "perDay": 20, "separate": true] as [String: Any],
+        let models: [String: Any] = [
+            "\(model)": [
+                "id": model, "name": "Bulle", "type": 0, "mod": s, "usn": -1, "sortf": 0, "did": number(names.first ?? "Bulle"), "tags": [String](), "vers": [String](),
+                "latexPre": "\\documentclass[12pt]{article}\n\\begin{document}\n", "latexPost": "\\end{document}", "req": [[0, "any", [0]] as [Any]],
+                "css": ".card { font-family: -apple-system, Arial; font-size: 20px; text-align: center; }", "flds": [field("Recto", 0), field("Verso", 1)],
+                "tmpls": [["name": "Carte 1", "ord": 0, "qfmt": "{{Recto}}", "afmt": "{{FrontSide}}\n\n<hr id=answer>\n\n{{Verso}}", "bqfmt": "", "bafmt": "", "did": NSNull()] as [String: Any]]
+            ] as [String: Any]
+        ]
+        let conf: [String: Any] = [
+            "activeDecks": [1], "addToCur": true, "collapseTime": 1200, "curDeck": 1, "curModel": "\(model)", "dueCounts": true, "estTimes": true, "newBury": true, "newSpread": 0,
+            "nextPos": l.count + 1, "sortBackwards": false, "sortType": "noteFld", "timeLim": 0
+        ]
+        let dconf: [String: Any] = [
+            "1": [
+                "id": 1, "name": "Default", "autoplay": true, "maxTaken": 60, "mod": 0, "replayq": true, "timer": 0, "usn": 0,
+                "lapse": ["delays": [10], "leechAction": 0, "leechFails": 8, "minInt": 1, "mult": 0] as [String: Any],
+                "new": ["bury": true, "delays": [1, 10], "initialFactor": 2500, "ints": [1, 4, 7], "order": 1, "perDay": 20, "separate": true] as [String: Any],
             "rev": ["bury": true, "ease4": 1.3, "fuzz": 0.05, "ivlFct": 1, "maxIvl": 36500, "minSpace": 1, "perDay": 100] as [String: Any]] as [String: Any]]
         do {
             let db = try Base(dir.appending(path: "collection.anki2"), write: true)
@@ -170,14 +198,18 @@ enum Anki {
                 let id = s * 1000 + i, a = html(c.front, c.pic), b = html(c.back, c.picBack), first = plain(a), sum = Insecure.SHA1.hash(data: Data(first.utf8)).prefix(4).reduce(0) { $0 << 8 | Int($1) }
                 let guid = c.origin.isEmpty ? c.id.uuidString : c.origin, learnt = c.step >= 1, due = learnt ? max(0, Int((c.next.timeIntervalSince1970 - Double(day)) / 86_400)) : i + 1
                 try db.ask("INSERT INTO notes VALUES(?,?,?,?,-1,'',?,?,?,0,'')", [id, guid, model, s, a + "\u{1f}" + b, first, sum])
-                try db.ask("INSERT INTO cards VALUES(?,?,?,0,?,-1,?,?,?,?,?,?,0,0,0,0,0,'')", [id, id, number(c.deck.nilIfEmpty ?? "Bulle"), s, learnt ? 2 : 0, learnt ? 2 : 0, due, learnt ? Int(c.step.rounded()) : 0, learnt ? Int(c.ease * 1000) : 0, learnt ? 1 : 0])
+                try db.ask(
+                    "INSERT INTO cards VALUES(?,?,?,0,?,-1,?,?,?,?,?,?,0,0,0,0,0,'')",
+                    [id, id, number(c.deck.nilIfEmpty ?? "Bulle"), s, learnt ? 2 : 0, learnt ? 2 : 0, due, learnt ? Int(c.step.rounded()) : 0, learnt ? Int(c.ease * 1000) : 0, learnt ? 1 : 0])
             }
             try db.run("COMMIT")
         }
         var media: [String: String] = [:]
         for p in Set(l.flatMap { [$0.pic, $0.picBack] }).filter({ !$0.isEmpty }).sorted() { let k = "\(media.count)"; if (try? FileManager.default.copyItem(at: from.appending(path: p), to: dir.appending(path: k))) != nil { media[k] = p } }
         try json(media).write(to: dir.appending(path: "media"), atomically: true, encoding: .utf8)
-        let zip = dir.appending(path: "paquet.apkg"); _ = tool("/usr/bin/zip", ["-q", "-X", "-j", zip.path, dir.appending(path: "collection.anki2").path, dir.appending(path: "media").path] + media.keys.sorted().map { dir.appending(path: $0).path })
+        let zip = dir.appending(path: "paquet.apkg")
+        _ = tool(
+            "/usr/bin/zip", ["-q", "-X", "-j", zip.path, dir.appending(path: "collection.anki2").path, dir.appending(path: "media").path] + media.keys.sorted().map { dir.appending(path: $0).path })
         guard FileManager.default.fileExists(atPath: zip.path) else { throw Bad(why: "Le paquet n'a pas pu être créé.") }
         if FileManager.default.fileExists(atPath: to.path) { _ = try FileManager.default.replaceItemAt(to, withItemAt: zip) } else { try FileManager.default.moveItem(at: zip, to: to) }
     }
@@ -207,7 +239,13 @@ enum Anki {
         guard let u = AskMore.save((deck ?? "Fiches de Bulle").replacingOccurrences(of: "/", with: "-") + ".apkg") else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let r = Result { try write(l, to: u) }
-            DispatchQueue.main.async { if case .success = r { Toast.show("checkmark", "\(l.count) fiches dans le paquet", seconds: 6, button: "Montrer") { NSWorkspace.shared.activateFileViewerSelecting([u]) } } else { Toast.show("xmark.octagon", "Le paquet n'a pas pu être créé.") } }
+            DispatchQueue.main.async {
+                if case .success = r {
+                    Toast.show("checkmark", "\(l.count) fiches dans le paquet", seconds: 6, button: "Montrer") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
+                } else {
+                    Toast.show("xmark.octagon", "Le paquet n'a pas pu être créé.")
+                }
+            }
         }
     }
 

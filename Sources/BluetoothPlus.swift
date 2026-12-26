@@ -65,10 +65,23 @@ enum BTMore {
         let m = Pop(), b = BTBook.shared
         m.add(d.connected ? "Déconnecter" : "Connecter", symbol: "link") { Bluetooth.shared.toggle(d.id) }
         m.add("Détails…", symbol: "info.circle") { details(d) }
-        if d.connected, d.symbol.contains("airpods") || d.symbol == "headphones" { m.sub("Réduction de bruit") { s in let l = Listening.modes(); if l.isEmpty { s.add("Non proposée par cet appareil", enabled: false) {} }; for x in l { s.add(x.name, x.on) { Listening.set(x.key) } } } }
+        if d.connected, d.symbol.contains("airpods") || d.symbol == "headphones" {
+            m.sub("Réduction de bruit") { s in
+                let l = Listening.modes(); if l.isEmpty { s.add("Non proposée par cet appareil", enabled: false) {} }; for x in l { s.add(x.name, x.on) { Listening.set(x.key) } }
+            }
+        }
         m.line()
         m.add("Renommer dans Bulle…", symbol: "pencil") { if let n = Ask.text("Nom de l'appareil", "Ce nom s'affiche dans Bulle. Vide : nom d'origine.", b[d.id].name) { b[d.id].name = n; Bluetooth.shared.refresh() } }
-        m.sub("Icône") { s in for (n, k) in [("D'origine", ""), ("Casque", "headphones"), ("AirPods", "airpods"), ("Enceinte", "hifispeaker.fill"), ("Souris", "computermouse.fill"), ("Clavier", "keyboard.fill"), ("Manette", "gamecontroller.fill"), ("Voiture", "car.fill"), ("Télévision", "tv.fill"), ("Montre", "applewatch")] { s.add(n, b[d.id].symbol == k, symbol: k.isEmpty ? nil : k) { b[d.id].symbol = k; Bluetooth.shared.refresh() } } }
+        m.sub("Icône") { s in
+            for (n, k) in [
+                ("D'origine", ""), ("Casque", "headphones"), ("AirPods", "airpods"), ("Enceinte", "hifispeaker.fill"), ("Souris", "computermouse.fill"), ("Clavier", "keyboard.fill"),
+                ("Manette", "gamecontroller.fill"), ("Voiture", "car.fill"), ("Télévision", "tv.fill"), ("Montre", "applewatch")
+            ] {
+                s.add(n, b[d.id].symbol == k, symbol: k.isEmpty ? nil : k) {
+                    b[d.id].symbol = k; Bluetooth.shared.refresh()
+                }
+            }
+        }
         m.add("Monter", symbol: "arrow.up") { b.move(d.id, -1, in: Bluetooth.shared.devices); Bluetooth.shared.refresh() }
         m.add("Descendre", symbol: "arrow.down") { b.move(d.id, 1, in: Bluetooth.shared.devices); Bluetooth.shared.refresh() }
         m.add("Masquer dans Bulle", symbol: "eye.slash") { b[d.id].hidden = true; Bluetooth.shared.refresh() }
@@ -129,10 +142,22 @@ enum BTMore {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { for id in l where raw(id)?.isConnected() == false { Bluetooth.shared.toggle(id) } }
     }
     static func minute() {
-        let l = optL("bt.night"); if !l.isEmpty { let night = Hours.now(l); if night != cut { cut = night; if Status.shared.bluetooth == night { Status.shared.toggleBluetooth(); Toast.show("moon.zzz", night ? "Bluetooth coupé pour la nuit" : "Bluetooth rallumé", seconds: 4) } } }
-        if opt("cam.before"), let n = Agenda.shared.next, n.link != nil, (0..<300).contains(n.start.timeIntervalSinceNow), Camera.offered != n.title { Camera.offered = n.title; Toast.show("video", "« \(n.title) » va commencer", seconds: 12, button: "Voir ma caméra") { Camera.show() } }
+        let l = optL("bt.night")
+        if !l.isEmpty {
+            let night = Hours.now(l)
+            if night != cut {
+                cut = night; if Status.shared.bluetooth == night { Status.shared.toggleBluetooth(); Toast.show("moon.zzz", night ? "Bluetooth coupé pour la nuit" : "Bluetooth rallumé", seconds: 4) }
+            }
+        }
+        if opt("cam.before"), let n = Agenda.shared.next, n.link != nil, (0..<300).contains(n.start.timeIntervalSinceNow), Camera.offered != n.title {
+            Camera.offered = n.title; Toast.show("video", "« \(n.title) » va commencer", seconds: 12, button: "Voir ma caméra") { Camera.show() }
+        }
     }
-    enum Place { static var last: CLLocationCoordinate2D? { guard let c = Net.shared.place else { return nil }; return CLLocationCoordinate2D(latitude: (c.latitude * 1000).rounded() / 1000, longitude: (c.longitude * 1000).rounded() / 1000) } }
+    enum Place {
+        static var last: CLLocationCoordinate2D? {
+            guard let c = Net.shared.place else { return nil }; return CLLocationCoordinate2D(latitude: (c.latitude * 1000).rounded() / 1000, longitude: (c.longitude * 1000).rounded() / 1000)
+        }
+    }
 }
 
 /// Réduction de bruit, par des fonctions non documentées d'IOBluetooth. Rien ne s'affiche si elles changent ou si l'écouteur n'en a pas.
@@ -165,13 +190,21 @@ enum Listening {
 struct AirPanel: View {
     let d: BTDevice
     /// « G 80 % · D 75 % · boîtier 40 % » en trois anneaux.
-    static func parts(_ s: String) -> [(String, Int)] { s.components(separatedBy: " · ").compactMap { p in p.firstMatch(of: /^(.*?)(\d{1,3}) %/).flatMap { m in Int(m.2).map { (["G ": "Gauche", "D ": "Droite", "boîtier ": "Boîtier"][String(m.1)] ?? "Batterie", $0) } } } }
+    static func parts(_ s: String) -> [(String, Int)] {
+        s.components(separatedBy: " · ").compactMap { p in
+            p.firstMatch(of: /^(.*?)(\d{1,3}) %/).flatMap { m in Int(m.2).map { (["G ": "Gauche", "D ": "Droite", "boîtier ": "Boîtier"][String(m.1)] ?? "Batterie", $0) } }
+        }
+    }
     static func toast(_ id: String) { if let d = Bluetooth.shared.devices.first(where: { $0.id == id }), let b = d.battery { Toast.show(d.symbol, "\(d.name) · \(b)", level: d.levels.min().map { Float($0) / 100 }, seconds: 5) } }
     var body: some View {
         HStack(spacing: 18) {
             ForEach(Self.parts(d.battery ?? ""), id: \.0) { n, v in
                 VStack(spacing: 5) {
-                    ZStack { Circle().stroke(Look.ink.opacity(0.18), lineWidth: 5); Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(v <= 20 ? Color.bad : .good, style: .init(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90)); Text("\(v)").font(.bulle(size: 14, weight: .bold)).monospacedDigit() }.frame(width: 52, height: 52)
+                    ZStack {
+                        Circle().stroke(Look.ink.opacity(0.18), lineWidth: 5)
+                        Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(v <= 20 ? Color.bad : .good, style: .init(lineWidth: 5, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Text("\(v)").font(.bulle(size: 14, weight: .bold)).monospacedDigit()
+                    }.frame(width: 52, height: 52)
                     Text(n).font(.bulle(size: 10.5)).opacity(0.8)
                 }.accessibilityElement().accessibilityLabel("\(n), \(v) %")
             }
@@ -202,13 +235,27 @@ final class Pairing: NSObject, ObservableObject, IOBluetoothDeviceInquiryDelegat
         pair = IOBluetoothDevicePair(device: d); pair?.delegate = self
         state = pair?.start() == kIOReturnSuccess ? "Jumelage avec \(d.name ?? id)…" : "Jumelage refusé"
     }
-    func devicePairingUserConfirmationRequest(_ sender: Any!, numericValue: BluetoothNumericValue) { pair?.replyUserConfirmation(AskMore.confirm("Le même code s'affiche sur l'appareil ?", String(format: "%06d", numericValue), ok: "Oui", danger: false)) }
+    func devicePairingUserConfirmationRequest(_ sender: Any!, numericValue: BluetoothNumericValue) {
+        pair?.replyUserConfirmation(AskMore.confirm("Le même code s'affiche sur l'appareil ?", String(format: "%06d", numericValue), ok: "Oui", danger: false))
+    }
     func devicePairingUserPasskeyNotification(_ sender: Any!, passkey: BluetoothPasskey) { state = "Tape \(String(format: "%06d", passkey)) sur l'appareil, puis Entrée" }
     func devicePairingFinished(_ sender: Any!, error: IOReturn) { state = error == kIOReturnSuccess ? "Appareil jumelé" : "Le jumelage a échoué"; Bluetooth.shared.refresh() }
 }
 private struct PairView: View {
     @ObservedObject private var p = Pairing.shared
-    var body: some View { VStack(alignment: .leading, spacing: 10) { Text(p.state); List(p.found, id: \.id) { d in HStack { Text(d.name); Spacer(); Button("Jumeler") { p.join(d.id) } } }.scrollContentBackground(.hidden); HStack { Button("Relancer") { p.start() }; Button("Réglages de macOS") { Run.settings("com.apple.BluetoothSettings") }; Spacer() }; Text("Les appareils à basse énergie (certaines souris, balises) n'apparaissent que dans les réglages de macOS.").font(.caption).foregroundStyle(.secondary) } }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(p.state)
+            List(p.found, id: \.id) { d in
+                HStack {
+                    Text(d.name); Spacer(); Button("Jumeler") { p.join(d.id) }
+                }
+            }.scrollContentBackground(.hidden)
+            HStack {
+                Button("Relancer") { p.start() }; Button("Réglages de macOS") { Run.settings("com.apple.BluetoothSettings") }; Spacer()
+            }; Text("Les appareils à basse énergie (certaines souris, balises) n'apparaissent que dans les réglages de macOS.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
 }
 
 // MARK: - Souris, trackpad, claviers
@@ -278,15 +325,25 @@ enum Trackpad {
         return nil
     }
     /// La bibliothèque répond et ce Mac a un trackpad.
-    static var ready: Bool { ["MTRegisterContactFrameCallback", "MTDeviceStart", "MTDeviceStop"].allSatisfy { (n: String) in dlsym(lib, n) != nil } && f("MTDeviceCreateDefault", (@convention(c) () -> UnsafeMutableRawPointer?).self)?() != nil }
+    static var ready: Bool {
+        ["MTRegisterContactFrameCallback", "MTDeviceStart", "MTDeviceStop"].allSatisfy { (n: String) in dlsym(lib, n) != nil }
+            && f("MTDeviceCreateDefault", (@convention(c) () -> UnsafeMutableRawPointer?).self)?() != nil
+    }
 }
 
 enum Keyboards {
     struct Board: Equatable { let name: String; let vendor, product: Int }
     private static var manager: IOHIDManager?
     private(set) static var boards: [Board] = []
-    static let codes: [String: Int] = ["verr. maj": 0x39, "echap": 0x29, "tab": 0x2B, "retour": 0x28, "entree": 0x28, "effacer": 0x2A, "supprimer": 0x4C, "espace": 0x2C, "ctrl": 0xE0, "controle": 0xE0, "maj": 0xE1, "option": 0xE2, "alt": 0xE2, "cmd": 0xE3, "commande": 0xE3, "windows": 0xE3, "ctrl droite": 0xE4, "maj droite": 0xE5, "option droite": 0xE6, "alt gr": 0xE6, "cmd droite": 0xE7, "impr. ecran": 0x46, "arret defil": 0x47, "pause": 0x48, "inser": 0x49, "origine": 0x4A, "fin": 0x4D, "page haut": 0x4B, "page bas": 0x4E, "menu": 0x65]
-    static func code(_ s: String) -> Int? { let k = LauncherModel.fold(s).trimmingCharacters(in: .whitespaces); if let c = codes[k] { return c }; if let n = k.wholeMatch(of: /f(\d{1,2})/).flatMap({ Int($0.1) }), n >= 1 { return n <= 12 ? 0x39 + n : n <= 20 ? 0x68 + n - 13 : nil }; return nil }
+    static let codes: [String: Int] = [
+        "verr. maj": 0x39, "echap": 0x29, "tab": 0x2B, "retour": 0x28, "entree": 0x28, "effacer": 0x2A, "supprimer": 0x4C, "espace": 0x2C, "ctrl": 0xE0, "controle": 0xE0, "maj": 0xE1, "option": 0xE2,
+        "alt": 0xE2, "cmd": 0xE3, "commande": 0xE3, "windows": 0xE3, "ctrl droite": 0xE4, "maj droite": 0xE5, "option droite": 0xE6, "alt gr": 0xE6, "cmd droite": 0xE7, "impr. ecran": 0x46,
+        "arret defil": 0x47, "pause": 0x48, "inser": 0x49, "origine": 0x4A, "fin": 0x4D, "page haut": 0x4B, "page bas": 0x4E, "menu": 0x65
+    ]
+    static func code(_ s: String) -> Int? {
+        let k = LauncherModel.fold(s).trimmingCharacters(in: .whitespaces); if let c = codes[k] { return c }
+        if let n = k.wholeMatch(of: /f(\d{1,2})/).flatMap({ Int($0.1) }), n >= 1 { return n <= 12 ? 0x39 + n : n <= 20 ? 0x68 + n - 13 : nil }; return nil
+    }
     static func mapping(_ l: [(String, String)]) -> String {
         "{\"UserKeyMapping\":[" + l.compactMap { a, b in code(a).flatMap { x in code(b).map { "{\"HIDKeyboardModifierMappingSrc\":\(0x700000000 + x),\"HIDKeyboardModifierMappingDst\":\(0x700000000 + $0)}" } } }.joined(separator: ",") + "]}"
     }
@@ -327,9 +384,17 @@ enum USB {
             func p(_ k: String) -> Any? { IORegistryEntryCreateCFProperty(s, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() }
             var id: UInt64 = 0; IORegistryEntryGetRegistryEntryID(s, &id)
             var kids: Set<Int> = [], ki: io_iterator_t = 0
-            if IORegistryEntryCreateIterator(s, kIOServicePlane, IOOptionBits(kIORegistryIterateRecursively), &ki) == KERN_SUCCESS { while case let c = IOIteratorNext(ki), c != 0 { if let n = IORegistryEntryCreateCFProperty(c, "bInterfaceClass" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int { kids.insert(n) }; IOObjectRelease(c) }; IOObjectRelease(ki) }
+            if IORegistryEntryCreateIterator(s, kIOServicePlane, IOOptionBits(kIORegistryIterateRecursively), &ki) == KERN_SUCCESS {
+                while case let c = IOIteratorNext(ki), c != 0 {
+                    if let n = IORegistryEntryCreateCFProperty(c, "bInterfaceClass" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int { kids.insert(n) }; IOObjectRelease(c)
+                }; IOObjectRelease(ki)
+            }
             let bps = (p("UsbLinkSpeed") as? NSNumber)?.doubleValue ?? 0, code = p("Device Speed") as? Int ?? p("USBSpeed") as? Int ?? -1
-            out.append(Item(id: id, name: (p("USB Product Name") as? String ?? p("kUSBProductString") as? String ?? "Appareil USB").trimmingCharacters(in: .whitespaces), maker: p("USB Vendor Name") as? String ?? "", speed: bps > 0 ? Int(bps / 1e6) : [0: 1, 1: 12, 2: 480, 3: 5000, 4: 10000, 5: 20000][code] ?? 0, version: p("bcdUSB") as? Int ?? 0, disk: kids.contains(8), camera: kids.contains(6)))
+            out.append(
+                Item(
+                    id: id, name: (p("USB Product Name") as? String ?? p("kUSBProductString") as? String ?? "Appareil USB").trimmingCharacters(in: .whitespaces),
+                    maker: p("USB Vendor Name") as? String ?? "", speed: bps > 0 ? Int(bps / 1e6) : [0: 1, 1: 12, 2: 480, 3: 5000, 4: 10000, 5: 20000][code] ?? 0, version: p("bcdUSB") as? Int ?? 0,
+                    disk: kids.contains(8), camera: kids.contains(6)))
         }
         return out
     }
@@ -337,7 +402,14 @@ enum USB {
         let l = list()
         ToolWindow.show("Appareils USB", CGSize(width: 440, height: 380)) { VStack(alignment: .leading) {
             if l.isEmpty { Text("Aucun appareil USB branché.") }
-            List(l) { d in HStack { Image(systemName: d.disk ? "externaldrive" : d.camera ? "camera" : "cable.connector"); VStack(alignment: .leading) { Text(d.name); Text([d.maker, d.label].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }; Spacer(); if d.slow { Label("Port lent", systemImage: "tortoise").foregroundStyle(.orange) } } }.scrollContentBackground(.hidden)
+                List(l) { d in
+                    HStack {
+                        Image(systemName: d.disk ? "externaldrive" : d.camera ? "camera" : "cable.connector")
+                        VStack(alignment: .leading) {
+                            Text(d.name); Text([d.maker, d.label].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                        }; Spacer(); if d.slow { Label("Port lent", systemImage: "tortoise").foregroundStyle(.orange) }
+                    }
+                }.scrollContentBackground(.hidden)
         } }
     }
     static func mounted(_ u: URL) {
@@ -352,7 +424,11 @@ enum USB {
     private static var cameras: Set<UInt64> = []
     static func minute() { guard opt("usb.photos") else { return }; let l = list().filter(\.camera), new = l.filter { !cameras.contains($0.id) }; cameras = Set(l.map(\.id)); if let d = new.first { offer(d.name) } }
     private static func offer(_ n: String) { Toast.show("photo.on.rectangle", "« \(n) » contient des photos", seconds: 10, button: "Importer") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Image Capture.app")) } }
-    static func free(_ path: String) -> String? { guard path.hasPrefix("/Volumes/"), let v = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeTotalCapacityKey]), let a = v.volumeAvailableCapacity, let t = v.volumeTotalCapacity, t > 0 else { return nil }; return "\(Fmt.bytes(Double(a))) libres sur \(Fmt.bytes(Double(t)))" }
+    static func free(_ path: String) -> String? {
+        guard path.hasPrefix("/Volumes/"), let v = try? URL(fileURLWithPath: path).resourceValues(forKeys: [.volumeAvailableCapacityKey, .volumeTotalCapacityKey]), let a = v.volumeAvailableCapacity,
+            let t = v.volumeTotalCapacity, t > 0
+        else { return nil }; return "\(Fmt.bytes(Double(a))) libres sur \(Fmt.bytes(Double(t)))"
+    }
 }
 
 // MARK: - Manette, imprimante, scanner, caméra
@@ -365,7 +441,11 @@ final class Pads {
         let map = optPairs("pad.buttons"); guard !map.isEmpty || token != nil else { return }
         GCController.shouldMonitorBackgroundEvents = !map.isEmpty
         if token == nil { token = NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in self?.update() } }
-        for c in GCController.controllers() { for (n, k) in Self.names { let d = map.first { LauncherModel.fold($0.0) == n }?.1; c.physicalInputProfile.buttons[k]?.pressedChangedHandler = d.map { d in { _, _, on in if on { Deed.run(d) } } } } }
+        for c in GCController.controllers() {
+            for (n, k) in Self.names {
+                let d = map.first { LauncherModel.fold($0.0) == n }?.1; c.physicalInputProfile.buttons[k]?.pressedChangedHandler = d.map { d in { _, _, on in if on { Deed.run(d) } } }
+            }
+        }
     }
     static func show() { GCController.startWirelessControllerDiscovery {}; ToolWindow.show("Manette", CGSize(width: 420, height: 320), onClose: { GCController.stopWirelessControllerDiscovery() }) { PadView() } }
 }
@@ -393,7 +473,11 @@ enum Printers {
     static func show() {
         Shell.run("/bin/sh", ["-c", "/usr/bin/lpstat -e; echo ---; /usr/bin/lpstat -o; true"], timeout: 15) { d in
             let p = String(decoding: d ?? Data(), as: UTF8.self).components(separatedBy: "---\n"), names = p[0].rows, jobs = (p[safe: 1] ?? "").rows, ink = Box<[String: [(String, Int)]]>([:])
-            for n in names where NetTools.valid(n) || n.wholeMatch(of: /[\w.-]+/) != nil { Shell.run("/usr/bin/ipptool", ["-tv", "ipp://localhost/printers/" + n, "/usr/share/cups/ipptool/get-printer-attributes.test"], timeout: 15) { ink.v[n] = parseInk(String(decoding: $0 ?? Data(), as: UTF8.self)) } }
+            for n in names where NetTools.valid(n) || n.wholeMatch(of: /[\w.-]+/) != nil {
+                Shell.run("/usr/bin/ipptool", ["-tv", "ipp://localhost/printers/" + n, "/usr/share/cups/ipptool/get-printer-attributes.test"], timeout: 15) {
+                    ink.v[n] = parseInk(String(decoding: $0 ?? Data(), as: UTF8.self))
+                }
+            }
             ToolWindow.show("Imprimantes", CGSize(width: 460, height: 380)) { PrinterView(names: names, jobs: jobs, ink: ink) }
         }
     }
@@ -401,7 +485,17 @@ enum Printers {
         let names, jobs: [String]; @ObservedObject var ink: Box<[String: [(String, Int)]]>
         var body: some View { ScrollView { VStack(alignment: .leading, spacing: 10) {
             if names.isEmpty { Text("Aucune imprimante réglée sur ce Mac.") }
-            ForEach(names, id: \.self) { n in Text(n.replacingOccurrences(of: "_", with: " ")).font(.headline); if let l = ink.v[n] { if l.isEmpty { Text("Niveau d'encre non communiqué").foregroundStyle(.secondary) }; ForEach(l, id: \.0) { x in HStack { Text(x.0).frame(width: 150, alignment: .leading); ProgressView(value: Double(min(x.1, 100)), total: 100); Text("\(x.1) %").monospacedDigit() } } } }
+                    ForEach(names, id: \.self) { n in
+                        Text(n.replacingOccurrences(of: "_", with: " ")).font(.headline)
+                        if let l = ink.v[n] {
+                            if l.isEmpty { Text("Niveau d'encre non communiqué").foregroundStyle(.secondary) }
+                            ForEach(l, id: \.0) { x in
+                                HStack {
+                                    Text(x.0).frame(width: 150, alignment: .leading); ProgressView(value: Double(min(x.1, 100)), total: 100); Text("\(x.1) %").monospacedDigit()
+                                }
+                            }
+                        }
+                    }
             Text("File d'attente").font(.headline); if jobs.isEmpty { Text("Vide").foregroundStyle(.secondary) }
             ForEach(jobs, id: \.self) { j in HStack { Text(j).lineLimit(1).font(.callout); Spacer(); Button("Annuler") { if let id = j.split(separator: " ").first { Shell.run("/usr/bin/cancel", [String(id)]) { _ in Printers.show() } } } } }
         }.frame(maxWidth: .infinity, alignment: .leading) } }
@@ -419,7 +513,10 @@ final class Scanner2: NSObject, ICDeviceBrowserDelegate, ICScannerDeviceDelegate
         browser.start(); Toast.show("scanner", "Recherche d'un scanner…", seconds: 20)
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { if self.device == nil { self.browser.stop(); Toast.show("scanner", "Aucun scanner trouvé") } }
     }
-    func deviceBrowser(_ b: ICDeviceBrowser, didAdd d: ICDevice, moreComing: Bool) { guard device == nil, let s = d as? ICScannerDevice else { return }; device = s; s.delegate = self; Toast.show("scanner", "\(s.name ?? "Scanner") : préparation…", seconds: 30); s.requestOpenSession() }
+    func deviceBrowser(_ b: ICDeviceBrowser, didAdd d: ICDevice, moreComing: Bool) {
+        guard device == nil, let s = d as? ICScannerDevice else { return }; device = s; s.delegate = self; Toast.show("scanner", "\(s.name ?? "Scanner") : préparation…", seconds: 30)
+        s.requestOpenSession()
+    }
     func deviceBrowser(_ b: ICDeviceBrowser, didRemove d: ICDevice, moreGoing: Bool) { if d === device { device = nil } }
     func didRemove(_ device: ICDevice) { self.device = nil }
     func device(_ d: ICDevice, didOpenSessionWithError e: Error?) { if e != nil { end("Le scanner refuse la connexion") } }
@@ -449,13 +546,23 @@ enum Camera {
             let s = AVCaptureSession()
             guard let d = AVCaptureDevice.default(for: .video), let i = try? AVCaptureDeviceInput(device: d), s.canAddInput(i) else { Toast.show("video.slash", "Aucune caméra"); return }
             s.addInput(i); DispatchQueue.global().async { s.startRunning() }
-            ToolWindow.show("Ma caméra", CGSize(width: 560, height: 400), onClose: { DispatchQueue.global().async { s.stopRunning() } }) { VStack { CameraView(session: s).clipShape(.rect(cornerRadius: 14)); HStack { Text(d.localizedName).font(.caption); Spacer(); Button("Effets vidéo de macOS…") { AVCaptureDevice.showSystemUserInterface(.videoEffects) } } } }
+                ToolWindow.show("Ma caméra", CGSize(width: 560, height: 400), onClose: { DispatchQueue.global().async { s.stopRunning() } }) {
+                    VStack {
+                        CameraView(session: s).clipShape(.rect(cornerRadius: 14))
+                        HStack {
+                            Text(d.localizedName).font(.caption); Spacer(); Button("Effets vidéo de macOS…") { AVCaptureDevice.showSystemUserInterface(.videoEffects) }
+                        }
+                    }
+                }
         } }
     }
 }
 struct CameraView: NSViewRepresentable {
     let session: AVCaptureSession
-    func makeNSView(context: Context) -> NSView { let v = NSView(), l = AVCaptureVideoPreviewLayer(session: session); l.videoGravity = .resizeAspectFill; if let c = l.connection, c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = true }; v.layer = l; v.wantsLayer = true; return v }
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView(), l = AVCaptureVideoPreviewLayer(session: session); l.videoGravity = .resizeAspectFill
+        if let c = l.connection, c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = true }; v.layer = l; v.wantsLayer = true; return v
+    }
     func updateNSView(_ v: NSView, context: Context) {}
 }
 
@@ -475,7 +582,9 @@ enum Accessories {
 var accessoryCommands: [Command] {
     [cmd("Jumeler un appareil Bluetooth…", "plus.circle", "associer bluetooth") { Pairing.shared.start() }, cmd("Réduction de bruit suivante", "ear", "airpods transparence anc") { Listening.next() },
      cmd("Appareils USB branchés", "cable.connector", "vitesse port") { USB.show() }, cmd("Imprimantes et niveau d'encre", "printer", "file attente") { Printers.show() },
-     cmd("Numériser vers un dossier…", "scanner", "scanner document") { Scanner2.shared.start() }, cmd("Aperçu de ma caméra", "video", "webcam visio") { Camera.show() }, cmd("Tester une manette", "gamecontroller", "jeu boutons batterie") { Pads.show() }]
+        cmd("Numériser vers un dossier…", "scanner", "scanner document") { Scanner2.shared.start() }, cmd("Aperçu de ma caméra", "video", "webcam visio") { Camera.show() },
+        cmd("Tester une manette", "gamecontroller", "jeu boutons batterie") { Pads.show() }
+    ]
     + Bluetooth.shared.devices.map { d in cmd("Connecter « \(d.name) »", d.symbol, "bluetooth deconnecter") { Bluetooth.shared.toggle(d.id) } }
     + Maintenance.volumes.map { v in cmd("Éjecter « \(v.lastPathComponent) »", "eject", "disque") { Maintenance.eject([v]) } }
 }

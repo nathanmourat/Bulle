@@ -17,7 +17,17 @@ import CoreWLAN
         let p = what.split(separator: ":", maxSplits: 1).map { (x: Substring) -> String in String(x) }
         lines = []; to = p.last ?? ""
         Task { @MainActor in
-            switch p.first { case "son": await sound(); case "bluetooth": await bluetooth(); case "wifi": await wifi(); case "maj": await upgrade(); case "airpods": await airpods(); case "ecoute": Bluetooth.shared.refresh(); await wait(3); for d in Bluetooth.shared.devices where d.connected { note("\(d.name) : \(Listening.raw(d.id)), modes proposés \(Listening.modes().map(\.name))") }; default: break }
+                switch p.first {
+                case "son": await sound()
+                case "bluetooth": await bluetooth()
+                case "wifi": await wifi()
+                case "maj": await upgrade()
+                case "airpods": await airpods()
+                case "ecoute":
+                    Bluetooth.shared.refresh(); await wait(3)
+                    for d in Bluetooth.shared.devices where d.connected { note("\(d.name) : \(Listening.raw(d.id)), modes proposés \(Listening.modes().map(\.name))") }
+                default: break
+                }
             note("FIN")
         }
     }
@@ -112,7 +122,8 @@ import CoreWLAN
         func uid() -> String { s.outputs.first { $0.id == s.output }?.uid ?? "" }
         let out0 = uid()
         b.refresh(); _ = await until(5) { !b.devices.isEmpty }
-        guard let d = b.devices.first(where: { $0.connected && ($0.symbol.contains("airpods") || $0.symbol == "headphones") }) ?? b.devices.first(where: { $0.id == Prefs.shared.favoriteDevice }) else { return check(false, "aucun écouteur") }
+            guard let d = b.devices.first(where: { $0.connected && ($0.symbol.contains("airpods") || $0.symbol == "headphones") }) ?? b.devices.first(where: { $0.id == Prefs.shared.favoriteDevice })
+            else { return check(false, "aucun écouteur") }
         func pods() -> BTDevice? { b.devices.first { $0.id == d.id } }
         let already = d.connected
         note("départ : \(d.name), niveaux \(d.levels), \(already ? "déjà connecté" : "pas connecté"), sortie \(s.outputs.first { $0.uid == out0 }?.name ?? "?"), volume \(f(v0))")

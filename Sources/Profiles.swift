@@ -184,7 +184,10 @@ final class DockModel: ObservableObject {
     }
 
     static func width(_ sep: String) -> CGFloat { CGFloat((UserDefaults.standard.dictionary(forKey: "separateurs") as? [String: Double])?[sep] ?? 1) }
-    static func setWidth(_ sep: String, _ w: Double) { var d = UserDefaults.standard.dictionary(forKey: "separateurs") as? [String: Double] ?? [:]; d[sep] = w == 1 ? nil : w; UserDefaults.standard.set(d, forKey: "separateurs"); each { $0.objectWillChange.send() } }
+    static func setWidth(_ sep: String, _ w: Double) {
+        var d = UserDefaults.standard.dictionary(forKey: "separateurs") as? [String: Double] ?? [:]; d[sep] = w == 1 ? nil : w; UserDefaults.standard.set(d, forKey: "separateurs")
+        each { $0.objectWillChange.send() }
+    }
 
     private static var recents: [String] { UserDefaults.standard.stringArray(forKey: "appsRecentes") ?? [] }
 

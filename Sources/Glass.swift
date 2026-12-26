@@ -98,8 +98,15 @@ extension View {
     func tile(_ radius: CGFloat = 18, active: Bool = false) -> some View {
         background(active ? AnyShapeStyle(Color.blue.opacity(0.85)) : AnyShapeStyle(Look.ink.opacity(Access.contrast ? 0.24 : 0.13)),
                    in: .rect(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Look.ink.opacity(active && Access.outline ? 1 : Access.contrast ? 0.7 : 0.18), lineWidth: active && Access.outline ? 3 : Access.contrast ? 1.4 : 0.8))
-            .overlay(alignment: .topTrailing) { if active, Access.shapes { Image(systemName: "checkmark.circle.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white).padding(3).allowsHitTesting(false).accessibilityHidden(true) } }
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(
+                Look.ink.opacity(active && Access.outline ? 1 : Access.contrast ? 0.7 : 0.18), lineWidth: active && Access.outline ? 3 : Access.contrast ? 1.4 : 0.8)
+        )
+        .overlay(alignment: .topTrailing) {
+            if active, Access.shapes {
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white).padding(3).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
     }
 }
 

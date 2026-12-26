@@ -32,7 +32,9 @@ enum FolderSort {
     }
     /// Choix propres à un dossier.
     static func get(_ path: String, _ key: String) -> Int { ((UserDefaults.standard.dictionary(forKey: "dossiers") as? [String: [String: Int]])?[path]?[key]) ?? optI("folder." + key) }
-    static func set(_ path: String, _ key: String, _ v: Int) { var d = UserDefaults.standard.dictionary(forKey: "dossiers") as? [String: [String: Int]] ?? [:]; d[path, default: [:]][key] = v; UserDefaults.standard.set(d, forKey: "dossiers") }
+    static func set(_ path: String, _ key: String, _ v: Int) {
+        var d = UserDefaults.standard.dictionary(forKey: "dossiers") as? [String: [String: Int]] ?? [:]; d[path, default: [:]][key] = v; UserDefaults.standard.set(d, forKey: "dossiers")
+    }
 }
 
 // MARK: - Opérations sur les fichiers : jamais d'écrasement, jamais de suppression
@@ -117,7 +119,9 @@ enum FileOps {
     static func duplicates(in dir: URL) -> [[URL]] {
         let l = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey], options: .skipsHiddenFiles)) ?? []
         let bySize = Dictionary(grouping: l.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true && size($0) > 0 }, by: size)
-        return bySize.values.filter { $0.count > 1 }.flatMap { g in Dictionary(grouping: g, by: hash).filter { $0.key != nil }.values }.filter { $0.count > 1 }.map { $0.sorted { ($0.lastPathComponent.count, $0.path) < ($1.lastPathComponent.count, $1.path) } }
+        return bySize.values.filter { $0.count > 1 }.flatMap { g in Dictionary(grouping: g, by: hash).filter { $0.key != nil }.values }.filter { $0.count > 1 }.map {
+            $0.sorted { ($0.lastPathComponent.count, $0.path) < ($1.lastPathComponent.count, $1.path) }
+        }
     }
     private static func hash(_ u: URL) -> String? {
         guard let h = try? FileHandle(forReadingFrom: u) else { return nil }
@@ -129,7 +133,10 @@ enum FileOps {
     static func kind(_ u: URL) -> String {
         if u.hasDirectoryPath { return "Dossiers" }
         guard let t = UTType(filenameExtension: u.pathExtension) else { return "Autres" }
-        for (k, n) in [(UTType.image, "Images"), (.pdf, "PDF"), (.movie, "Vidéos"), (.audio, "Sons"), (.archive, "Archives"), (.diskImage, "Installateurs"), (.sourceCode, "Code"), (.spreadsheet, "Tableaux"), (.presentation, "Présentations"), (.text, "Textes")] where t.conforms(to: k) { return n }
+        for (k, n) in [
+            (UTType.image, "Images"), (.pdf, "PDF"), (.movie, "Vidéos"), (.audio, "Sons"), (.archive, "Archives"), (.diskImage, "Installateurs"), (.sourceCode, "Code"), (.spreadsheet, "Tableaux"),
+            (.presentation, "Présentations"), (.text, "Textes")
+        ] where t.conforms(to: k) { return n }
         return ["docx", "doc", "odt", "pages", "rtf"].contains(u.pathExtension.lowercased()) ? "Documents" : ["pkg"].contains(u.pathExtension.lowercased()) ? "Installateurs" : "Autres"
     }
     static let tags = ["Rouge", "Orange", "Jaune", "Vert", "Bleu", "Violet", "Gris"]
@@ -146,13 +153,19 @@ enum FileActions {
         guard let f = l.first else { return }
         let one = l.count == 1, types = l.map { UTType(filenameExtension: $0.pathExtension) }
         m.add("Ouvrir", symbol: "arrow.up.forward.app") { l.forEach { NSWorkspace.shared.open($0) } }
-        m.sub("Ouvrir avec") { s in for a in NSWorkspace.shared.urlsForApplications(toOpen: f).prefix(12) { s.add(a.deletingPathExtension().lastPathComponent) { NSWorkspace.shared.open(l, withApplicationAt: a, configuration: NSWorkspace.OpenConfiguration()) } } }
+        m.sub("Ouvrir avec") { s in
+            for a in NSWorkspace.shared.urlsForApplications(toOpen: f).prefix(12) {
+                s.add(a.deletingPathExtension().lastPathComponent) { NSWorkspace.shared.open(l, withApplicationAt: a, configuration: NSWorkspace.OpenConfiguration()) }
+            }
+        }
         m.add("Coup d'œil", symbol: "eye") { QuickLook.shared.show(f) }
         m.add("Afficher dans le Finder", symbol: "folder") { NSWorkspace.shared.activateFileViewerSelecting(l) }
         m.line()
         m.add(one ? "Copier" : "Copier les \(l.count) fichiers", symbol: "doc.on.doc") { let b = NSPasteboard.general; b.clearContents(); b.writeObjects(l as [NSURL]) }
         m.add("Copier le chemin", symbol: "point.topleft.down.to.point.bottomright.curvepath") { Clipboard.shared.copy(l.map(\.path).joined(separator: "\n")); Toast.show("doc.on.doc", "Chemin copié", seconds: 1.5) }
-        m.add("Déplacer vers…", symbol: "arrow.right.doc.on.clipboard") { if let d = AskMore.folder("Où déplacer ?") { let n = FileOps.move(l, to: d); Toast.show("checkmark", "\(n.count) sur \(l.count) déplacé\(n.count > 1 ? "s" : "")", seconds: 2); done() } }
+        m.add("Déplacer vers…", symbol: "arrow.right.doc.on.clipboard") {
+            if let d = AskMore.folder("Où déplacer ?") { let n = FileOps.move(l, to: d); Toast.show("checkmark", "\(n.count) sur \(l.count) déplacé\(n.count > 1 ? "s" : "")", seconds: 2); done() }
+        }
         m.sub("Déplacer vers un dossier du dock") { s in for d in DockModel.shared.folders where d.path.hasPrefix("/") { s.add(d.name) { FileOps.move(l, to: URL(fileURLWithPath: d.path)); done() } } }
         if one { m.add("Renommer…", symbol: "pencil") { if let n = Ask.text("Nouveau nom", "", f.lastPathComponent), FileOps.rename(f, n) == nil { Toast.show("xmark.octagon", "Nom refusé ou déjà pris") }; done() } }
         else { m.add("Renommer en série…", symbol: "pencil") { series(l); done() } }
@@ -165,12 +178,17 @@ enum FileActions {
         m.line()
         m.add(one ? "Compresser" : "Compresser les \(l.count)", symbol: "archivebox") { report("Compression…") { r in FileOps.zip(l) { r($0) } } }
         if one, types[0]?.conforms(to: .zip) == true { m.add("Décompresser", symbol: "archivebox") { report("Décompression…") { r in FileOps.unzip(f) { r($0) } } } }
-        if types.allSatisfy({ $0?.conforms(to: .image) == true }) { m.sub("Convertir en") { s in for t in ["png", "jpeg", "heic", "pdf"] { s.add(t.uppercased()) { background("Conversion…") { l.compactMap { FileOps.convert($0, t) }.last } } } } }
+        if types.allSatisfy({ $0?.conforms(to: .image) == true }) {
+            m.sub("Convertir en") { s in for t in ["png", "jpeg", "heic", "pdf"] { s.add(t.uppercased()) { background("Conversion…") { l.compactMap { FileOps.convert($0, t) }.last } } } }
+        }
         if types.allSatisfy({ $0?.conforms(to: .pdf) == true }) {
             if !one { m.add("Réunir les PDF", symbol: "doc.on.doc") { background("Réunion…") { FileOps.merge(l) } } }
             else { m.add("Alléger le PDF", symbol: "arrow.down.right.and.arrow.up.left") {
                 Toast.show("arrow.down.right.and.arrow.up.left", "Allègement…", seconds: 60)
-                DispatchQueue.global(qos: .userInitiated).async { let r = FileOps.shrink(f); DispatchQueue.main.async { Toast.show(r == nil ? "equal.circle" : "checkmark", r.map { "PDF allégé de \(Int($0.1 * 100)) %" } ?? "Ce PDF ne peut pas être allégé davantage") } }
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let r = FileOps.shrink(f)
+                        DispatchQueue.main.async { Toast.show(r == nil ? "equal.circle" : "checkmark", r.map { "PDF allégé de \(Int($0.1 * 100)) %" } ?? "Ce PDF ne peut pas être allégé davantage") }
+                    }
             } }
         }
         if one { Assistant.menu(m, f) }
@@ -250,7 +268,9 @@ final class FolderWatch: ObservableObject {
     func seen(_ p: String) { if info[p]?.fresh ?? 0 > 0 { info[p]?.fresh = 0 } }
     private func read(_ p: String, first: Bool) {
         DispatchQueue.global(qos: .utility).async {
-            let l = ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: p), includingPropertiesForKeys: [.addedToDirectoryDateKey], options: .skipsHiddenFiles)) ?? []).filter { !["download", "crdownload", "part"].contains($0.pathExtension) }
+            let l = ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: p), includingPropertiesForKeys: [.addedToDirectoryDateKey], options: .skipsHiddenFiles)) ?? []).filter {
+                !["download", "crdownload", "part"].contains($0.pathExtension)
+            }
             let last = l.map { ($0, (try? $0.resourceValues(forKeys: [.addedToDirectoryDateKey]))?.addedToDirectoryDate ?? .distantPast) }.max { $0.1 < $1.1 }?.0
             DispatchQueue.main.async {
                 let old = self.info[p]
@@ -272,7 +292,11 @@ struct FolderIcon: View {
                 if opt("folder.new"), let n = i?.fresh, n > 0 { bubble("\(n)", .bad) } else if opt("folder.count"), let n = i?.count, n > 0 { bubble(n > 999 ? "999+" : "\(n)", .black.opacity(0.65)) }
             }
     }
-    private func bubble(_ t: String, _ c: Color) -> some View { Text(t).font(.bulle(size: max(9, size * 0.2), weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: size * 0.34, minHeight: size * 0.34).background(c, in: .capsule).fixedSize().offset(x: 4, y: -3) }
+    private func bubble(_ t: String, _ c: Color) -> some View {
+        Text(t).font(.bulle(size: max(9, size * 0.2), weight: .semibold)).foregroundStyle(.white).padding(.horizontal, 5).frame(minWidth: size * 0.34, minHeight: size * 0.34).background(
+            c, in: .capsule
+        ).fixedSize().offset(x: 4, y: -3)
+    }
 }
 
 /// Apparence d'un dossier du dock : symbole et couleur choisis.
@@ -285,7 +309,9 @@ enum FolderLook {
             NSColor(c.color).setFill()
             NSBezierPath(roundedRect: NSRect(x: 10, y: 18, width: 108, height: 78), xRadius: 14, yRadius: 14).fill()
             NSBezierPath(roundedRect: NSRect(x: 10, y: 78, width: 50, height: 30), xRadius: 10, yRadius: 10).fill()
-            if let i = NSImage(systemSymbolName: p[0], accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 40, weight: .semibold).applying(.init(paletteColors: [.white]))) { i.draw(in: NSRect(x: 64 - i.size.width / 2, y: 56 - i.size.height / 2, width: i.size.width, height: i.size.height)) }
+            if let i = NSImage(systemSymbolName: p[0], accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 40, weight: .semibold).applying(.init(paletteColors: [.white]))) {
+                i.draw(in: NSRect(x: 64 - i.size.width / 2, y: 56 - i.size.height / 2, width: i.size.width, height: i.size.height))
+            }
             return true
         }.fitted(128)
     }
@@ -309,8 +335,12 @@ enum FolderLook {
 /// Dossier intelligent : « smart:Nom|requête Spotlight ».
 enum SmartFolder {
     static func parts(_ p: String) -> (name: String, query: String)? { let a = p.dropFirst(6).split(separator: "|", maxSplits: 1).map(String.init); return p.hasPrefix("smart:") && a.count == 2 ? (a[0], a[1]) : nil }
-    static let ready = [("PDF de la semaine", "kMDItemContentType == 'com.adobe.pdf' && kMDItemFSContentChangeDate >= $time.today(-7)"), ("Images du jour", "kMDItemContentTypeTree == 'public.image' && kMDItemFSContentChangeDate >= $time.today"),
-                        ("Modifiés aujourd'hui", "kMDItemFSContentChangeDate >= $time.today && kMDItemContentTypeTree != 'public.folder'"), ("Gros fichiers", "kMDItemFSSize > 500000000"), ("Présentations", "kMDItemContentTypeTree == 'public.presentation'"), ("Tableaux", "kMDItemContentTypeTree == 'public.spreadsheet'")]
+    static let ready = [
+        ("PDF de la semaine", "kMDItemContentType == 'com.adobe.pdf' && kMDItemFSContentChangeDate >= $time.today(-7)"),
+        ("Images du jour", "kMDItemContentTypeTree == 'public.image' && kMDItemFSContentChangeDate >= $time.today"),
+        ("Modifiés aujourd'hui", "kMDItemFSContentChangeDate >= $time.today && kMDItemContentTypeTree != 'public.folder'"), ("Gros fichiers", "kMDItemFSSize > 500000000"),
+        ("Présentations", "kMDItemContentTypeTree == 'public.presentation'"), ("Tableaux", "kMDItemContentTypeTree == 'public.spreadsheet'")
+    ]
     static func files(_ q: String) -> [URL] {
         let p = Process(), pipe = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind"); p.arguments = ["-onlyin", NSHomeDirectory(), q]; p.standardOutput = pipe; p.standardError = FileHandle.nullDevice
@@ -324,7 +354,11 @@ enum SmartFolder {
     static func menu(_ m: Pop) {
         ready.forEach { r in m.add(r.0) { DockModel.shared.setFolder("smart:\(r.0)|\(r.1)", true) } }
         m.line()
-        m.add("Personnalisé…") { if let w = Ask.text("Fichiers dont le nom contient", "", ""), !w.isEmpty { let q = w.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "|", with: " "); DockModel.shared.setFolder("smart:\(q)|kMDItemFSName == '*\(q)*'cd", true) } }
+        m.add("Personnalisé…") {
+            if let w = Ask.text("Fichiers dont le nom contient", "", ""), !w.isEmpty {
+                let q = w.replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "|", with: " "); DockModel.shared.setFolder("smart:\(q)|kMDItemFSName == '*\(q)*'cd", true)
+            }
+        }
     }
 }
 
@@ -337,7 +371,11 @@ final class Shelves: Stored<ShelfList> {
     static let shared = Shelves("etageres", like: ShelfList())
     var current: String { get { UserDefaults.standard.string(forKey: "etagere") ?? "Étagère" } set { UserDefaults.standard.set(newValue, forKey: "etagere") } }
     private var work: DispatchWorkItem?
-    func start() { if opt("shelf.keep") || list.count > 1, let s = list.first(where: { $0.name == current }) { IslandModel.shared.files = s.files.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) } } }
+    func start() {
+        if opt("shelf.keep") || list.count > 1, let s = list.first(where: { $0.name == current }) {
+            IslandModel.shared.files = s.files.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+        }
+    }
     func saveSoon() { work?.cancel(); let w = DispatchWorkItem { [weak self] in self?.keep() }; work = w; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: w) }
     private func keep() {
         guard opt("shelf.keep") || list.count > 1 else { if !list.isEmpty { list = [] }; return }
@@ -363,14 +401,25 @@ final class Shelves: Stored<ShelfList> {
                 }
             } else if p.hasItemConformingToTypeIdentifier("public.url") {
                 _ = p.loadObject(ofClass: URL.self) { u, _ in if let u, let d = try? PropertyListSerialization.data(fromPropertyList: ["URL": u.absoluteString], format: .xml, options: 0) { save(d, (u.host() ?? "Lien") + ".webloc") } }
-            } else if p.canLoadObject(ofClass: String.self) { _ = p.loadObject(ofClass: String.self) { s, _ in if let s { save(Data(s.utf8), String(s.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24)).replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\n", with: " ") + ".txt") } } }
+            } else if p.canLoadObject(ofClass: String.self) {
+                _ = p.loadObject(ofClass: String.self) { s, _ in
+                    if let s {
+                        save(
+                            Data(s.utf8),
+                            String(s.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24)).replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\n", with: " ") + ".txt")
+                    }
+                }
+            }
         }
     }
     private static func save(_ d: Data, _ name: String) { DispatchQueue.main.async { let u = FileOps.free(folder, name.hasPrefix(".") ? "Texte" + name : name); if (try? d.write(to: u)) != nil { IslandModel.shared.add([u]) } } }
 
     func menu(_ m: Pop) {
         let l = IslandModel.shared.files
-        m.sub("Étagère : \(current)") { s in Set(list.map(\.name) + [current]).sorted().forEach { n in s.add(n, n == current) { self.select(n) } }; s.line(); s.add("Nouvelle étagère…") { if let n = Ask.text("Nom de l'étagère", "", "Projet") { self.select(n) } } }
+        m.sub("Étagère : \(current)") { s in
+            Set(list.map(\.name) + [current]).sorted().forEach { n in s.add(n, n == current) { self.select(n) } }; s.line()
+            s.add("Nouvelle étagère…") { if let n = Ask.text("Nom de l'étagère", "", "Projet") { self.select(n) } }
+        }
         guard !l.isEmpty else { return }
         m.line()
         FileActions.fill(m, l) { IslandModel.shared.files = IslandModel.shared.files.filter { FileManager.default.fileExists(atPath: $0.path) } }
@@ -389,16 +438,29 @@ enum Tidy {
             DispatchQueue.main.async {
                 guard !extra.isEmpty else { Toast.show("checkmark", "Aucun doublon dans Téléchargements"); return }
                 Toast.dismiss()
-                if AskMore.confirm("\(extra.count) doublon\(extra.count > 1 ? "s" : "") dans Téléchargements", "\(Fmt.bytes(size)) en trop : \(extra.prefix(6).map(\.lastPathComponent).joined(separator: ", "))\(extra.count > 6 ? "…" : ""). Un exemplaire de chaque reste. Les autres vont à la corbeille, d'où tu peux les reprendre.", ok: "Mettre à la corbeille") { Trash.shared.add(extra) }
+                if AskMore.confirm(
+                    "\(extra.count) doublon\(extra.count > 1 ? "s" : "") dans Téléchargements",
+                    "\(Fmt.bytes(size)) en trop : \(extra.prefix(6).map(\.lastPathComponent).joined(separator: ", "))\(extra.count > 6 ? "…" : ""). Un exemplaire de chaque reste. Les autres vont à la corbeille, d'où tu peux les reprendre.",
+                    ok: "Mettre à la corbeille")
+                {
+                    Trash.shared.add(extra)
+                }
             }
         }
     }
     /// Seulement après accord, avec le détail. Les dossiers ne bougent pas.
     static func sort(_ dir: URL = downloads) {
-        let l = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []).filter { !$0.hasDirectoryPath && !["download", "crdownload", "part"].contains($0.pathExtension) }
+        let l = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []).filter {
+            !$0.hasDirectoryPath && !["download", "crdownload", "part"].contains($0.pathExtension)
+        }
         let g = Dictionary(grouping: l, by: FileOps.kind)
         guard !l.isEmpty else { Toast.show("checkmark", "Rien à ranger"); return }
-        guard AskMore.confirm("Ranger \(l.count) fichiers par type ?", g.sorted { $0.value.count > $1.value.count }.map { "\($0.key) : \($0.value.count)" }.joined(separator: "\n") + "\n\nUn dossier par type, dans « \(dir.lastPathComponent) ». Rien n'est supprimé.", ok: "Ranger") else { return }
+        guard
+            AskMore.confirm(
+                "Ranger \(l.count) fichiers par type ?",
+                g.sorted { $0.value.count > $1.value.count }.map { "\($0.key) : \($0.value.count)" }.joined(separator: "\n")
+                    + "\n\nUn dossier par type, dans « \(dir.lastPathComponent) ». Rien n'est supprimé.", ok: "Ranger")
+        else { return }
         TidyLog.shared.told(TidyLog.shared.run("Ranger par type", g.flatMap { k, l in l.map { ($0, dir.appending(path: k)) } }))
     }
     static func forgotten() {
@@ -419,7 +481,9 @@ enum Tidy {
             return
         }
         guard !l.isEmpty else { Toast.show("trash", "La corbeille est vide"); return }
-        ToolWindow.show("Reprendre un fichier", CGSize(width: 460, height: 440)) { FileListView(files: l, action: "Reprendre…") { u in if let d = AskMore.folder("Où remettre « \(u.lastPathComponent) » ?") { FileOps.move([u], to: d); Trash.shared.refresh() } } }
+        ToolWindow.show("Reprendre un fichier", CGSize(width: 460, height: 440)) {
+            FileListView(files: l, action: "Reprendre…") { u in if let d = AskMore.folder("Où remettre « \(u.lastPathComponent) » ?") { FileOps.move([u], to: d); Trash.shared.refresh() } }
+        }
     }
     static func trashSize() -> String? { trashed().map { Fmt.bytes($0.map { u in u.hasDirectoryPath ? folderSize(u) : FileOps.size(u) }.reduce(0, +)) } }
     static func folderSize(_ u: URL, limit: Int = 200_000) -> Double {
@@ -437,7 +501,15 @@ struct FileListView: View {
     var run: (URL) -> Void = { NSWorkspace.shared.open($0) }
     var body: some View {
         List { ForEach(files.filter { !gone.v.contains($0) }, id: \.self) { u in
-            HStack { Image(nsImage: NSWorkspace.shared.icon(forFile: u.path)).resizable().frame(width: 28, height: 28); VStack(alignment: .leading) { Text(u.lastPathComponent).lineLimit(1).truncationMode(.middle); Text(Fmt.bytes(FileOps.size(u))).font(.caption).foregroundStyle(.secondary) }; Spacer(); Button(tr(action)) { run(u); if !FileManager.default.fileExists(atPath: u.path) { gone.v.insert(u) } } }
+                HStack {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: u.path)).resizable().frame(width: 28, height: 28)
+                    VStack(alignment: .leading) {
+                        Text(u.lastPathComponent).lineLimit(1).truncationMode(.middle); Text(Fmt.bytes(FileOps.size(u))).font(.caption).foregroundStyle(.secondary)
+                    }; Spacer()
+                    Button(tr(action)) {
+                        run(u); if !FileManager.default.fileExists(atPath: u.path) { gone.v.insert(u) }
+                    }
+                }
                 .contextMenu { Button("Montrer dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }; Button("Mettre à la corbeille") { Trash.shared.add([u]); gone.v.insert(u) } }
         } }.scrollContentBackground(.hidden)
     }

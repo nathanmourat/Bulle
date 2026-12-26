@@ -69,7 +69,10 @@ final class LongShot {
         /// Images chargées en retard, ascenseur qui s'efface : deux vues identiques de suite, deux secondes au plus.
         func calm() async -> CGImage? {
             var a = await shot()
-            for _ in 0..<8 { try? await Task.sleep(for: .milliseconds(220)); guard let x = a, let y = await shot() else { return a }; let ok = await Task.detached { same(Shots.rows(x, 64), Shots.rows(y, 64)) }.value; a = y; if ok { break } }
+            for _ in 0..<8 {
+                try? await Task.sleep(for: .milliseconds(220)); guard let x = a, let y = await shot() else { return a }
+                let ok = await Task.detached { same(Shots.rows(x, 64), Shots.rows(y, 64)) }.value; a = y; if ok { break }
+            }
             return a
         }
         guard let first = await calm() else { return nil }
@@ -108,9 +111,12 @@ final class ShotBook: Stored<ShotInfo> {
     }
     static func found() -> [ShotInfo] {
         let folder = Shots.root, k: [URLResourceKey] = [.creationDateKey]
-        let kept = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: k, options: [.skipsHiddenFiles, .skipsPackageDescendants])?.prefix(5000).compactMap { $0 as? URL } ?? []).filter { ["png", "jpg", "heic", "tiff"].contains($0.pathExtension) }
+        let kept = (FileManager.default.enumerator(at: folder, includingPropertiesForKeys: k, options: [.skipsHiddenFiles, .skipsPackageDescendants])?.prefix(5000).compactMap { $0 as? URL } ?? [])
+            .filter { ["png", "jpg", "heic", "tiff"].contains($0.pathExtension) }
         var seen = Set<String>()
-        return (kept + Shots.recent()).filter { seen.insert($0.deletingPathExtension().lastPathComponent).inserted }.map { ShotInfo(path: $0.path, app: app($0.deletingPathExtension().lastPathComponent), date: ((try? $0.resourceValues(forKeys: Set(k)))?.creationDate ?? .distantPast).timeIntervalSince1970) }.sorted { $0.date > $1.date }
+        return (kept + Shots.recent()).filter { seen.insert($0.deletingPathExtension().lastPathComponent).inserted }.map {
+            ShotInfo(path: $0.path, app: app($0.deletingPathExtension().lastPathComponent), date: ((try? $0.resourceValues(forKeys: Set(k)))?.creationDate ?? .distantPast).timeIntervalSince1970)
+        }.sorted { $0.date > $1.date }
     }
     /// Retrouve les fichiers, garde ce qui a déjà été lu, puis lit le reste par petits paquets.
     func sync() {
@@ -143,7 +149,13 @@ struct ShotLibrary: View {
                 TextField("Un mot écrit dans la capture, une app, une date", text: $q.v).textFieldStyle(.roundedBorder)
                 Picker("App", selection: $app.v) { Text("Toutes les apps").tag(""); ForEach(Set(book.list.map(\.app)).filter { !$0.isEmpty }.sorted(), id: \.self) { Text($0).tag($0) } }.labelsHidden().fixedSize()
             }
-            if l.isEmpty { Text(book.list.isEmpty ? "Aucune capture pour l'instant. Celles que tu feras avec Bulle arriveront ici." : "Aucune capture ne correspond.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) } else { ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) { ForEach(l.prefix(300)) { x in
+            if l.isEmpty {
+                Text(book.list.isEmpty ? "Aucune capture pour l'instant. Celles que tu feras avec Bulle arriveront ici." : "Aucune capture ne correspond.").foregroundStyle(.secondary).frame(
+                    maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 10)], spacing: 10) {
+                        ForEach(l.prefix(300)) { x in
                 VStack(spacing: 4) {
                     PathThumb(path: x.path).frame(height: 105)
                     Text(x.app.isEmpty ? "Capture" : x.app).font(.caption.weight(.medium)).lineLimit(1)
@@ -162,7 +174,11 @@ struct ShotLibrary: View {
             HStack {
                 Text(left > 0 ? "Lecture du texte : encore \(left)" : "\(l.count) captures. Double clic pour ouvrir, choisis-en deux pour comparer.").font(.caption).foregroundStyle(.secondary); Spacer()
                 Button("Comparer") { if let a = Shots.load(URL(fileURLWithPath: two.v[0])), let b = Shots.load(URL(fileURLWithPath: two.v[1])) { Compare.show(a, b) } }.disabled(two.v.count < 2)
-                Button("Vider l'historique…") { if AskMore.confirm("Mettre les captures de l'historique à la corbeille ?", "Celles que tu as enregistrées dans ton dossier restent.", ok: "Corbeille", danger: true) { for u in Shots.recent() { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }; book.sync() } }
+                Button("Vider l'historique…") {
+                    if AskMore.confirm("Mettre les captures de l'historique à la corbeille ?", "Celles que tu as enregistrées dans ton dossier restent.", ok: "Corbeille", danger: true) {
+                        for u in Shots.recent() { try? FileManager.default.trashItem(at: u, resultingItemURL: nil) }; book.sync()
+                    }
+                }
             }
         }
     }

@@ -15,7 +15,10 @@ struct Found { var name: String; var copy: String; var detail: String; var symbo
 /// Calculs d'ingénieur tapés en langage courant.
 enum Science {
     typealias Rule = (String) -> Found?
-    private static let rules: [Rule] = [percent, vat, loan, statistics, resistors, association, cutoff, ohm, cable, threePhase, heating, chain, carnot, fluid, reynolds, co2, molar, decibel, bitwise, bases, clock, days, uncertain, derivative, integral, equations, matrix, complex, gap, units]
+    private static let rules: [Rule] = [
+        percent, vat, loan, statistics, resistors, association, cutoff, ohm, cable, threePhase, heating, chain, carnot, fluid, reynolds, co2, molar, decibel, bitwise, bases, clock, days, uncertain,
+        derivative, integral, equations, matrix, complex, gap, units
+    ]
 
     static func answers(_ raw: String) -> [Found] {
         let s = raw.trimmingCharacters(in: .whitespaces)
@@ -31,7 +34,9 @@ enum Science {
 
     /// « R=10k », « C = 100 nF » : valeur avec son préfixe.
     static func named(_ s: String, _ key: String) -> Double? {
-        guard let r = try? Regex("(?:^|[\\s,;])\(key)\\s*=\\s*(-?\\d+(?:[.,]\\d+)?(?:e-?\\d+)?)\\s*([pnuµmkKMG]?)", as: (Substring, Substring, Substring).self), let m = s.firstMatch(of: r), let v = Double(fr: String(m.output.1)) else { return nil }
+        guard let r = try? Regex("(?:^|[\\s,;])\(key)\\s*=\\s*(-?\\d+(?:[.,]\\d+)?(?:e-?\\d+)?)\\s*([pnuµmkKMG]?)", as: (Substring, Substring, Substring).self), let m = s.firstMatch(of: r),
+            let v = Double(fr: String(m.output.1))
+        else { return nil }
         let k: [String: Double] = ["p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "m": 1e-3, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9]
         return v * (k[String(m.output.2)] ?? 1)
     }
@@ -44,19 +49,27 @@ enum Science {
             let k = m.2 == "+" ? 1.0 : -1
             return found(v * (1 + k * p / 100), "", "\(f(v)) \(m.2) \(f(p)) %")
         }
-        if let m = s.wholeMatch(of: /(?i)(?:evolution|évolution|variation)?\s*de\s*([\d.,\s]+?)\s*(?:à|a)\s*([\d.,\s]+?)\s*(?:en\s*%)?/), let a = Double(fr: String(m.1)), let b = Double(fr: String(m.2)), a != 0 { return found((b / a - 1) * 100, "%", "de \(f(a)) à \(f(b))") }
+        if let m = s.wholeMatch(of: /(?i)(?:evolution|évolution|variation)?\s*de\s*([\d.,\s]+?)\s*(?:à|a)\s*([\d.,\s]+?)\s*(?:en\s*%)?/), let a = Double(fr: String(m.1)),
+            let b = Double(fr: String(m.2)), a != 0
+        {
+            return found((b / a - 1) * 100, "%", "de \(f(a)) à \(f(b))")
+        }
         return nil
     }
 
     private static func vat(_ s: String) -> Found? {
         guard let m = s.wholeMatch(of: /(?i)([\d.,\s]+?)\s*€?\s*(HT|TTC)(?:\s+(?:à|a)?\s*([\d.,]+)\s*%)?/), let v = Double(fr: String(m.1)) else { return nil }
         let t = m.3.flatMap { Double(fr: String($0)) } ?? optN("calc.vat"), ht = m.2.uppercased() == "HT", r = ht ? v * (1 + t / 100) : v / (1 + t / 100)
-        return Found(name: "\(String(format: "%.2f", r).replacingOccurrences(of: ".", with: ",")) € \(ht ? "TTC" : "HT")", copy: String(format: "%.2f", r).replacingOccurrences(of: ".", with: ","), detail: "TVA \(f(t)) % : \(String(format: "%.2f", abs(r - v)).replacingOccurrences(of: ".", with: ",")) €")
+        return Found(
+            name: "\(String(format: "%.2f", r).replacingOccurrences(of: ".", with: ",")) € \(ht ? "TTC" : "HT")", copy: String(format: "%.2f", r).replacingOccurrences(of: ".", with: ","),
+            detail: "TVA \(f(t)) % : \(String(format: "%.2f", abs(r - v)).replacingOccurrences(of: ".", with: ",")) €")
     }
 
     /// Mensualité d'un prêt, ou valeur d'un placement.
     private static func loan(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(pret|credit|emprunt|placement|epargne)\s+([\d.,\s]+?)\s*€?\s*(?:sur|pendant)\s*([\d.,]+)\s*(ans?|mois)\s*a\s*([\d.,]+)\s*%/), let c = Double(fr: String(m.2)), let n0 = Double(fr: String(m.3)), let t = Double(fr: String(m.5)) else { return nil }
+        guard let m = low(s).wholeMatch(of: /(pret|credit|emprunt|placement|epargne)\s+([\d.,\s]+?)\s*€?\s*(?:sur|pendant)\s*([\d.,]+)\s*(ans?|mois)\s*a\s*([\d.,]+)\s*%/),
+            let c = Double(fr: String(m.2)), let n0 = Double(fr: String(m.3)), let t = Double(fr: String(m.5))
+        else { return nil }
         let n = m.4 == "mois" ? n0 : n0 * 12, i = t / 1200
         if ["placement", "epargne"].contains(String(m.1)) { return found((c * pow(1 + t / 100, n / 12) * 100).rounded() / 100, "€", "placé à \(f(t)) % par an, intérêts composés chaque année") }
         let p = i == 0 ? c / n : c * i / (1 - pow(1 + i, -n))
@@ -107,7 +120,9 @@ enum Science {
         let k = w[digits] == "or" ? 0.1 : w[digits] == "argent" ? 0.01 : bands[w[digits]].map { pow(10, Double($0)) }
         guard let k else { return nil }
         let t = w[safe: digits + 1].flatMap { tolerances[$0] } ?? 20
-        return Found(name: Quantity.pretty(v * k, "Ω"), copy: Calc.format(v * k, grouping: false), detail: "tolérance ± \(f(t)) % : de \(Quantity.pretty(v * k * (1 - t / 100), "Ω")) à \(Quantity.pretty(v * k * (1 + t / 100), "Ω"))", symbol: "minus.plus.batteryblock")
+        return Found(
+            name: Quantity.pretty(v * k, "Ω"), copy: Calc.format(v * k, grouping: false),
+            detail: "tolérance ± \(f(t)) % : de \(Quantity.pretty(v * k * (1 - t / 100), "Ω")) à \(Quantity.pretty(v * k * (1 + t / 100), "Ω"))", symbol: "minus.plus.batteryblock")
     }
 
     private static func association(_ s: String) -> Found? {
@@ -130,14 +145,21 @@ enum Science {
 
     private static func cutoff(_ s: String) -> Found? {
         guard low(s).hasPrefix("fc ") || low(s).hasPrefix("filtre "), let r = named(s, "R"), r > 0 else { return nil }
-        if let c = named(s, "C"), c > 0 { return Found(name: Quantity.pretty(1 / (2 * .pi * r * c), "Hz"), copy: Calc.format(1 / (2 * .pi * r * c), grouping: false), detail: "coupure à -3 dB du filtre RC · τ = \(Quantity.pretty(r * c, "s"))") }
+        if let c = named(s, "C"), c > 0 {
+            return Found(
+                name: Quantity.pretty(1 / (2 * .pi * r * c), "Hz"), copy: Calc.format(1 / (2 * .pi * r * c), grouping: false),
+                detail: "coupure à -3 dB du filtre RC · τ = \(Quantity.pretty(r * c, "s"))")
+        }
         if let l = named(s, "L"), l > 0 { return Found(name: Quantity.pretty(r / (2 * .pi * l), "Hz"), copy: Calc.format(r / (2 * .pi * l), grouping: false), detail: "coupure à -3 dB du filtre RL · τ = \(Quantity.pretty(l / r, "s"))") }
         return nil
     }
 
     /// Deux grandeurs parmi U, I, R, P donnent les deux autres.
     static func ohmLaw(u: Double?, i: Double?, r: Double?, p: Double?) -> (u: Double, i: Double, r: Double, p: Double)? {
-        let o: (Double, Double)? = if let u, let i { (u, i) } else if let u, let r, r != 0 { (u, u / r) } else if let i, let r { (i * r, i) } else if let p, let u, u != 0 { (u, p / u) } else if let p, let i, i != 0 { (p / i, i) } else if let p, let r, r > 0, p >= 0 { ((p * r).squareRoot(), (p / r).squareRoot()) } else { nil }
+        let o: (Double, Double)? =
+            if let u, let i { (u, i) } else if let u, let r, r != 0 { (u, u / r) } else if let i, let r { (i * r, i) } else if let p, let u, u != 0 { (u, p / u) } else if let p, let i, i != 0 {
+                (p / i, i)
+            } else if let p, let r, r > 0, p >= 0 { ((p * r).squareRoot(), (p / r).squareRoot()) } else { nil }
         guard let (a, b) = o, b != 0 else { return nil }
         return (a, b, a / b, a * b)
     }
@@ -156,11 +178,17 @@ enum Science {
     }
     private static func cable(_ s: String) -> Found? {
         let t = low(s)
-        guard t.hasPrefix("cable ") || t.hasPrefix("section "), let i = t.firstMatch(of: /([\d.,]+)\s*a\b/).flatMap({ Double(fr: String($0.1)) }), let l = t.firstMatch(of: /([\d.,]+)\s*m\b/).flatMap({ Double(fr: String($0.1)) }) else { return nil }
+        guard t.hasPrefix("cable ") || t.hasPrefix("section "), let i = t.firstMatch(of: /([\d.,]+)\s*a\b/).flatMap({ Double(fr: String($0.1)) }),
+            let l = t.firstMatch(of: /([\d.,]+)\s*m\b/).flatMap({ Double(fr: String($0.1)) })
+        else { return nil }
         let tri = t.contains("tri"), u = t.firstMatch(of: /([\d.,]+)\s*v\b/).flatMap { Double(fr: String($0.1)) } ?? (tri ? 400 : 230), d = t.firstMatch(of: /([\d.,]+)\s*%/).flatMap { Double(fr: String($0.1)) } ?? 3
         guard d > 0, u > 0 else { return nil }
         let r = cableSection(current: i, length: l, drop: d, volts: u, three: tri, aluminium: t.contains("alu"))
-        return Found(name: r.chosen.map { "\(f($0)) mm²" } ?? "Plus de 300 mm²", copy: r.chosen.map(f) ?? "", detail: "calculé \(Fmt.n(r.exact, 3)) mm² pour \(f(d)) % de chute, \(f(u)) V \(tri ? "triphasé" : "monophasé"), \(t.contains("alu") ? "aluminium" : "cuivre"). Vérifie aussi le courant admissible.", symbol: "cable.connector")
+        return Found(
+            name: r.chosen.map { "\(f($0)) mm²" } ?? "Plus de 300 mm²", copy: r.chosen.map(f) ?? "",
+            detail:
+                "calculé \(Fmt.n(r.exact, 3)) mm² pour \(f(d)) % de chute, \(f(u)) V \(tri ? "triphasé" : "monophasé"), \(t.contains("alu") ? "aluminium" : "cuivre"). Vérifie aussi le courant admissible.",
+            symbol: "cable.connector")
     }
 
     private static func threePhase(_ s: String) -> Found? {
@@ -178,7 +206,9 @@ enum Science {
         guard !p.isEmpty else { return nil }
         let e = p.reduce(1) { $0 * $1 / 100 }
         var d = "\(p.count) étage\(p.count > 1 ? "s" : "") · pertes \(f((1 - e) * 100)) %"
-        if let w = m.1.firstMatch(of: /([\d.,]+)\s*(k?w)\b/), let v = Double(fr: String(w.1)) { let a = v * (w.2 == "kw" ? 1000 : 1); d += " · entrée \(Quantity.pretty(a, "W")) → sortie \(Quantity.pretty(a * e, "W")), \(Quantity.pretty(a * (1 - e), "W")) perdus" }
+        if let w = m.1.firstMatch(of: /([\d.,]+)\s*(k?w)\b/), let v = Double(fr: String(w.1)) {
+            let a = v * (w.2 == "kw" ? 1000 : 1); d += " · entrée \(Quantity.pretty(a, "W")) → sortie \(Quantity.pretty(a * e, "W")), \(Quantity.pretty(a * (1 - e), "W")) perdus"
+        }
         return found(e * 100, "%", d)
     }
 
@@ -280,7 +310,9 @@ enum Science {
 
     private static func decibel(_ s: String) -> Found? {
         let t = low(s)
-        if let m = t.wholeMatch(of: /(-?[\d.,]+)\s*dbm(?:\s+en\s+m?w)?/), let v = Double(fr: String(m.1)) { let w = pow(10, v / 10) / 1000; return Found(name: Quantity.pretty(w, "W"), copy: Calc.format(w, grouping: false), detail: "\(f(v)) dBm") }
+        if let m = t.wholeMatch(of: /(-?[\d.,]+)\s*dbm(?:\s+en\s+m?w)?/), let v = Double(fr: String(m.1)) {
+            let w = pow(10, v / 10) / 1000; return Found(name: Quantity.pretty(w, "W"), copy: Calc.format(w, grouping: false), detail: "\(f(v)) dBm")
+        }
         if let m = t.wholeMatch(of: /(-?[\d.,]+)\s*db(?:\s+en\s+rapport)?/), let v = Double(fr: String(m.1)) { return found(pow(10, v / 10), "", "rapport de puissance ; en tension : \(Fmt.n(pow(10, v / 20), 5))") }
         if let m = t.wholeMatch(of: /(?:rapport\s+)?([\d.,]+)\s+en\s+db/), let v = Double(fr: String(m.1)), v > 0 { return found(10 * log10(v), "dB", "rapport de puissance ; en tension : \(Fmt.n(20 * log10(v), 5)) dB") }
         return nil
@@ -321,7 +353,13 @@ enum Science {
         if let m = t.wholeMatch(of: /(\d{1,4})min/) { return Int(m.1)! }
         return nil
     }
-    static let zones = ["paris": "Europe/Paris", "londres": "Europe/London", "new york": "America/New_York", "los angeles": "America/Los_Angeles", "tokyo": "Asia/Tokyo", "sydney": "Australia/Sydney", "dubai": "Asia/Dubai", "montreal": "America/Toronto", "la reunion": "Indian/Reunion", "reunion": "Indian/Reunion", "saint-denis": "Indian/Reunion", "maurice": "Indian/Mauritius", "madagascar": "Indian/Antananarivo", "pekin": "Asia/Shanghai", "shanghai": "Asia/Shanghai", "delhi": "Asia/Kolkata", "moscou": "Europe/Moscow", "utc": "UTC", "berlin": "Europe/Berlin", "madrid": "Europe/Madrid", "rome": "Europe/Rome", "bruxelles": "Europe/Brussels", "geneve": "Europe/Zurich", "casablanca": "Africa/Casablanca", "dakar": "Africa/Dakar", "singapour": "Asia/Singapore", "seoul": "Asia/Seoul", "sao paulo": "America/Sao_Paulo", "mexico": "America/Mexico_City", "chicago": "America/Chicago"]
+    static let zones = [
+        "paris": "Europe/Paris", "londres": "Europe/London", "new york": "America/New_York", "los angeles": "America/Los_Angeles", "tokyo": "Asia/Tokyo", "sydney": "Australia/Sydney",
+        "dubai": "Asia/Dubai", "montreal": "America/Toronto", "la reunion": "Indian/Reunion", "reunion": "Indian/Reunion", "saint-denis": "Indian/Reunion", "maurice": "Indian/Mauritius",
+        "madagascar": "Indian/Antananarivo", "pekin": "Asia/Shanghai", "shanghai": "Asia/Shanghai", "delhi": "Asia/Kolkata", "moscou": "Europe/Moscow", "utc": "UTC", "berlin": "Europe/Berlin",
+        "madrid": "Europe/Madrid", "rome": "Europe/Rome", "bruxelles": "Europe/Brussels", "geneve": "Europe/Zurich", "casablanca": "Africa/Casablanca", "dakar": "Africa/Dakar",
+        "singapour": "Asia/Singapore", "seoul": "Asia/Seoul", "sao paulo": "America/Sao_Paulo", "mexico": "America/Mexico_City", "chicago": "America/Chicago"
+    ]
     private static func clock(_ s: String) -> Found? {
         let t = low(s)
         if let m = t.wholeMatch(of: /(.+?)\s*([+-])\s*(.+)/), let a = minutes(String(m.1)), let b = minutes(String(m.3)) {
@@ -487,7 +525,11 @@ enum Science {
         let p = t.split(separator: "=").map(String.init)
         guard p.count == 2, t.contains("x"), let g = function("(\(p[0]))-(\(p[1]))") else { return nil }
         let r = roots(g), v = r.real.map { f(clean($0)) }
-        if v.isEmpty { return Found(name: r.note.hasPrefix("x =") || r.note.hasPrefix("vrai") || r.note.hasPrefix("aucune") ? r.note : "Aucune solution trouvée", copy: r.note, detail: r.note.hasPrefix("x =") ? "deux solutions complexes" : r.note, symbol: "x.squareroot") }
+        if v.isEmpty {
+            return Found(
+                name: r.note.hasPrefix("x =") || r.note.hasPrefix("vrai") || r.note.hasPrefix("aucune") ? r.note : "Aucune solution trouvée", copy: r.note,
+                detail: r.note.hasPrefix("x =") ? "deux solutions complexes" : r.note, symbol: "x.squareroot")
+        }
         return Found(name: "x = " + v.joined(separator: " ou "), copy: v.joined(separator: " ; "), detail: "équation résolue \(r.note)", symbol: "x.squareroot")
     }
 
@@ -531,13 +573,17 @@ enum Science {
         guard s.contains("[") else { return nil }
         if let m = s.wholeMatch(of: /(?i)(det|inv|transpos[ée]e)\s*\(?\s*(\[.+?\])\s*\)?/), let a = parseMatrix(String(m.2)) {
             if m.1.lowercased() == "det" { return determinant(a).map { found($0, "", "déterminant \(a.count) × \(a.count)") } }
-            if m.1.lowercased() == "inv" { return inverse(a).map { Found(name: text($0), copy: text($0), detail: "matrice inverse", symbol: "squareshape.split.3x3") } ?? Found(name: "Matrice non inversible", copy: "", detail: "déterminant nul ou matrice non carrée") }
+            if m.1.lowercased() == "inv" {
+                return inverse(a).map { Found(name: text($0), copy: text($0), detail: "matrice inverse", symbol: "squareshape.split.3x3") }
+                    ?? Found(name: "Matrice non inversible", copy: "", detail: "déterminant nul ou matrice non carrée")
+            }
             let t = a[0].indices.map { j in a.map { $0[j] } }
             return Found(name: text(t), copy: text(t), detail: "transposée", symbol: "squareshape.split.3x3")
         }
         if let m = s.wholeMatch(of: /(\[.+?\])\s*([*×+-])\s*(\[.+?\])/), let a = parseMatrix(String(m.1)), let b = parseMatrix(String(m.3)) {
             let r: M? = m.2 == "*" || m.2 == "×" ? product(a, b) : a.count == b.count && a[0].count == b[0].count ? zip(a, b).map { zip($0, $1).map { m.2 == "+" ? $0 + $1 : $0 - $1 } } : nil
-            return r.map { Found(name: text($0), copy: text($0), detail: "\($0.count) × \($0[0].count)", symbol: "squareshape.split.3x3") } ?? Found(name: "Tailles incompatibles", copy: "", detail: "\(a.count)×\(a[0].count) et \(b.count)×\(b[0].count)")
+            return r.map { Found(name: text($0), copy: text($0), detail: "\($0.count) × \($0[0].count)", symbol: "squareshape.split.3x3") }
+                ?? Found(name: "Tailles incompatibles", copy: "", detail: "\(a.count)×\(a[0].count) et \(b.count)×\(b[0].count)")
         }
         return nil
     }
@@ -618,12 +664,14 @@ struct Quantity {
         add("g", 1e-3, [0, 1, 0, 0, 0, 0], prefixes: true); add("t", 1e3, [0, 1, 0, 0, 0, 0])
         add("s", 1, [0, 0, 1, 0, 0, 0], prefixes: true); add("min", 60, [0, 0, 1, 0, 0, 0]); add("h", 3600, [0, 0, 1, 0, 0, 0]); add("j|jour|jours", 86400, [0, 0, 1, 0, 0, 0]); add("an|ans", 31557600, [0, 0, 1, 0, 0, 0])
         add("A", 1, [0, 0, 0, 1, 0, 0], prefixes: true); add("Ah", 3600, [0, 0, 1, 1, 0, 0], prefixes: true); add("K", 1, [0, 0, 0, 0, 1, 0]); add("mol", 1, [0, 0, 0, 0, 0, 1], prefixes: true)
-        add("N", 1, [1, 1, -2, 0, 0, 0], prefixes: true); add("Pa", 1, [-1, 1, -2, 0, 0, 0], prefixes: true); add("bar", 1e5, [-1, 1, -2, 0, 0, 0], prefixes: true); add("atm", 101325, [-1, 1, -2, 0, 0, 0]); add("mCE", 9806.65, [-1, 1, -2, 0, 0, 0]); add("psi", 6894.757, [-1, 1, -2, 0, 0, 0]); add("mmHg", 133.322, [-1, 1, -2, 0, 0, 0])
+        add("N", 1, [1, 1, -2, 0, 0, 0], prefixes: true); add("Pa", 1, [-1, 1, -2, 0, 0, 0], prefixes: true); add("bar", 1e5, [-1, 1, -2, 0, 0, 0], prefixes: true)
+        add("atm", 101325, [-1, 1, -2, 0, 0, 0]); add("mCE", 9806.65, [-1, 1, -2, 0, 0, 0]); add("psi", 6894.757, [-1, 1, -2, 0, 0, 0]); add("mmHg", 133.322, [-1, 1, -2, 0, 0, 0])
         let e = [2.0, 1, -2, 0, 0, 0]
         add("J", 1, e, prefixes: true); add("Wh", 3600, e, prefixes: true); add("cal", 4.184, e, prefixes: true); add("eV", 1.602176634e-19, e, prefixes: true); add("tep", 4.1868e10, e); add("th|thermie", 4.1868e6, e)
         add("W|VA|var|Wc", 1, [2, 1, -3, 0, 0, 0], prefixes: true); add("ch|cv", 735.49875, [2, 1, -3, 0, 0, 0])
         add("V", 1, [2, 1, -3, -1, 0, 0], prefixes: true); add("Ω|ohm", 1, [2, 1, -3, -2, 0, 0], prefixes: true); add("S", 1, [-2, -1, 3, 2, 0, 0], prefixes: true)
-        add("F", 1, [-2, -1, 4, 2, 0, 0], prefixes: true); add("H", 1, [2, 1, -2, -2, 0, 0], prefixes: true); add("C", 1, [0, 0, 1, 1, 0, 0], prefixes: true); add("Wb", 1, [2, 1, -2, -1, 0, 0]); add("T", 1, [0, 1, -2, -1, 0, 0]); add("Hz", 1, [0, 0, -1, 0, 0, 0], prefixes: true)
+        add("F", 1, [-2, -1, 4, 2, 0, 0], prefixes: true); add("H", 1, [2, 1, -2, -2, 0, 0], prefixes: true); add("C", 1, [0, 0, 1, 1, 0, 0], prefixes: true); add("Wb", 1, [2, 1, -2, -1, 0, 0])
+        add("T", 1, [0, 1, -2, -1, 0, 0]); add("Hz", 1, [0, 0, -1, 0, 0, 0], prefixes: true)
         add("L|l", 1e-3, [3, 0, 0, 0, 0, 0], prefixes: true); add("cL", 1e-5, [3, 0, 0, 0, 0, 0]); add("ha", 1e4, [2, 0, 0, 0, 0, 0])
         return u
     }()
@@ -779,7 +827,8 @@ enum When {
 struct Element { let z: Int, symbol: String, name: String, mass: Double, group: Int, period: Int
     /// Masses atomiques standard abrégées ; pour les éléments sans isotope stable, nombre de masse le plus long.
     static let all: [Element] = {
-        let raw = "H Hydrogène 1.008|He Hélium 4.0026|Li Lithium 6.94|Be Béryllium 9.0122|B Bore 10.81|C Carbone 12.011|N Azote 14.007|O Oxygène 15.999|F Fluor 18.998|Ne Néon 20.180|Na Sodium 22.990|Mg Magnésium 24.305|Al Aluminium 26.982|Si Silicium 28.085|P Phosphore 30.974|S Soufre 32.06|Cl Chlore 35.45|Ar Argon 39.95|K Potassium 39.098|Ca Calcium 40.078|Sc Scandium 44.956|Ti Titane 47.867|V Vanadium 50.942|Cr Chrome 51.996|Mn Manganèse 54.938|Fe Fer 55.845|Co Cobalt 58.933|Ni Nickel 58.693|Cu Cuivre 63.546|Zn Zinc 65.38|Ga Gallium 69.723|Ge Germanium 72.630|As Arsenic 74.922|Se Sélénium 78.971|Br Brome 79.904|Kr Krypton 83.798|Rb Rubidium 85.468|Sr Strontium 87.62|Y Yttrium 88.906|Zr Zirconium 91.224|Nb Niobium 92.906|Mo Molybdène 95.95|Tc Technétium 98|Ru Ruthénium 101.07|Rh Rhodium 102.91|Pd Palladium 106.42|Ag Argent 107.87|Cd Cadmium 112.41|In Indium 114.82|Sn Étain 118.71|Sb Antimoine 121.76|Te Tellure 127.60|I Iode 126.90|Xe Xénon 131.29|Cs Césium 132.91|Ba Baryum 137.33|La Lanthane 138.91|Ce Cérium 140.12|Pr Praséodyme 140.91|Nd Néodyme 144.24|Pm Prométhium 145|Sm Samarium 150.36|Eu Europium 151.96|Gd Gadolinium 157.25|Tb Terbium 158.93|Dy Dysprosium 162.50|Ho Holmium 164.93|Er Erbium 167.26|Tm Thulium 168.93|Yb Ytterbium 173.05|Lu Lutécium 174.97|Hf Hafnium 178.49|Ta Tantale 180.95|W Tungstène 183.84|Re Rhénium 186.21|Os Osmium 190.23|Ir Iridium 192.22|Pt Platine 195.08|Au Or 196.97|Hg Mercure 200.59|Tl Thallium 204.38|Pb Plomb 207.2|Bi Bismuth 208.98|Po Polonium 209|At Astate 210|Rn Radon 222|Fr Francium 223|Ra Radium 226|Ac Actinium 227|Th Thorium 232.04|Pa Protactinium 231.04|U Uranium 238.03|Np Neptunium 237|Pu Plutonium 244|Am Américium 243|Cm Curium 247|Bk Berkélium 247|Cf Californium 251|Es Einsteinium 252|Fm Fermium 257|Md Mendélévium 258|No Nobélium 259|Lr Lawrencium 262|Rf Rutherfordium 267|Db Dubnium 268|Sg Seaborgium 269|Bh Bohrium 270|Hs Hassium 269|Mt Meitnérium 278|Ds Darmstadtium 281|Rg Roentgenium 282|Cn Copernicium 285|Nh Nihonium 286|Fl Flérovium 289|Mc Moscovium 290|Lv Livermorium 293|Ts Tennesse 294|Og Oganesson 294"
+        let raw =
+            "H Hydrogène 1.008|He Hélium 4.0026|Li Lithium 6.94|Be Béryllium 9.0122|B Bore 10.81|C Carbone 12.011|N Azote 14.007|O Oxygène 15.999|F Fluor 18.998|Ne Néon 20.180|Na Sodium 22.990|Mg Magnésium 24.305|Al Aluminium 26.982|Si Silicium 28.085|P Phosphore 30.974|S Soufre 32.06|Cl Chlore 35.45|Ar Argon 39.95|K Potassium 39.098|Ca Calcium 40.078|Sc Scandium 44.956|Ti Titane 47.867|V Vanadium 50.942|Cr Chrome 51.996|Mn Manganèse 54.938|Fe Fer 55.845|Co Cobalt 58.933|Ni Nickel 58.693|Cu Cuivre 63.546|Zn Zinc 65.38|Ga Gallium 69.723|Ge Germanium 72.630|As Arsenic 74.922|Se Sélénium 78.971|Br Brome 79.904|Kr Krypton 83.798|Rb Rubidium 85.468|Sr Strontium 87.62|Y Yttrium 88.906|Zr Zirconium 91.224|Nb Niobium 92.906|Mo Molybdène 95.95|Tc Technétium 98|Ru Ruthénium 101.07|Rh Rhodium 102.91|Pd Palladium 106.42|Ag Argent 107.87|Cd Cadmium 112.41|In Indium 114.82|Sn Étain 118.71|Sb Antimoine 121.76|Te Tellure 127.60|I Iode 126.90|Xe Xénon 131.29|Cs Césium 132.91|Ba Baryum 137.33|La Lanthane 138.91|Ce Cérium 140.12|Pr Praséodyme 140.91|Nd Néodyme 144.24|Pm Prométhium 145|Sm Samarium 150.36|Eu Europium 151.96|Gd Gadolinium 157.25|Tb Terbium 158.93|Dy Dysprosium 162.50|Ho Holmium 164.93|Er Erbium 167.26|Tm Thulium 168.93|Yb Ytterbium 173.05|Lu Lutécium 174.97|Hf Hafnium 178.49|Ta Tantale 180.95|W Tungstène 183.84|Re Rhénium 186.21|Os Osmium 190.23|Ir Iridium 192.22|Pt Platine 195.08|Au Or 196.97|Hg Mercure 200.59|Tl Thallium 204.38|Pb Plomb 207.2|Bi Bismuth 208.98|Po Polonium 209|At Astate 210|Rn Radon 222|Fr Francium 223|Ra Radium 226|Ac Actinium 227|Th Thorium 232.04|Pa Protactinium 231.04|U Uranium 238.03|Np Neptunium 237|Pu Plutonium 244|Am Américium 243|Cm Curium 247|Bk Berkélium 247|Cf Californium 251|Es Einsteinium 252|Fm Fermium 257|Md Mendélévium 258|No Nobélium 259|Lr Lawrencium 262|Rf Rutherfordium 267|Db Dubnium 268|Sg Seaborgium 269|Bh Bohrium 270|Hs Hassium 269|Mt Meitnérium 278|Ds Darmstadtium 281|Rg Roentgenium 282|Cn Copernicium 285|Nh Nihonium 286|Fl Flérovium 289|Mc Moscovium 290|Lv Livermorium 293|Ts Tennesse 294|Og Oganesson 294"
         let noble = [2, 10, 18, 36, 54, 86, 118]
         return raw.split(separator: "|").enumerated().map { i, e in
             let p = e.split(separator: " ").map(String.init), z = i + 1, period = noble.firstIndex { z <= $0 }! + 1, last = noble[period - 1], left = last - z

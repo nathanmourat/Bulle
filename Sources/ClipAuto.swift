@@ -43,7 +43,11 @@ final class ClipAuto: Stored<ClipRule> {
             if (r.text != t || r.plain), !r.text.isEmpty { Clipboard.shared.replace(t, r.text) }
             for x in r.acts { act(x, r.text) }
         case .image(let d):
-            if list.contains(where: { $0.on && $0.genre == ClipKind.image.rawValue && $0.geste == "lire" && ($0.app.isEmpty || LauncherModel.fold($0.app) == LauncherModel.fold(app)) }), let g = NSImage(data: d)?.cgImage(forProposedRect: nil, context: nil, hints: nil) { ScreenText.read(g) }
+            if list.contains(where: { $0.on && $0.genre == ClipKind.image.rawValue && $0.geste == "lire" && ($0.app.isEmpty || LauncherModel.fold($0.app) == LauncherModel.fold(app)) }),
+                let g = NSImage(data: d)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            {
+                ScreenText.read(g)
+            }
             for x in list where Self.fits(x, .image, "", app) && x.geste == "bulle" { Deed.run(x.action) }
         case .files(let u): for x in list where Self.fits(x, .file, u.map(\.path).joined(separator: "\n"), app) && x.geste == "bulle" { Deed.run(x.action) }
         }
@@ -86,7 +90,10 @@ struct ClipAutoView: View {
             }
             HStack { TextField("Contient (facultatif)", text: r.contient); TextField("Depuis l'app (facultatif)", text: r.app) }
             Picker("Alors", selection: r.geste) { ForEach(ClipAuto.edits, id: \.id) { Text(tr($0.name)).tag($0.id) }; Divider(); ForEach(ClipAuto.acts, id: \.id) { Text(tr($0.name)).tag($0.id) } }
-            if r.wrappedValue.geste == "bulle" { TextField("Action", text: r.action).help(Deed.help); if !r.wrappedValue.action.isEmpty, !Made.steps(r.wrappedValue.action).allSatisfy(Deed.known) { Text("Bulle ne connaît pas cette action").font(.caption).foregroundStyle(.orange) } }
+            if r.wrappedValue.geste == "bulle" {
+                TextField("Action", text: r.action).help(Deed.help)
+                if !r.wrappedValue.action.isEmpty, !Made.steps(r.wrappedValue.action).allSatisfy(Deed.known) { Text("Bulle ne connaît pas cette action").font(.caption).foregroundStyle(.orange) }
+            }
         }.padding(12).tile(14)
     }
 }
@@ -112,7 +119,9 @@ final class Twin: ObservableObject {
     static func good(_ code: String) -> Bool { code.filter { $0.isLetter || $0.isNumber }.count >= 12 }
     static func seal(_ p: Parcel, _ k: SymmetricKey) -> Data? { (try? JSONEncoder().encode(p)).flatMap { try? AES.GCM.seal($0, using: k, authenticating: mark).combined } }
     static func unseal(_ d: Data, _ k: SymmetricKey, now: Date = Date()) -> Parcel? {
-        guard let b = try? AES.GCM.SealedBox(combined: d), let j = try? AES.GCM.open(b, using: k, authenticating: mark), let p = try? JSONDecoder().decode(Parcel.self, from: j), abs(now.timeIntervalSince1970 - p.d) < 120, p.t.utf8.count <= max else { return nil }
+        guard let b = try? AES.GCM.SealedBox(combined: d), let j = try? AES.GCM.open(b, using: k, authenticating: mark), let p = try? JSONDecoder().decode(Parcel.self, from: j),
+            abs(now.timeIntervalSince1970 - p.d) < 120, p.t.utf8.count <= max
+        else { return nil }
         return p
     }
     static func framed(_ d: Data) -> Data { withUnsafeBytes(of: UInt32(d.count).bigEndian) { Data($0) } + d }
@@ -120,7 +129,12 @@ final class Twin: ObservableObject {
     private static let slot: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Bulle : code des copies partagées", kSecAttrAccount as String: "bulle"]
     static var code: String {
         get { var r: CFTypeRef?; return SecItemCopyMatching(slot.merging([kSecReturnData as String: true]) { $1 } as CFDictionary, &r) == errSecSuccess ? (r as? Data).map { String(decoding: $0, as: UTF8.self) } ?? "" : "" }
-        set { SecItemDelete(slot as CFDictionary); if !newValue.isEmpty { SecItemAdd(slot.merging([kSecValueData as String: Data(newValue.utf8), kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil) } }
+        set {
+            SecItemDelete(slot as CFDictionary)
+            if !newValue.isEmpty {
+                SecItemAdd(slot.merging([kSecValueData as String: Data(newValue.utf8), kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]) { $1 } as CFDictionary, nil)
+            }
+        }
     }
 
     func update() {
@@ -191,9 +205,19 @@ struct TwinView: View {
             HStack { TextField("Code", text: $code.v).textFieldStyle(.roundedBorder).font(.system(.title3, design: .monospaced)); Button("Créer un code") { code.v = Twin.newCode(); save() } }
             if !code.v.isEmpty, !Twin.good(code.v) { Text("Au moins 12 lettres ou chiffres.").font(.caption).foregroundStyle(.orange) }
             Toggle("Partager mes copies de texte", isOn: Binding(get: { on.v }, set: { on.v = $0; setOpt("clip.share", $0); save() })).disabled(!Twin.good(code.v))
-            Label(!on.v ? "Partage coupé" : twin.peers.isEmpty ? "Aucun autre Mac avec Bulle pour l'instant" : "\(twin.peers.count) Mac trouvé sur le réseau", systemImage: twin.peers.isEmpty ? "circle.dashed" : "checkmark.circle.fill").foregroundStyle(twin.peers.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
+            Label(
+                !on.v ? "Partage coupé" : twin.peers.isEmpty ? "Aucun autre Mac avec Bulle pour l'instant" : "\(twin.peers.count) Mac trouvé sur le réseau",
+                systemImage: twin.peers.isEmpty ? "circle.dashed" : "checkmark.circle.fill"
+            ).foregroundStyle(twin.peers.isEmpty ? AnyShapeStyle(.secondary) : AnyShapeStyle(.green))
             Spacer()
-            HStack { Button("Oublier le code") { code.v = ""; on.v = false; setOpt("clip.share", false); save() }.disabled(code.v.isEmpty); Spacer(); Button("Enregistrer") { save(); Toast.show("checkmark", "Code enregistré dans ton trousseau", seconds: 2) }.buttonStyle(.borderedProminent).disabled(!Twin.good(code.v)) }
+            HStack {
+                Button("Oublier le code") {
+                    code.v = ""; on.v = false; setOpt("clip.share", false); save()
+                }.disabled(code.v.isEmpty); Spacer()
+                Button("Enregistrer") {
+                    save(); Toast.show("checkmark", "Code enregistré dans ton trousseau", seconds: 2)
+                }.buttonStyle(.borderedProminent).disabled(!Twin.good(code.v))
+            }
         }
     }
     private func save() { if code.v != Twin.code { Twin.code = code.v }; twin.update() }

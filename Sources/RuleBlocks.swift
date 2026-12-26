@@ -7,17 +7,24 @@ struct Block3: Identifiable {
     enum Side: String { case when, only, then }
     let id: String, side: Side, name: String, symbol: String, hint: String
     static let only: [Block3] = [
-        ("wifi:", "Sur ce réseau Wi-Fi", "wifi", "Nom du réseau"), ("app:", "Cette app est devant", "macwindow", "Nom de l'app"), ("ouverte:", "Cette app est ouverte", "app", "Nom de l'app"), ("jour:", "Ces jours-là", "calendar", "lundi,mardi"),
+        ("wifi:", "Sur ce réseau Wi-Fi", "wifi", "Nom du réseau"), ("app:", "Cette app est devant", "macwindow", "Nom de l'app"), ("ouverte:", "Cette app est ouverte", "app", "Nom de l'app"),
+        ("jour:", "Ces jours-là", "calendar", "lundi,mardi"),
         ("heure:", "Entre ces heures", "clock", "8h-18h"), ("batterie<", "Batterie sous", "battery.25percent", "30"), ("batterie>", "Batterie au-dessus de", "battery.100percent", "80"), ("secteur", "Sur secteur", "powerplug", ""),
-        ("reunion", "Pendant un événement", "person.2", ""), ("evenement:", "Événement dont le titre contient", "calendar.badge.clock", "TD"), ("profil:", "Avec ce profil", "person.crop.circle", "Nom du profil"), ("ecran:", "Avec cet écran", "display", "Nom de l'écran"),
+        ("reunion", "Pendant un événement", "person.2", ""), ("evenement:", "Événement dont le titre contient", "calendar.badge.clock", "TD"),
+        ("profil:", "Avec ce profil", "person.crop.circle", "Nom du profil"), ("ecran:", "Avec cet écran", "display", "Nom de l'écran"),
         ("bureau:", "Sur ce bureau", "squares.below.rectangle", "2"), ("appareil:", "Avec cet appareil Bluetooth", "headphones", "Nom"),
     ].map { Block3(id: $0.0, side: .only, name: $0.1, symbol: $0.2, hint: $0.3) }
     static let then: [Block3] = [
-        ("", "App, site, fichier ou commande", "play", "Notes, https://…, Note du jour"), ("message:", "Afficher un message", "bubble.left", "Texte"), ("attendre:", "Attendre", "hourglass", "3 (secondes)"), ("profil:", "Changer de profil", "person.crop.circle", "Nom du profil"),
-        ("disposition:", "Placer les fenêtres", "rectangle.3.group", "Nom de la disposition"), ("zone:", "Placer la fenêtre", "rectangle.lefthalf.filled", "gauche, centre…"), ("raccourci:", "Lancer un raccourci", "square.stack.3d.up", "Nom du raccourci"), ("reglage:", "Ouvrir un réglage de macOS", "gearshape", "Wi-Fi"),
+        ("", "App, site, fichier ou commande", "play", "Notes, https://…, Note du jour"), ("message:", "Afficher un message", "bubble.left", "Texte"),
+        ("attendre:", "Attendre", "hourglass", "3 (secondes)"), ("profil:", "Changer de profil", "person.crop.circle", "Nom du profil"),
+        ("disposition:", "Placer les fenêtres", "rectangle.3.group", "Nom de la disposition"), ("zone:", "Placer la fenêtre", "rectangle.lefthalf.filled", "gauche, centre…"),
+        ("raccourci:", "Lancer un raccourci", "square.stack.3d.up", "Nom du raccourci"), ("reglage:", "Ouvrir un réglage de macOS", "gearshape", "Wi-Fi"),
         ("touche:", "Taper un raccourci clavier", "keyboard", "⌘S"), ("menu:", "Choisir une commande de menu", "filemenu.and.selection", "Fichier > Enregistrer"), ("script:", "Commande du terminal", "terminal", "say bonjour"),
     ].map { Block3(id: $0.0, side: .then, name: $0.1, symbol: $0.2, hint: $0.3) }
-    static let marks = ["heure": "clock", "ouvre": "app.badge", "ferme": "xmark.app", "devant": "macwindow", "secteur": "powerplug", "batterie": "battery.50percent", "wifi": "wifi", "reveil": "sun.max", "veille": "moon", "fichier": "doc.badge.arrow.up", "inactif": "zzz", "appareil": "headphones", "ecran": "display", "profil": "person.crop.circle"]
+    static let marks = [
+        "heure": "clock", "ouvre": "app.badge", "ferme": "xmark.app", "devant": "macwindow", "secteur": "powerplug", "batterie": "battery.50percent", "wifi": "wifi", "reveil": "sun.max",
+        "veille": "moon", "fichier": "doc.badge.arrow.up", "inactif": "zzz", "appareil": "headphones", "ecran": "display", "profil": "person.crop.circle"
+    ]
     static var when: [Block3] { Rules.events.map { Block3(id: $0.0, side: .when, name: $0.1, symbol: marks[$0.0] ?? "bolt", hint: $0.2) } }
     static func list(_ s: Side) -> [Block3] { s == .when ? when : s == .only ? only : then }
 }
@@ -95,12 +102,20 @@ struct RuleEditor: View {
             Text("Mes règles").font(.headline)
             ScrollView { VStack(spacing: 4) { ForEach(r.list) { x in
                 HStack { Button { at.v = x.id; load(x) } label: { HStack { Image(systemName: Block3.marks[x.event] ?? "bolt").frame(width: 18); Text(x.name).lineLimit(1); Spacer() }.contentShape(.rect) }.buttonStyle(.plain)
-                    Toggle("Règle active : \(x.name)", isOn: Binding(get: { x.on }, set: { v in if let i = r.list.firstIndex(where: { $0.id == x.id }) { r.list[i].on = v; if at.v == x.id { draft.v.on = v } } })).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+                            Toggle(
+                                "Règle active : \(x.name)",
+                                isOn: Binding(get: { x.on }, set: { v in if let i = r.list.firstIndex(where: { $0.id == x.id }) { r.list[i].on = v; if at.v == x.id { draft.v.on = v } } })
+                            ).labelsHidden().toggleStyle(.switch).controlSize(.mini)
                 }.padding(7).background(at.v == x.id ? Color.accentColor.opacity(0.3) : .clear, in: .rect(cornerRadius: 9))
             } } }
             if r.list.isEmpty { Text("Aucune règle pour l'instant.").font(.caption).foregroundStyle(.secondary) }
             Button("Nouvelle règle") { at.v = nil; load(Rule(value: "08:00")) }; Button("Règles prêtes…") { RuleLibrary.show() }
-            if let i = r.list.first(where: { $0.id == at.v }) { Button("Supprimer cette règle") { let old = r.list; r.list.removeAll { $0.id == i.id }; at.v = nil; load(Rule(value: "08:00")); Toast.show("trash", "« \(i.name) » supprimée", seconds: 8, button: "Annuler") { Rules.shared.list = old } } }
+            if let i = r.list.first(where: { $0.id == at.v }) {
+                Button("Supprimer cette règle") {
+                    let old = r.list; r.list.removeAll { $0.id == i.id }; at.v = nil; load(Rule(value: "08:00"))
+                    Toast.show("trash", "« \(i.name) » supprimée", seconds: 8, button: "Annuler") { Rules.shared.list = old }
+                }
+            }
         }
     }
     private func column(_ s: Block3.Side, _ title: String) -> some View {
@@ -117,13 +132,28 @@ struct RuleEditor: View {
             .dropDestination(for: String.self) { l, _ in l.filter { $0.hasPrefix(s.rawValue + "|") }.forEach(add); return true }
             Text("Blocs à glisser ou à cliquer").font(.caption).foregroundStyle(.secondary)
             ScrollView { VStack(spacing: 4) { ForEach(Block3.list(s)) { b in
-                Button { add(s.rawValue + "|" + b.id) } label: { HStack(spacing: 8) { Image(systemName: b.symbol).frame(width: 18); Text(tr(b.name)).font(.callout).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0) }.padding(7).tile(9) }.buttonStyle(PressStyle()).draggable(s.rawValue + "|" + b.id)
+                        Button {
+                            add(s.rawValue + "|" + b.id)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: b.symbol).frame(width: 18); Text(tr(b.name)).font(.callout).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0)
+                            }.padding(7).tile(9)
+                        }.buttonStyle(PressStyle()).draggable(s.rawValue + "|" + b.id)
             } } }
         }.frame(maxWidth: .infinity)
     }
     private func card<V: View>(_ b: Block3?, _ remove: (() -> Void)?, @ViewBuilder _ more: () -> V) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) { Image(systemName: b?.symbol ?? "questionmark"); Text(tr(b?.name ?? "")).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0); if let remove { Button { remove() } label: { Image(systemName: "xmark") }.buttonStyle(.plain).accessibilityLabel("Retirer « \(b?.name ?? "") »") } }
+            HStack(spacing: 6) {
+                Image(systemName: b?.symbol ?? "questionmark"); Text(tr(b?.name ?? "")).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0)
+                if let remove {
+                    Button {
+                        remove()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }.buttonStyle(.plain).accessibilityLabel("Retirer « \(b?.name ?? "") »")
+                }
+            }
             more()
         }.padding(8).background(Color.accentColor.opacity(0.22), in: .rect(cornerRadius: 10))
     }
@@ -217,9 +247,17 @@ struct RuleLibrary: View {
             Image(systemName: Block3.marks[x.rule.event] ?? "bolt").frame(width: 24)
             VStack(alignment: .leading, spacing: 2) { Text(tr(x.rule.name)).fontWeight(.medium); Text(tr(x.why)).font(.caption).foregroundStyle(.secondary) }
             Spacer(); Button("Voir") { ToolText.show(x.rule.name, r.test(x.rule)) }
-            Button(has ? "Ajoutée" : x.ask ? "Compléter…" : "Ajouter") { var n = x.rule; n.id = UUID(); n.on = !x.ask; r.list.append(n); if x.ask { RuleEditor.show(n.id) } else { Toast.show("bolt", "« \(n.name) » ajoutée", seconds: 5, button: "Modifier") { RuleEditor.show(n.id) } } }.disabled(has)
+            Button(has ? "Ajoutée" : x.ask ? "Compléter…" : "Ajouter") {
+                var n = x.rule; n.id = UUID(); n.on = !x.ask; r.list.append(n)
+                if x.ask { RuleEditor.show(n.id) } else { Toast.show("bolt", "« \(n.name) » ajoutée", seconds: 5, button: "Modifier") { RuleEditor.show(n.id) } }
+            }.disabled(has)
         }.padding(9).tile(12)
     }
 }
 
-var ruleCommands: [Command] { [cmd("Éditeur de règles à blocs", "square.stack.3d.up", "automatisation visuel glisser") { RuleEditor.show() }, cmd("Règles prêtes à l'emploi", "books.vertical", "automatisation bibliotheque modeles") { RuleLibrary.show() }] }
+var ruleCommands: [Command] {
+    [
+        cmd("Éditeur de règles à blocs", "square.stack.3d.up", "automatisation visuel glisser") { RuleEditor.show() },
+        cmd("Règles prêtes à l'emploi", "books.vertical", "automatisation bibliotheque modeles") { RuleLibrary.show() }
+    ]
+}

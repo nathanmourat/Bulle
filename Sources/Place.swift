@@ -10,7 +10,10 @@ let placeOptions = OptGroup(name: "Placement des fenêtres", symbol: "rectangle.
     tog("place.linked", "Redimensionner aussi la fenêtre voisine", "Quand deux fenêtres se touchent, tirer leur bord commun règle les deux.", then: { DragPlace.shared.update() }),
     pick("place.grab", "Déplacer une fenêtre depuis n'importe où", "Touches à tenir. Bouton droit : redimensionner.", ["Non", "⌃⌥", "⌃⌘", "⌥⌘"], then: { DragPlace.shared.update() }),
     tog("place.green", "Palette de placement au survol du bouton vert", "macOS montre aussi la sienne au même endroit.", then: { DragPlace.shared.update() }),
-    rows("place.apps", "Toujours ouvrir au même endroit", "Une app par ligne : Safari = tiers gauche. Zones : gauche, droite, haut, bas, plein, centre, tiers gauche, tiers centre, tiers droit, deux tiers gauche, deux tiers droite, 1/6 à 6/6, 1/9 à 9/9, ou le nom d'une de tes zones."),
+        rows(
+            "place.apps", "Toujours ouvrir au même endroit",
+            "Une app par ligne : Safari = tiers gauche. Zones : gauche, droite, haut, bas, plein, centre, tiers gauche, tiers centre, tiers droit, deux tiers gauche, deux tiers droite, 1/6 à 6/6, 1/9 à 9/9, ou le nom d'une de tes zones."
+        ),
     rows("place.pairs", "Paires d'apps", "Word = PDF Expert. Ouvrir la première ouvre aussi la seconde, côte à côte."),
     rows("place.screens", "Disposition quand un écran est branché", "Nom de l'écran = nom de la disposition."),
     rows("place.profiles", "Disposition selon le profil", "Nom du profil = nom de la disposition."),
@@ -128,7 +131,9 @@ enum Placer {
     }
     static func front() -> (AXUIElement, CGRect, NSScreen)? {
         guard AXIsProcessTrusted() else { Toast.show("hand.raised", "Autorise l'accessibilité pour placer les fenêtres"); return nil }
-        guard let w = AppWindows.frontWindow ?? AppMenus.app.flatMap({ AppWindows.list($0).first?.element }), let f = AppWindows.frame(w), let s = screen(of: f) else { Toast.show("macwindow", "Aucune fenêtre à placer", seconds: 2); return nil }
+        guard let w = AppWindows.frontWindow ?? AppMenus.app.flatMap({ AppWindows.list($0).first?.element }), let f = AppWindows.frame(w), let s = screen(of: f) else {
+            Toast.show("macwindow", "Aucune fenêtre à placer", seconds: 2); return nil
+        }
         return (w, f, s)
     }
     static func put(_ z: Zone, _ w: AXUIElement? = nil, on screen: NSScreen? = nil) {
@@ -152,7 +157,10 @@ enum Placer {
         let r = CGRect(x: f.minX - dx, y: f.minY - dy, width: max(200, f.width + 2 * dx), height: max(140, f.height + 2 * dy)).intersection(a)
         set(e, r, in: a)
     }
-    static func maximize(width: Bool) { guard let (e, f, s) = front() else { return }; let a = area(s).insetBy(dx: optN("place.gap"), dy: optN("place.gap")); set(e, width ? CGRect(x: a.minX, y: f.minY, width: a.width, height: f.height) : CGRect(x: f.minX, y: a.minY, width: f.width, height: a.height)) }
+    static func maximize(width: Bool) {
+        guard let (e, f, s) = front() else { return }; let a = area(s).insetBy(dx: optN("place.gap"), dy: optN("place.gap"))
+        set(e, width ? CGRect(x: a.minX, y: f.minY, width: a.width, height: f.height) : CGRect(x: f.minX, y: a.minY, width: f.width, height: a.height))
+    }
     static func size(_ z: CGSize) { guard let (e, f, s) = front() else { return }; let a = area(s); set(e, CGRect(x: max(a.minX, f.midX - z.width / 2), y: max(a.minY, f.midY - z.height / 2), width: z.width, height: z.height), in: a) }
     /// Même place relative sur l'écran suivant.
     static func moved(_ f: CGRect, from a: CGRect, to b: CGRect) -> CGRect {
@@ -195,7 +203,13 @@ enum Placer {
         }
         return out
     }
-    static func side() { let l = lastTwo(); guard l.count == 2 else { Toast.show("rectangle.split.2x1", "Il faut deux apps ouvertes", seconds: 2); return }; remember(l); let g = optN("place.gap"); if let f = AppWindows.frame(l[0]), let s = screen(of: f) { let a = area(s); set(l[0], Zone(w: 0.5).rect(in: a, gap: g), in: a, keep: false); set(l[1], Zone(x: 0.5, w: 0.5).rect(in: a, gap: g), in: a, keep: false); AXUIElementPerformAction(l[1], kAXRaiseAction as CFString); AXUIElementPerformAction(l[0], kAXRaiseAction as CFString) } }
+    static func side() {
+        let l = lastTwo(); guard l.count == 2 else { Toast.show("rectangle.split.2x1", "Il faut deux apps ouvertes", seconds: 2); return }; remember(l); let g = optN("place.gap")
+        if let f = AppWindows.frame(l[0]), let s = screen(of: f) {
+            let a = area(s); set(l[0], Zone(w: 0.5).rect(in: a, gap: g), in: a, keep: false); set(l[1], Zone(x: 0.5, w: 0.5).rect(in: a, gap: g), in: a, keep: false)
+            AXUIElementPerformAction(l[1], kAXRaiseAction as CFString); AXUIElementPerformAction(l[0], kAXRaiseAction as CFString)
+        }
+    }
     static func swap() { let l = lastTwo(); guard l.count == 2, let a = AppWindows.frame(l[0]), let b = AppWindows.frame(l[1]) else { return }; remember(l); AppWindows.setFrame(l[0], b); AppWindows.setFrame(l[1], a) }
     static func rescue() {
         guard AXIsProcessTrusted() else { return }
@@ -209,14 +223,21 @@ enum Placer {
         }
         Toast.show("macwindow.badge.plus", n == 0 ? "Aucune fenêtre perdue" : "\(n) fenêtre\(n > 1 ? "s" : "") ramenée\(n > 1 ? "s" : "")", seconds: 2)
     }
-    static func minimizeOthers() { guard let f = front() else { return }; let id = AppWindows.id(f.0); visible(everywhere: true).filter { AppWindows.id($0) != id }.forEach { AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, kCFBooleanTrue) } }
+    static func minimizeOthers() {
+        guard let f = front() else { return }; let id = AppWindows.id(f.0)
+        visible(everywhere: true).filter { AppWindows.id($0) != id }.forEach { AXUIElementSetAttributeValue($0, kAXMinimizedAttribute as CFString, kCFBooleanTrue) }
+    }
 
     /// macOS réserve l'enroulement aux apps elles-mêmes : on réduit la fenêtre à sa hauteur minimale, et on la rétablit.
     private static var rolled: [CGWindowID: CGFloat] = [:]
     static func roll() {
         guard let (w, f, _) = front() else { return }
         let id = AppWindows.id(w)
-        if let h = rolled.removeValue(forKey: id) { AppWindows.setFrame(w, CGRect(x: f.minX, y: f.minY, width: f.width, height: h)) } else { rolled[id] = f.height; AppWindows.setFrame(w, CGRect(x: f.minX, y: f.minY, width: f.width, height: 40)) }
+        if let h = rolled.removeValue(forKey: id) {
+            AppWindows.setFrame(w, CGRect(x: f.minX, y: f.minY, width: f.width, height: h))
+        } else {
+            rolled[id] = f.height; AppWindows.setFrame(w, CGRect(x: f.minX, y: f.minY, width: f.width, height: 40))
+        }
     }
 
     // MARK: Règles
@@ -248,7 +269,9 @@ enum Placer {
                 if let o = NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.path == path }) { whenReady(o) { put(Zone(x: 0.5, w: 0.5), $0) } }
             }
         }
-        if let n = rule("place.offers"), let l = Layouts.shared.list.first(where: { LauncherModel.fold($0.name) == LauncherModel.fold(n) }) { Toast.show("macwindow.on.rectangle", "Disposition « \(l.name) » ?", seconds: 10, button: "Appliquer") { Layouts.shared.apply(l) } }
+        if let n = rule("place.offers"), let l = Layouts.shared.list.first(where: { LauncherModel.fold($0.name) == LauncherModel.fold(n) }) {
+            Toast.show("macwindow.on.rectangle", "Disposition « \(l.name) » ?", seconds: 10, button: "Appliquer") { Layouts.shared.apply(l) }
+        }
     }
     /// Attend la première fenêtre, dix secondes au plus.
     private static func whenReady(_ a: NSRunningApplication, _ tries: Int = 20, _ then: @escaping (AXUIElement) -> Void) {
@@ -340,7 +363,9 @@ final class DragPlace {
 
     private func install() {
         let mask = [CGEventType.leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .rightMouseDragged, .rightMouseUp].reduce(CGEventMask(0)) { $0 | 1 << $1.rawValue }
-        tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask, callback: { _, type, e, _ in DragPlace.shared.grabbed(type, e) ? nil : Unmanaged.passUnretained(e) }, userInfo: nil)
+        tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: mask,
+            callback: { _, type, e, _ in DragPlace.shared.grabbed(type, e) ? nil : Unmanaged.passUnretained(e) }, userInfo: nil)
         guard let tap else { return }
         source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -420,7 +445,9 @@ struct ZoneIcon: View {
                 RoundedRectangle(cornerRadius: 5).strokeBorder(Look.ink.opacity(0.4), lineWidth: 1)
                 ForEach(Array(zones.enumerated()), id: \.offset) { _, z in
                     let r = z.rect(in: CGRect(origin: .zero, size: g.size).insetBy(dx: 2, dy: 2))
-                    RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.75)).overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.4), lineWidth: 0.5) }.frame(width: max(1, r.width), height: max(1, r.height)).offset(x: r.minX, y: r.minY)
+                    RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.75)).overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.4), lineWidth: 0.5) }.frame(
+                        width: max(1, r.width), height: max(1, r.height)
+                    ).offset(x: r.minX, y: r.minY)
                 }
             }
         }
@@ -433,7 +460,9 @@ private struct ZoneBoard: View {
             Color.clear
             ForEach(zones) { z in
                 let r = z.zone.rect(in: area, gap: 6)
-                RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.18)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 2).overlay { Text(z.name).font(.title2.bold()).foregroundStyle(.white).shadow(radius: 4) }.frame(width: r.width, height: r.height).offset(x: r.minX - screen.minX, y: r.minY - screen.minY)
+                RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.18)).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 2).overlay {
+                    Text(z.name).font(.title2.bold()).foregroundStyle(.white).shadow(radius: 4)
+                }.frame(width: r.width, height: r.height).offset(x: r.minX - screen.minX, y: r.minY - screen.minY)
             }
         }
     }
@@ -465,7 +494,10 @@ enum ZoneDraw {
             ZStack(alignment: .topLeading) {
                 Color.black.opacity(0.35)
                 Text("Dessine une zone à la souris. Échap pour annuler.").font(.title2.bold()).foregroundStyle(.white).frame(maxWidth: .infinity).padding(.top, 40)
-                if let r = z.v?.rect(in: CGRect(origin: .zero, size: size)) { RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.35)).strokeBorder(Color.accentColor, lineWidth: 3).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
+                if let r = z.v?.rect(in: CGRect(origin: .zero, size: size)) {
+                    RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.35)).strokeBorder(Color.accentColor, lineWidth: 3).frame(width: r.width, height: r.height).offset(
+                        x: r.minX, y: r.minY)
+                }
             }
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: 4).onChanged { z.v = ZoneDraw.snap($0.startLocation, $0.location, size) }.onEnded { done(ZoneDraw.snap($0.startLocation, $0.location, size)) })
@@ -494,12 +526,28 @@ struct LayoutsSection: View {
                 VStack(alignment: .leading) { Text(x.name); Text("\(x.places.count) fenêtre\(x.places.count > 1 ? "s" : "")").font(.caption).foregroundStyle(.secondary) }
                 Spacer()
                 Button("Appliquer") { l.apply(x) }
-                Button { let m = Pop(); m.add("Mettre à jour avec les fenêtres actuelles") { l.update(x) }; m.add("Créer un raccourci clavier…") { CustomKeys.shared.add(x.name, "disposition:" + x.name) }; m.add("Partager…") { l.share(x) }; m.line(); m.add("Supprimer") { l.list.removeAll { $0.id == x.id } }; m.popUp() } label: { Image(systemName: "ellipsis.circle") }.buttonStyle(.plain).accessibilityLabel("Autres actions")
+                    Button {
+                        let m = Pop(); m.add("Mettre à jour avec les fenêtres actuelles") { l.update(x) }
+                        m.add("Créer un raccourci clavier…") { CustomKeys.shared.add(x.name, "disposition:" + x.name) }; m.add("Partager…") { l.share(x) }; m.line()
+                        m.add("Supprimer") { l.list.removeAll { $0.id == x.id } }; m.popUp()
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }.buttonStyle(.plain).accessibilityLabel("Autres actions")
             } }
             HStack { Button("Enregistrer les fenêtres actuelles…") { l.capture() }; Button("Ouvrir un fichier…") { l.open() } }
         }
         Section("Zones personnalisées") {
-            ForEach($z.list) { $x in HStack { ZoneIcon(zones: [x.zone]).frame(width: 48, height: 32); TextField("", text: $x.name).labelsHidden(); Text(x.screen).font(.caption).foregroundStyle(.secondary); Button("Essayer") { Placer.put(x.zone) }; Button { z.list.removeAll { $0.id == x.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } }
+            ForEach($z.list) { $x in
+                HStack {
+                    ZoneIcon(zones: [x.zone]).frame(width: 48, height: 32); TextField("", text: $x.name).labelsHidden(); Text(x.screen).font(.caption).foregroundStyle(.secondary)
+                    Button("Essayer") { Placer.put(x.zone) }
+                    Button {
+                        z.list.removeAll { $0.id == x.id }
+                    } label: {
+                        Image(systemName: "minus.circle")
+                    }.buttonStyle(.plain).accessibilityLabel("Retirer")
+                }
+            }
             Button("Dessiner une zone…") { ZoneDraw.start() }
         }
     }
@@ -536,13 +584,22 @@ var placeCommands: [Command] {
         cmd("Deux dernières apps côte à côte", "rectangle.split.2x1", "fenetres moitie") { Placer.side() },
         cmd("Échanger les deux dernières fenêtres", "arrow.left.arrow.right.square", "place") { Placer.swap() },
         cmd("Réduire toutes les autres fenêtres", "rectangle.dashed", "minimiser") { Placer.minimizeOthers() },
-        cmd("Fermer toutes les fenêtres de l'app", "xmark.rectangle", "") { if let a = AppMenus.app { let l = AppWindows.list(a); if l.count < 2 || AskMore.confirm("Fermer \(l.count) fenêtres de \(a.localizedName ?? "l'app") ?", "Les documents non enregistrés poseront leur question.", ok: "Fermer") { l.forEach(AppWindows.close) } } },
+        cmd("Fermer toutes les fenêtres de l'app", "xmark.rectangle", "") {
+            if let a = AppMenus.app {
+                let l = AppWindows.list(a)
+                if l.count < 2 || AskMore.confirm("Fermer \(l.count) fenêtres de \(a.localizedName ?? "l'app") ?", "Les documents non enregistrés poseront leur question.", ok: "Fermer") {
+                    l.forEach(AppWindows.close)
+                }
+            }
+        },
         cmd("Retrouver les fenêtres hors écran", "macwindow.badge.plus", "perdue sortie") { Placer.rescue() },
         cmd("Enrouler ou dérouler la fenêtre", "rectangle.topthird.inset.filled", "barre titre") { Placer.roll() },
         cmd("Dessiner une zone de fenêtre…", "rectangle.dashed.badge.record", "zone personnalisee") { ZoneDraw.start() },
         cmd("Palette de placement", "rectangle.3.group", "fenetre zones") { if let f = Placer.front() { Palette.show(f.0, at: NSEvent.mouseLocation) } },
     ]
-    l += (Zones.named.map { ($0.0, $0.1) } + ZoneStore.shared.list.map { ($0.name, $0.zone) }).filter { !["gauche", "droite", "haut", "bas", "plein", "centre"].contains($0.0) }.map { n, z in cmd("Placer : \(n)", "rectangle.inset.filled", "fenetre tiers sixieme neuvieme") { Placer.put(z) } }
+    l += (Zones.named.map { ($0.0, $0.1) } + ZoneStore.shared.list.map { ($0.name, $0.zone) }).filter { !["gauche", "droite", "haut", "bas", "plein", "centre"].contains($0.0) }.map { n, z in
+        cmd("Placer : \(n)", "rectangle.inset.filled", "fenetre tiers sixieme neuvieme") { Placer.put(z) }
+    }
     l += optL("place.sizes").compactMap { s in Zones.size(s).map { z in cmd("Fenêtre \(Int(z.width)) × \(Int(z.height))", "ruler", "taille video capture") { Placer.size(z) } } }
     return l
 }

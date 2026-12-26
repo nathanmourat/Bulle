@@ -121,7 +121,10 @@ final class Prefs: ObservableObject {
     // MARK: Export et import
 
     /// Ce qui ne se transporte pas : suivi interne et historique de batterie.
-    private static let local: Set<String> = ["relances", "historiqueBatterie", "autorisationsVues", "appsRecentes", "demarrages", "demarrage", "macosVu", "minuteursEnCours", "accueilVu", "sansEchec", "habitudes", "habitudesDites", "notifs", "matchVu", "conseilVu"]
+    private static let local: Set<String> = [
+        "relances", "historiqueBatterie", "autorisationsVues", "appsRecentes", "demarrages", "demarrage", "macosVu", "minuteursEnCours", "accueilVu", "sansEchec", "habitudes", "habitudesDites",
+        "notifs", "matchVu", "conseilVu"
+    ]
 
     private static func portable(_ d: [String: Any]) -> [String: Any] { d.filter { !local.contains($0.key) && !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") } }
     static func pack(_ d: UserDefaults, _ domain: String) throws -> Data {

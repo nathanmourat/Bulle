@@ -37,7 +37,9 @@ enum AppMenus {
         AXUIElementSetMessagingTimeout(e, 1)
         let all = element(e, kAXMenuBarAttribute).flatMap { AppWindows.get($0, kAXChildrenAttribute, as: [AXUIElement].self) } ?? []
         let want = names.compactMap { $0 }
-        guard let b = want.isEmpty ? all.first : all.first(where: { want.contains(AppWindows.get($0, kAXTitleAttribute) ?? "") }), let sub = AppWindows.get(b, kAXChildrenAttribute, as: [AXUIElement].self)?.first else { Toast.show("filemenu.and.selection", "Ce menu n'existe pas ici"); return }
+        guard let b = want.isEmpty ? all.first : all.first(where: { want.contains(AppWindows.get($0, kAXTitleAttribute) ?? "") }),
+            let sub = AppWindows.get(b, kAXChildrenAttribute, as: [AXUIElement].self)?.first
+        else { Toast.show("filemenu.and.selection", "Ce menu n'existe pas ici"); return }
         let m = MirrorMenu(sub, app.bundleIdentifier ?? "", [AppWindows.get(b, kAXTitleAttribute) ?? ""])
         fontSize(m)
         m.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)

@@ -131,7 +131,15 @@ final class Clipboard: ObservableObject {
         saving = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: w)
     }
-    func restore() { guard opt("clip.keep"), items.isEmpty else { return }; DispatchQueue.global(qos: .utility).async { let l = ClipVault.read(); DispatchQueue.main.async { self.items += l.filter { x in !self.items.contains { $0.content == x.content } }; self.trim() } } }
+    func restore() {
+        guard opt("clip.keep"), items.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let l = ClipVault.read()
+            DispatchQueue.main.async {
+                self.items += l.filter { x in !self.items.contains { $0.content == x.content } }; self.trim()
+            }
+        }
+    }
     func remove(_ c: Clip) { items.removeAll { $0.id == c.id }; pins.removeAll { $0.id == c.id }; persist() }
     /// Oublie la dernière copie, dans Bulle et dans macOS.
     func forgetLast() { guard !items.isEmpty else { return }; items.removeFirst(); NSPasteboard.general.clearContents(); count = NSPasteboard.general.changeCount; persist(); Toast.show("delete.left", "Dernière copie effacée", seconds: 2) }

@@ -69,17 +69,38 @@ struct ReviserView: View {
     @ObservedObject private var cards = Cards.shared
     var body: some View {
         VStack(spacing: 14) {
-            HStack { Text(r.card?.deck ?? "Révision").lineLimit(1); Spacer(); Text(cards.due.isEmpty ? "" : "Encore \(cards.due.count)").monospacedDigit(); Button { Reviser.hide() } label: { Image(systemName: "xmark.circle.fill") }.buttonStyle(PressStyle()).accessibilityLabel("Fermer la révision") }.font(.bulle(size: 12, weight: .medium)).opacity(0.75)
+            HStack {
+                Text(r.card?.deck ?? "Révision").lineLimit(1); Spacer(); Text(cards.due.isEmpty ? "" : "Encore \(cards.due.count)").monospacedDigit()
+                Button {
+                    Reviser.hide()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }.buttonStyle(PressStyle()).accessibilityLabel("Fermer la révision")
+            }.font(.bulle(size: 12, weight: .medium)).opacity(0.75)
             if let c = r.card {
-                ScrollView { VStack(spacing: 14) { CardFace(text: c.front, pic: c.pic).font(.bulle(size: 24, weight: .semibold)); if r.shown { Divider(); CardFace(text: c.back, pic: c.picBack).font(.bulle(size: 20)) } }.frame(maxWidth: .infinity).padding(.vertical, 8) }.defaultScrollAnchor(.center)
+                ScrollView {
+                    VStack(spacing: 14) {
+                        CardFace(text: c.front, pic: c.pic).font(.bulle(size: 24, weight: .semibold)); if r.shown { Divider(); CardFace(text: c.back, pic: c.picBack).font(.bulle(size: 20)) }
+                    }.frame(maxWidth: .infinity).padding(.vertical, 8)
+                }.defaultScrollAnchor(.center)
                 if r.shown { HStack(spacing: 10) { key("1", "À revoir") { r.press("1") }; key("2", "Su") { r.press("2") } } } else { key("Espace", "Voir la réponse") { r.press(" ") } }
             } else {
-                Spacer(); Image(systemName: "checkmark.circle").font(.system(size: 40)); Text(cards.list.isEmpty ? "Aucune fiche. Crées-en dans « Fiches de révision »." : r.done > 0 ? "Fini : \(r.good) sues sur \(r.done)." : "Rien à revoir aujourd'hui.").font(.bulle(size: 18, weight: .semibold)); Spacer()
+                Spacer(); Image(systemName: "checkmark.circle").font(.system(size: 40))
+                Text(cards.list.isEmpty ? "Aucune fiche. Crées-en dans « Fiches de révision »." : r.done > 0 ? "Fini : \(r.good) sues sur \(r.done)." : "Rien à revoir aujourd'hui.").font(
+                    .bulle(size: 18, weight: .semibold))
+                Spacer()
             }
             Text("Z : revenir à la fiche d'avant. Échap : finir.").font(.bulle(size: 11)).opacity(0.6)
         }.foregroundStyle(.white).padding(20).background(.black.opacity(0.82), in: .rect(cornerRadius: 26)).overlay(RoundedRectangle(cornerRadius: 26).stroke(.white.opacity(0.16)))
     }
     private func key(_ k: String, _ t: String, _ a: @escaping () -> Void) -> some View {
-        Button { a() } label: { HStack(spacing: 8) { Text(k).font(.bulle(size: 11, weight: .bold)).padding(.horizontal, 7).padding(.vertical, 3).background(.white.opacity(0.18), in: .rect(cornerRadius: 6)); Text(t).font(.bulle(size: 14, weight: .semibold)) }.frame(maxWidth: .infinity).frame(height: 42).background(.white.opacity(0.1), in: .rect(cornerRadius: 14)) }.buttonStyle(PressStyle())
+        Button {
+            a()
+        } label: {
+            HStack(spacing: 8) {
+                Text(k).font(.bulle(size: 11, weight: .bold)).padding(.horizontal, 7).padding(.vertical, 3).background(.white.opacity(0.18), in: .rect(cornerRadius: 6))
+                Text(t).font(.bulle(size: 14, weight: .semibold))
+            }.frame(maxWidth: .infinity).frame(height: 42).background(.white.opacity(0.1), in: .rect(cornerRadius: 14))
+        }.buttonStyle(PressStyle())
     }
 }

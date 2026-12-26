@@ -15,7 +15,8 @@ let planOptions = OptGroup(name: "Agenda et notes", symbol: "calendar", list: [
     pick("plan.by", "Moyen de transport", "", ["Voiture", "À pied", "Transports en commun"]),
     field("plan.dayStart", "Début de ta journée", "Pour chercher un créneau libre.", "08:00"), field("plan.dayEnd", "Fin de ta journée", "", "19:00"),
     rows("plan.apps", "Rappels liés à une app", "App = texte. Affiché à l'ouverture de l'app."),
-    num("pomo.work", "Pomodoro : travail", "", 25, 5...90, 5, "min"), num("pomo.rest", "Pomodoro : pause", "", 5, 1...30, 1, "min"), num("pomo.long", "Pomodoro : longue pause", "", 15, 5...60, 5, "min"), num("pomo.count", "Séances avant la longue pause", "", 4, 2...8),
+        num("pomo.work", "Pomodoro : travail", "", 25, 5...90, 5, "min"), num("pomo.rest", "Pomodoro : pause", "", 5, 1...30, 1, "min"),
+        num("pomo.long", "Pomodoro : longue pause", "", 15, 5...60, 5, "min"), num("pomo.count", "Séances avant la longue pause", "", 4, 2...8),
     tog("pomo.focus", "Basculer Concentration avec le Pomodoro", "Utilise le raccourci choisi dans les réglages."),
     rows("pomo.sites", "Sites bloqués pendant le travail", "Un nom de site par ligne. Le navigateur se masque quand son onglet actif y est."),
     tog("pomo.dark", "Assombrir l'écran pendant la pause", "Un bouton permet de passer la pause."),
@@ -36,7 +37,8 @@ let planOptions = OptGroup(name: "Agenda et notes", symbol: "calendar", list: [
 
 enum Phrase {
     struct Plan: Equatable { var title: String; var start: Date; var minutes: Int; var allDay: Bool }
-    static let days = ["lundi": 2, "mardi": 3, "mercredi": 4, "jeudi": 5, "vendredi": 6, "samedi": 7, "dimanche": 1], months = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
+    static let days = ["lundi": 2, "mardi": 3, "mercredi": 4, "jeudi": 5, "vendredi": 6, "samedi": 7, "dimanche": 1],
+        months = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
     /// « TD thermique jeudi 14h-16h », « dentiste demain à 9h30 », « rendu le 12 mars ».
     static func parse(_ raw: String, now: Date = Date()) -> Plan? {
         let c = Calendar.current; var words = raw.split(separator: " ").map(String.init), day: Date?, from: Int?, to: Int?, i = 0; let today = c.startOfDay(for: now)
@@ -45,11 +47,19 @@ enum Phrase {
         while i < words.count {
             var n = 0; let w = f(i)
             if day == nil {
-                if w == "aujourd'hui" || w == "aujourd’hui" { day = today; n = 1 } else if w == "demain" { day = c.date(byAdding: .day, value: 1, to: today); n = 1 } else if w == "apres-demain" { day = c.date(byAdding: .day, value: 2, to: today); n = 1 }
+                if w == "aujourd'hui" || w == "aujourd’hui" {
+                    day = today; n = 1
+                } else if w == "demain" {
+                    day = c.date(byAdding: .day, value: 1, to: today); n = 1
+                } else if w == "apres-demain" {
+                    day = c.date(byAdding: .day, value: 2, to: today); n = 1
+                }
                 else if let d = days[w] { var k = (d - c.component(.weekday, from: now) + 7) % 7; if k == 0 { k = 7 }; n = 1; if f(i + 1) == "prochain" { n = 2 }; day = c.date(byAdding: .day, value: k, to: today) }
                 else if w == "dans", let k = Int(f(i + 1)), f(i + 2).hasPrefix("jour") { day = c.date(byAdding: .day, value: k, to: today); n = 3 }
                 else { let s = w == "le" ? 1 : 0
-                    if let d = Int(f(i + s).replacingOccurrences(of: "1er", with: "1")), (1...31).contains(d), let m = months.firstIndex(of: f(i + s + 1)) { let y = Int(f(i + s + 2)).flatMap { $0 > 2000 && $0 < 2200 ? $0 : nil }; day = date(d, m + 1, y); n = s + 2 + (y == nil ? 0 : 1) }
+                    if let d = Int(f(i + s).replacingOccurrences(of: "1er", with: "1")), (1...31).contains(d), let m = months.firstIndex(of: f(i + s + 1)) {
+                        let y = Int(f(i + s + 2)).flatMap { $0 > 2000 && $0 < 2200 ? $0 : nil }; day = date(d, m + 1, y); n = s + 2 + (y == nil ? 0 : 1)
+                    }
                     else if let x = f(i + s).wholeMatch(of: /(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/), let d = Int(x.1), let m = Int(x.2) { day = date(d, m, x.3.flatMap { Int($0) }); if day != nil { n = s + 1 } }
                 }
             }
@@ -58,7 +68,11 @@ enum Phrase {
                 else if let a = clock(f(i + s)) { from = a; n = s + 1; if ["a", "-"].contains(f(i + n)), let b = clock(f(i + n + 1)) { to = b; n += 2 } } }
             if n > 0 { words.removeSubrange(i..<min(i + n, words.count)) } else { i += 1 }
         }
-        func date(_ d: Int, _ m: Int, _ y: Int?) -> Date? { guard (1...12).contains(m) else { return nil }; let base = y ?? c.component(.year, from: now); guard let r = c.date(from: DateComponents(year: base, month: m, day: d)), c.component(.day, from: r) == d else { return nil }; return y == nil && r < today ? c.date(from: DateComponents(year: base + 1, month: m, day: d)) : r }
+        func date(_ d: Int, _ m: Int, _ y: Int?) -> Date? {
+            guard (1...12).contains(m) else { return nil }; let base = y ?? c.component(.year, from: now)
+            guard let r = c.date(from: DateComponents(year: base, month: m, day: d)), c.component(.day, from: r) == d else { return nil }
+            return y == nil && r < today ? c.date(from: DateComponents(year: base + 1, month: m, day: d)) : r
+        }
         guard day != nil || from != nil else { return nil }
         let title = words.joined(separator: " ").trimmingCharacters(in: .whitespaces); guard !title.isEmpty else { return nil }
         guard let from else { return Plan(title: title, start: day!, minutes: 1440, allDay: true) }
@@ -78,7 +92,10 @@ enum Phrase {
 
 extension Agenda {
     var calendars: [EKCalendar]? { let h = Set(optL("plan.hidden").map(LauncherModel.fold)); return h.isEmpty ? nil : store.calendars(for: .event).filter { !h.contains(LauncherModel.fold($0.title)) } }
-    func events(_ a: Date, _ b: Date) -> [EKEvent] { guard eventsAllowed else { return [] }; if let c = calendars, c.isEmpty { return [] }; return store.events(matching: store.predicateForEvents(withStart: a, end: b, calendars: calendars)).filter { $0.status != .canceled } }
+    func events(_ a: Date, _ b: Date) -> [EKEvent] {
+        guard eventsAllowed else { return [] }; if let c = calendars, c.isEmpty { return [] }
+        return store.events(matching: store.predicateForEvents(withStart: a, end: b, calendars: calendars)).filter { $0.status != .canceled }
+    }
     func remind(_ title: String, _ at: Date?, list: String? = nil, place: (String, CLLocation)? = nil) {
         guard remindersAllowed else { askReminders(); return }
         let r = EKReminder(eventStore: store); r.title = title
@@ -91,7 +108,10 @@ extension Agenda {
         let d = Date().addingTimeInterval(minutes * 60); r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: d); r.alarms?.forEach(r.removeAlarm); r.addAlarm(EKAlarm(absoluteDate: d))
         if (try? store.save(r, commit: true)) != nil { Toast.show("clock.arrow.circlepath", "Reporté à \(d.formatted(date: .omitted, time: .shortened))", seconds: 3); loadDay() }
     }
-    func snoozeMenu(_ r: EKReminder) { let m = Pop(); for (n, v) in [("Dans 15 minutes", 15.0), ("Dans une heure", 60), ("Dans 3 heures", 180), ("Demain", 1440)] { m.add(n) { self.snooze(r, v) } }; m.line(); m.add("Terminé") { self.complete(r) }; m.popUp() }
+    func snoozeMenu(_ r: EKReminder) {
+        let m = Pop(); for (n, v) in [("Dans 15 minutes", 15.0), ("Dans une heure", 60), ("Dans 3 heures", 180), ("Demain", 1440)] { m.add(n) { self.snooze(r, v) } }; m.line()
+        m.add("Terminé") { self.complete(r) }; m.popUp()
+    }
     private func hour(_ k: String, _ d: Date) -> Date { let p = optS(k).split(separator: ":").compactMap { Int($0) }; return Calendar.current.date(bySettingHour: min(p.first ?? 8, 23), minute: min(p[safe: 1] ?? 0, 59), second: 0, of: d)! }
     /// Créneaux libres des jours ouvrés à venir.
     func gaps(_ minutes: Double, days: Int = 7, weekend: Bool = false) -> [(Date, Date)] {
@@ -117,7 +137,11 @@ extension Agenda {
     func watch() {
         guard let n = next else { return }
         let left = n.start.timeIntervalSinceNow / 60, ahead = optN("plan.alert"), k = n.title + n.start.description
-        if ahead > 0, left > 0, left <= ahead, Self.warned.insert(k).inserted { Self.veils = NSScreen.screens.map { s in let v = Veil(s.frame, clicks: true, AlertView(n: n)); v.keys = true; v.escape = Self.dismiss; v.orderFrontRegardless(); return v }; Self.veils.first?.makeKey() }
+        if ahead > 0, left > 0, left <= ahead, Self.warned.insert(k).inserted {
+            Self.veils = NSScreen.screens.map { s in
+                let v = Veil(s.frame, clicks: true, AlertView(n: n)); v.keys = true; v.escape = Self.dismiss; v.orderFrontRegardless(); return v
+            }; Self.veils.first?.makeKey()
+        }
         if opt("plan.travel"), let p = n.place, n.link == nil, left > 0, left < 180, !Self.warned.contains("trajet" + k), Int(left) % 10 == 0 || left < 30 { travel(p, n, k) }
     }
     static func dismiss() { veils.forEach { $0.close() }; veils = [] }
@@ -130,13 +154,25 @@ extension Agenda {
             MKDirections(request: q).calculateETA { e, _ in
                 guard let e else { return }
                 let go = n.start.addingTimeInterval(-e.expectedTravelTime - 300)
-                if go.timeIntervalSinceNow < 600, Self.warned.insert("trajet" + k).inserted { Toast.show("figure.walk", go < Date() ? "Pars maintenant pour « \(n.title) » : \(Int(e.expectedTravelTime / 60)) min de trajet" : "Départ à \(go.formatted(date: .omitted, time: .shortened)) pour « \(n.title) »", seconds: 15) }
+                if go.timeIntervalSinceNow < 600, Self.warned.insert("trajet" + k).inserted {
+                    Toast.show(
+                        "figure.walk",
+                        go < Date()
+                            ? "Pars maintenant pour « \(n.title) » : \(Int(e.expectedTravelTime / 60)) min de trajet"
+                            : "Départ à \(go.formatted(date: .omitted, time: .shortened)) pour « \(n.title) »", seconds: 15)
+                }
             }
         }
     }
     private struct AlertView: View { let n: Next; var body: some View { ZStack { Color.black.opacity(0.82); VStack(spacing: 22) {
         Text(n.title).font(.bulle(size: 54, weight: .bold)).multilineTextAlignment(.center); Text("\(Agenda.when(n.start, now: Date()))" + (n.place.map { " · \($0)" } ?? "")).font(.title)
-        HStack(spacing: 16) { if let l = n.link { Button("Rejoindre") { NSWorkspace.shared.open(l); Agenda.dismiss() }.controlSize(.extraLarge).keyboardShortcut(.defaultAction) }; Button("Fermer") { Agenda.dismiss() }.controlSize(.extraLarge).keyboardShortcut(.cancelAction) }
+                    HStack(spacing: 16) {
+                        if let l = n.link {
+                            Button("Rejoindre") {
+                                NSWorkspace.shared.open(l); Agenda.dismiss()
+                            }.controlSize(.extraLarge).keyboardShortcut(.defaultAction)
+                        }; Button("Fermer") { Agenda.dismiss() }.controlSize(.extraLarge).keyboardShortcut(.cancelAction)
+                    }
     }.foregroundStyle(.white).padding(60) } } }
 }
 struct WeekView: View {
@@ -146,17 +182,41 @@ struct WeekView: View {
     var body: some View {
         let c = Calendar.current, l = Agenda.shared.events(from.v, c.date(byAdding: .day, value: 7, to: from.v)!)
         VStack {
-            HStack { Button { from.v = c.date(byAdding: .day, value: -7, to: from.v)! } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Semaine précédente"); Text("Semaine du \(from.v.formatted(.dateTime.day().month(.wide)))").font(.headline); Button { from.v = c.date(byAdding: .day, value: 7, to: from.v)! } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Semaine suivante"); Spacer(); Button("Aujourd'hui") { from.v = Studies.monday } }
+            HStack {
+                Button {
+                    from.v = c.date(byAdding: .day, value: -7, to: from.v)!
+                } label: {
+                    Image(systemName: "chevron.left")
+                }.accessibilityLabel("Semaine précédente"); Text("Semaine du \(from.v.formatted(.dateTime.day().month(.wide)))").font(.headline)
+                Button {
+                    from.v = c.date(byAdding: .day, value: 7, to: from.v)!
+                } label: {
+                    Image(systemName: "chevron.right")
+                }.accessibilityLabel("Semaine suivante"); Spacer(); Button("Aujourd'hui") { from.v = Studies.monday }
+            }
             GeometryReader { g in
                 let w = (g.size.width - 40) / 7, h = (g.size.height - 44) / CGFloat(end - start)
                 ZStack(alignment: .topLeading) {
-                    ForEach(start..<end, id: \.self) { x in Text("\(x) h").font(.caption2).foregroundStyle(.secondary).offset(y: 40 + CGFloat(x - start) * h); Rectangle().fill(.gray.opacity(0.18)).frame(height: 1).offset(x: 34, y: 46 + CGFloat(x - start) * h) }
+                    ForEach(start..<end, id: \.self) { x in
+                        Text("\(x) h").font(.caption2).foregroundStyle(.secondary).offset(y: 40 + CGFloat(x - start) * h)
+                        Rectangle().fill(.gray.opacity(0.18)).frame(height: 1).offset(x: 34, y: 46 + CGFloat(x - start) * h)
+                    }
                     ForEach(0..<7, id: \.self) { i in
                         let d = c.date(byAdding: .day, value: i, to: from.v)!, mine = l.filter { !$0.isAllDay && c.isDate($0.startDate, inSameDayAs: d) }
-                        VStack(spacing: 1) { Text(d.formatted(.dateTime.weekday(.abbreviated).day())).font(.caption.bold()).foregroundStyle(c.isDateInToday(d) ? Color.accentColor : .primary); Text(l.filter { $0.isAllDay && $0.startDate < d.addingTimeInterval(86000) && $0.endDate > d }.compactMap(\.title).joined(separator: ", ")).font(.caption2).lineLimit(1) }.frame(width: w - 4).offset(x: 38 + CGFloat(i) * w)
+                        VStack(spacing: 1) {
+                            Text(d.formatted(.dateTime.weekday(.abbreviated).day())).font(.caption.bold()).foregroundStyle(c.isDateInToday(d) ? Color.accentColor : .primary)
+                            Text(l.filter { $0.isAllDay && $0.startDate < d.addingTimeInterval(86000) && $0.endDate > d }.compactMap(\.title).joined(separator: ", ")).font(.caption2).lineLimit(1)
+                        }.frame(width: w - 4).offset(x: 38 + CGFloat(i) * w)
                         ForEach(Array(mine.enumerated()), id: \.offset) { k, e in
-                            let a = Double(c.component(.hour, from: e.startDate)) + Double(c.component(.minute, from: e.startDate)) / 60, len = max(0.45, e.endDate.timeIntervalSince(e.startDate) / 3600), same = mine.filter { $0.startDate < e.endDate && $0.endDate > e.startDate }, n = CGFloat(max(1, same.count)), p = CGFloat(same.firstIndex(of: e) ?? 0)
-                            VStack(alignment: .leading, spacing: 0) { Text(e.title ?? "").font(.caption.bold()); if let s = e.location?.nilIfEmpty { Text(s).font(.caption2) } }.lineLimit(2).padding(3).frame(width: (w - 5) / n, height: max(16, CGFloat(len) * h - 2), alignment: .topLeading).background(Color(nsColor: e.calendar?.color ?? .systemBlue).opacity(0.35), in: .rect(cornerRadius: 5)).offset(x: 38 + CGFloat(i) * w + p * (w - 5) / n, y: 46 + CGFloat(max(a, Double(start)) - Double(start)) * h).help("\(e.startDate.formatted(date: .omitted, time: .shortened)) à \(e.endDate.formatted(date: .omitted, time: .shortened))")
+                            let a = Double(c.component(.hour, from: e.startDate)) + Double(c.component(.minute, from: e.startDate)) / 60,
+                                len = max(0.45, e.endDate.timeIntervalSince(e.startDate) / 3600), same = mine.filter { $0.startDate < e.endDate && $0.endDate > e.startDate },
+                                n = CGFloat(max(1, same.count)), p = CGFloat(same.firstIndex(of: e) ?? 0)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(e.title ?? "").font(.caption.bold()); if let s = e.location?.nilIfEmpty { Text(s).font(.caption2) }
+                            }.lineLimit(2).padding(3).frame(width: (w - 5) / n, height: max(16, CGFloat(len) * h - 2), alignment: .topLeading).background(
+                                Color(nsColor: e.calendar?.color ?? .systemBlue).opacity(0.35), in: .rect(cornerRadius: 5)
+                            ).offset(x: 38 + CGFloat(i) * w + p * (w - 5) / n, y: 46 + CGFloat(max(a, Double(start)) - Double(start)) * h).help(
+                                "\(e.startDate.formatted(date: .omitted, time: .shortened)) à \(e.endDate.formatted(date: .omitted, time: .shortened))")
                         }
                     }
                 }
@@ -170,15 +230,35 @@ struct WeekView: View {
 enum TimerMore {
     private static let key = "minuteursEnCours"
     struct Kept: Codable, Equatable { var label = "", end = 0.0, total = 0.0, pomodoro = false, round = 0, working = false }
-    static func save(_ l: [Countdown.Item], round: Int, working: Bool) { if !Countdown.silent { UserDefaults.standard.set(try? JSONEncoder().encode(l.map { Kept(label: $0.label, end: $0.end.timeIntervalSince1970, total: $0.total, pomodoro: $0.pomodoro, round: round, working: working) }), forKey: key) } }
-    static func restore() { guard let d = UserDefaults.standard.data(forKey: key), let l = try? JSONDecoder().decode([Kept].self, from: d) else { return }; for k in l where k.end > Date().timeIntervalSince1970 { Countdown.shared.resume(k) } }
+    static func save(_ l: [Countdown.Item], round: Int, working: Bool) {
+        if !Countdown.silent {
+            UserDefaults.standard.set(
+                try? JSONEncoder().encode(l.map { Kept(label: $0.label, end: $0.end.timeIntervalSince1970, total: $0.total, pomodoro: $0.pomodoro, round: round, working: working) }), forKey: key)
+        }
+    }
+    static func restore() {
+        guard let d = UserDefaults.standard.data(forKey: key), let l = try? JSONDecoder().decode([Kept].self, from: d) else { return }
+        for k in l where k.end > Date().timeIntervalSince1970 { Countdown.shared.resume(k) }
+    }
     static func ring() {
         let n = ["Glass", "Ping", "Submarine", "Basso", ""][optI("timer.sound")]
         if !Countdown.silent, !n.isEmpty { for k in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 1.2) { NSSound(named: n)?.play() } } }
-        if opt("timer.flash") { let v = NSScreen.screens.map { Veil($0.frame, Color.orange.opacity(0.35)) }; for k in 0..<6 { DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 0.5) { v.forEach { k % 2 == 0 ? $0.orderFrontRegardless() : $0.orderOut(nil) }; if k == 5 { v.forEach { $0.close() } } } } }
+        if opt("timer.flash") {
+            let v = NSScreen.screens.map { Veil($0.frame, Color.orange.opacity(0.35)) }
+            for k in 0..<6 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 0.5) {
+                    v.forEach { k % 2 == 0 ? $0.orderFrontRegardless() : $0.orderOut(nil) }; if k == 5 { v.forEach { $0.close() } }
+                }
+            }
+        }
     }
     /// « Montage 20 ; Mesures 60 »
-    static func chain(_ s: String) -> [(String, Double)] { s.split(separator: ";").compactMap { x in let w = x.split(separator: " ").map(String.init); guard let m = w.last.flatMap({ Double(fr: $0) }), m > 0 else { return nil }; return (w.dropLast().joined(separator: " ").nilIfEmpty ?? "Étape", m) } }
+    static func chain(_ s: String) -> [(String, Double)] {
+        s.split(separator: ";").compactMap { x in
+            let w = x.split(separator: " ").map(String.init); guard let m = w.last.flatMap({ Double(fr: $0) }), m > 0 else { return nil }
+            return (w.dropLast().joined(separator: " ").nilIfEmpty ?? "Étape", m)
+        }
+    }
     static var steps: [(String, Double)] = []
     static func run(_ s: String) { steps = chain(s); step() }
     static func step() { guard !steps.isEmpty else { return }; let s = steps.removeFirst(); Countdown.shared.start(minutes: s.1, label: s.0, step: true) }
@@ -191,7 +271,18 @@ enum TimerMore {
         veils = NSScreen.screens.map { let v = Veil($0.frame, clicks: true, RestView()); v.keys = true; v.escape = end; v.orderFrontRegardless(); return v }
     }
     static func end() { veils.forEach { $0.close() }; veils = [] }
-    private struct RestView: View { @ObservedObject private var c = Countdown.shared; var body: some View { ZStack { Color.black.opacity(0.88); VStack(spacing: 20) { Text("Pause").font(.bulle(size: 60, weight: .bold)); if let i = c.items.first(where: \.pomodoro) { Text(c.left(i)).font(.largeTitle).monospacedDigit() }; Text("Lève-toi, bois un verre d'eau, regarde au loin."); Button("Passer") { TimerMore.end() }.controlSize(.large) }.foregroundStyle(.white) } } }
+    private struct RestView: View {
+        @ObservedObject private var c = Countdown.shared
+        var body: some View {
+            ZStack {
+                Color.black.opacity(0.88)
+                VStack(spacing: 20) {
+                    Text("Pause").font(.bulle(size: 60, weight: .bold)); if let i = c.items.first(where: \.pomodoro) { Text(c.left(i)).font(.largeTitle).monospacedDigit() }
+                    Text("Lève-toi, bois un verre d'eau, regarde au loin."); Button("Passer") { TimerMore.end() }.controlSize(.large)
+                }.foregroundStyle(.white)
+            }
+        }
+    }
 
     private static var eyes = Date(), stand = Date(), rang = ""
     static func minute() {
@@ -203,8 +294,16 @@ enum TimerMore {
         if rang != stamp, let a = optPairs("plan.alarms").first(where: { Alarm.minutes($0.0) == m }) { rang = stamp; Alarm.ring(a.1) }
         if Countdown.shared.isWorking { block() }
     }
-    private static let browsers = ["com.apple.Safari": "URL of front document", "com.google.Chrome": "URL of active tab of front window", "com.brave.Browser": "URL of active tab of front window", "com.microsoft.edgemac": "URL of active tab of front window", "company.thebrowser.Browser": "URL of active tab of front window"]
-    static func blocked(_ url: String, _ l: [String]) -> Bool { guard let h = URL(string: url)?.host?.lowercased() else { return false }; return l.contains { let s = $0.lowercased().replacingOccurrences(of: "www.", with: ""); return h == s || h.hasSuffix("." + s) } }
+    private static let browsers = [
+        "com.apple.Safari": "URL of front document", "com.google.Chrome": "URL of active tab of front window", "com.brave.Browser": "URL of active tab of front window",
+        "com.microsoft.edgemac": "URL of active tab of front window", "company.thebrowser.Browser": "URL of active tab of front window"
+    ]
+    static func blocked(_ url: String, _ l: [String]) -> Bool {
+        guard let h = URL(string: url)?.host?.lowercased() else { return false }
+        return l.contains {
+            let s = $0.lowercased().replacingOccurrences(of: "www.", with: ""); return h == s || h.hasSuffix("." + s)
+        }
+    }
     static func block() {
         let l = optL("pomo.sites"); guard !l.isEmpty, Countdown.shared.isWorking, let a = NSWorkspace.shared.frontmostApplication, let id = a.bundleIdentifier, let q = browsers[id] else { return }
         Run.script("tell application id \"\(id)\" to return \(q)") { if let u = $0?.stringValue, blocked(u, l) { a.hide(); Toast.show("hand.raised", "Site bloqué pendant le Pomodoro", seconds: 4) } }
@@ -231,8 +330,21 @@ struct Stopwatch: View {
     private func now(_ d: Date) -> Double { kept.v + (start.v.map { d.timeIntervalSince($0) } ?? 0) }
     var body: some View { VStack(spacing: 14) {
         TimelineView(.animation(minimumInterval: 0.05, paused: start.v == nil)) { t in Text(Self.text(now(max(t.date, Date())))).font(.bulle(size: 46, weight: .light)).monospacedDigit() }
-        HStack { Button(start.v == nil ? "Démarrer" : "Arrêter") { if let s = start.v { kept.v += Date().timeIntervalSince(s); start.v = nil } else { start.v = Date() } }.keyboardShortcut(.space, modifiers: []); Button("Tour") { laps.v.append(now(Date())) }.disabled(start.v == nil).keyboardShortcut(.return, modifiers: []); Button("Remettre à zéro") { start.v = nil; kept.v = 0; laps.v = [] } }
-        List { ForEach(Array(laps.v.enumerated()).reversed(), id: \.offset) { i, v in HStack { Text("Tour \(i + 1)"); Spacer(); Text(Self.text(v - (i > 0 ? laps.v[i - 1] : 0))).monospacedDigit(); Text(Self.text(v)).monospacedDigit().foregroundStyle(.secondary) } } }.scrollContentBackground(.hidden)
+            HStack {
+                Button(start.v == nil ? "Démarrer" : "Arrêter") { if let s = start.v { kept.v += Date().timeIntervalSince(s); start.v = nil } else { start.v = Date() } }.keyboardShortcut(
+                    .space, modifiers: [])
+                Button("Tour") { laps.v.append(now(Date())) }.disabled(start.v == nil).keyboardShortcut(.return, modifiers: [])
+                Button("Remettre à zéro") {
+                    start.v = nil; kept.v = 0; laps.v = []
+                }
+            }
+            List {
+                ForEach(Array(laps.v.enumerated()).reversed(), id: \.offset) { i, v in
+                    HStack {
+                        Text("Tour \(i + 1)"); Spacer(); Text(Self.text(v - (i > 0 ? laps.v[i - 1] : 0))).monospacedDigit(); Text(Self.text(v)).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+            }.scrollContentBackground(.hidden)
         Button("Copier les tours") { Clipboard.shared.copy(laps.v.map(Self.text).joined(separator: "\n")) }.disabled(laps.v.isEmpty)
     } }
 }
@@ -246,14 +358,20 @@ final class Notebook: ObservableObject {
     @Published var current: URL?
     @Published var text = "" { didSet { if !loading, text != oldValue { changed() } } }
     private var loading = false, pending: DispatchWorkItem?, saved: [String: Date] = [:], opened = Set<String>()
-    static var folder: URL { let f = NSString(string: optS("note.folder")).expandingTildeInPath; let u = f.isEmpty ? Store.folder.appending(path: "Notes") : URL(fileURLWithPath: f); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }
+    static var folder: URL {
+        let f = NSString(string: optS("note.folder")).expandingTildeInPath; let u = f.isEmpty ? Store.folder.appending(path: "Notes") : URL(fileURLWithPath: f)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u
+    }
     static func clean(_ s: String) -> String { String(s.map { "/:\\?*|\"<>".contains($0) ? "-" : $0 }).trimmingCharacters(in: CharacterSet(charactersIn: ". ")).prefix(90).description }
 
     func reload() {
         let l = (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles)) ?? []
         items = l.filter { ["md", "coffre"].contains($0.pathExtension) }.map { Item(url: $0, date: (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }.sorted { $0.date > $1.date }
     }
-    func matching(_ q: String) -> [Item] { let q = LauncherModel.fold(q); return q.isEmpty ? items : items.filter { LauncherModel.fold($0.title).contains(q) || !$0.locked && LauncherModel.fold((try? String(contentsOf: $0.url, encoding: .utf8)) ?? "").contains(q) } }
+    func matching(_ q: String) -> [Item] {
+        let q = LauncherModel.fold(q)
+        return q.isEmpty ? items : items.filter { LauncherModel.fold($0.title).contains(q) || !$0.locked && LauncherModel.fold((try? String(contentsOf: $0.url, encoding: .utf8)) ?? "").contains(q) }
+    }
     func select(_ i: Item) {
         flush()
         func put(_ s: String) { loading = true; text = s; loading = false; current = i.url }
@@ -267,7 +385,11 @@ final class Notebook: ObservableObject {
         pending = nil; guard let u = current else { return }
         version(u)
         let d = Data(text.utf8)
-        if u.pathExtension == "coffre" { guard let k = ClipVault.secret(), let s = ClipVault.seal(d, k) else { Toast.show("lock", "Note non enregistrée : la clé est introuvable"); return }; try? s.write(to: u, options: .atomic) } else if (try? d.write(to: u, options: .atomic)) == nil { Toast.show("xmark.octagon", "La note n'a pas pu être enregistrée") }
+        if u.pathExtension == "coffre" {
+            guard let k = ClipVault.secret(), let s = ClipVault.seal(d, k) else { Toast.show("lock", "Note non enregistrée : la clé est introuvable"); return }; try? s.write(to: u, options: .atomic)
+        } else if (try? d.write(to: u, options: .atomic)) == nil {
+            Toast.show("xmark.octagon", "La note n'a pas pu être enregistrée")
+        }
     }
     private static var past: URL { Store.folder.appending(path: "Versions des notes") }
     /// Une copie de l'ancienne version, au plus toutes les 10 minutes, 30 par note.
@@ -277,7 +399,11 @@ final class Notebook: ObservableObject {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH.mm.ss"; try? FileManager.default.copyItem(at: u, to: d.appending(path: f.string(from: Date()) + "." + u.pathExtension))
         let l = versions(u); for x in l.dropFirst(30) { try? FileManager.default.removeItem(at: x) }
     }
-    func versions(_ u: URL) -> [URL] { ((try? FileManager.default.contentsOfDirectory(at: Self.past.appending(path: u.deletingPathExtension().lastPathComponent), includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent > $1.lastPathComponent } }
+    func versions(_ u: URL) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: Self.past.appending(path: u.deletingPathExtension().lastPathComponent), includingPropertiesForKeys: nil)) ?? []).sorted {
+            $0.lastPathComponent > $1.lastPathComponent
+        }
+    }
 
     /// Ouvre une note, ou la crée avec ce début.
     func open(titled t: String, _ start: String = "", show: Bool = true) {
@@ -291,20 +417,50 @@ final class Notebook: ObservableObject {
         if current?.lastPathComponent == Self.clean(t) + ".md" { flush(); text += (text.hasSuffix("\n") || text.isEmpty ? "" : "\n") + line + "\n"; flush(); return }
         let u = Self.folder.appending(path: Self.clean(t) + ".md"), old = (try? String(contentsOf: u, encoding: .utf8)) ?? "# \(t)\n\n"
         if FileManager.default.fileExists(atPath: u.path), old == "# \(t)\n\n", (try? Data(contentsOf: u).count) ?? 0 > old.utf8.count { Toast.show("xmark.octagon", "Cette note est illisible : rien n'est changé"); return }
-        if (try? Data((old + (old.hasSuffix("\n") ? "" : "\n") + line + "\n").utf8).write(to: u, options: .atomic)) != nil { Toast.show("checkmark", "Ajouté à « \(t) »", seconds: 2) } else { Toast.show("xmark.octagon", "Rien n'a pu être ajouté") }
+        if (try? Data((old + (old.hasSuffix("\n") ? "" : "\n") + line + "\n").utf8).write(to: u, options: .atomic)) != nil {
+            Toast.show("checkmark", "Ajouté à « \(t) »", seconds: 2)
+        } else {
+            Toast.show("xmark.octagon", "Rien n'a pu être ajouté")
+        }
     }
     func lock(_ i: Item) {
         flush(); guard let k = ClipVault.secret() else { return }
         if i.locked { Self.unlock { ok in guard ok, let d = try? Data(contentsOf: i.url), let p = ClipVault.open(d, k) else { return }; self.swap(i, p, "md") } }
-        else if AskMore.confirm("Verrouiller « \(i.title) » ?", "La note sera chiffrée et ne s'ouvrira qu'avec Touch ID ou ton mot de passe, sur ce Mac seulement. Ses anciennes versions vont à la corbeille.", ok: "Verrouiller", danger: false), let d = try? Data(contentsOf: i.url), let s = ClipVault.seal(d, k) { swap(i, s, "coffre"); try? FileManager.default.trashItem(at: Self.past.appending(path: i.title), resultingItemURL: nil) }
+        else if AskMore.confirm(
+            "Verrouiller « \(i.title) » ?", "La note sera chiffrée et ne s'ouvrira qu'avec Touch ID ou ton mot de passe, sur ce Mac seulement. Ses anciennes versions vont à la corbeille.",
+            ok: "Verrouiller", danger: false), let d = try? Data(contentsOf: i.url), let s = ClipVault.seal(d, k)
+        {
+            swap(i, s, "coffre"); try? FileManager.default.trashItem(at: Self.past.appending(path: i.title), resultingItemURL: nil)
+        }
     }
-    private func swap(_ i: Item, _ d: Data, _ e: String) { let n = i.url.deletingPathExtension().appendingPathExtension(e); guard !FileManager.default.fileExists(atPath: n.path), (try? d.write(to: n, options: .atomic)) != nil, (try? Data(contentsOf: n)) == d else { Toast.show("lock", "Rien n'est changé"); return }; try? FileManager.default.removeItem(at: i.url); if current == i.url { current = nil; text = "" }; reload() }
+    private func swap(_ i: Item, _ d: Data, _ e: String) {
+        let n = i.url.deletingPathExtension().appendingPathExtension(e)
+        guard !FileManager.default.fileExists(atPath: n.path), (try? d.write(to: n, options: .atomic)) != nil, (try? Data(contentsOf: n)) == d else { Toast.show("lock", "Rien n'est changé"); return }
+        try? FileManager.default.removeItem(at: i.url); if current == i.url { current = nil; text = "" }; reload()
+    }
     /// Lignes finissant par « = » : le résultat s'écrit derrière.
-    static func compute(_ s: String) -> String { s.components(separatedBy: "\n").map { l in guard let m = l.firstMatch(of: /^(.*?)([^:]+)=\s*$/), let v = Calc.answer(String(m.2).trimmingCharacters(in: .whitespaces)) else { return l }; return l.trimmingCharacters(in: .whitespaces) + " " + v.text }.joined(separator: "\n") }
-    static func toggle(_ s: String, line: Int) -> String { var l = s.components(separatedBy: "\n"); guard l.indices.contains(line) else { return s }; if l[line].contains("- [ ]") { l[line] = l[line].replacingOccurrences(of: "- [ ]", with: "- [x]") } else { l[line] = l[line].replacingOccurrences(of: "- [x]", with: "- [ ]") }; return l.joined(separator: "\n") }
+    static func compute(_ s: String) -> String {
+        s.components(separatedBy: "\n").map { l in
+            guard let m = l.firstMatch(of: /^(.*?)([^:]+)=\s*$/), let v = Calc.answer(String(m.2).trimmingCharacters(in: .whitespaces)) else { return l }
+            return l.trimmingCharacters(in: .whitespaces) + " " + v.text
+        }.joined(separator: "\n")
+    }
+    static func toggle(_ s: String, line: Int) -> String {
+        var l = s.components(separatedBy: "\n"); guard l.indices.contains(line) else { return s }
+        if l[line].contains("- [ ]") { l[line] = l[line].replacingOccurrences(of: "- [ ]", with: "- [x]") } else { l[line] = l[line].replacingOccurrences(of: "- [x]", with: "- [ ]") }
+        return l.joined(separator: "\n")
+    }
     func daily() { let t = Energy.stamp.string(from: Date()); open(titled: t, "# \(Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year()).capitalized)\n\n## À faire\n\n- [ ] \n\n## Notes\n\n") }
     private var day = ""
-    func minute() { let t = Energy.stamp.string(from: Date()); if opt("note.daily"), day != t { day = t; let u = Self.folder.appending(path: t + ".md"); if !FileManager.default.fileExists(atPath: u.path) { try? Data("# \(Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year()).capitalized)\n\n- [ ] \n".utf8).write(to: u); reload() } } }
+    func minute() {
+        let t = Energy.stamp.string(from: Date())
+        if opt("note.daily"), day != t {
+            day = t; let u = Self.folder.appending(path: t + ".md")
+            if !FileManager.default.fileExists(atPath: u.path) {
+                try? Data("# \(Date().formatted(.dateTime.weekday(.wide).day().month(.wide).year()).capitalized)\n\n- [ ] \n".utf8).write(to: u); reload()
+            }
+        }
+    }
     func activated(_ a: NSRunningApplication) {
         let n = a.localizedName ?? ""
         for (k, v) in optPairs("plan.apps") where LauncherModel.fold(k) == LauncherModel.fold(n) && opened.insert("rappel" + n).inserted { Toast.show("bell", v, seconds: 8) }
@@ -325,31 +481,77 @@ struct NotebookView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading) {
                 TextField("Rechercher", text: $q.v).textFieldStyle(.roundedBorder)
-                ScrollView { LazyVStack(alignment: .leading, spacing: 2) { ForEach(n.matching(q.v)) { i in Button { n.select(i) } label: { HStack { if i.locked { Image(systemName: "lock.fill").font(.caption) }; VStack(alignment: .leading) { Text(i.title).lineLimit(1); Text(i.date.formatted(.relative(presentation: .named))).font(.caption2).foregroundStyle(.secondary) }; Spacer() }.padding(6).background(n.current == i.url ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect) }.buttonStyle(.plain) } } }
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(n.matching(q.v)) { i in
+                            Button {
+                                n.select(i)
+                            } label: {
+                                HStack {
+                                    if i.locked { Image(systemName: "lock.fill").font(.caption) }
+                                    VStack(alignment: .leading) {
+                                        Text(i.title).lineLimit(1); Text(i.date.formatted(.relative(presentation: .named))).font(.caption2).foregroundStyle(.secondary)
+                                    }; Spacer()
+                                }.padding(6).background(n.current == i.url ? Color.accentColor.opacity(0.25) : .clear, in: .rect(cornerRadius: 7)).contentShape(.rect)
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }
                 HStack { Button("Nouvelle") { if let t = Ask.text("Titre de la note", "", "") { n.open(titled: t, "# \(t)\n\n", show: false) } }; Button("Du jour") { n.daily() } }
             }.frame(width: 200)
             VStack(alignment: .leading) {
                 if n.current != nil {
                     HStack(spacing: 6) {
                         Picker("", selection: $read.v) { Text("Écrire").tag(false); Text("Lire").tag(true) }.pickerStyle(.segmented).labelsHidden().frame(width: 130)
-                        ForEach([("bold", "**gras**"), ("italic", "*italique*"), ("number", "\n## Titre\n"), ("checklist", "\n- [ ] "), ("list.bullet", "\n- ")], id: \.0) { s, t in Button { n.text += t } label: { Image(systemName: s) }.help(t.trimmingCharacters(in: .whitespacesAndNewlines)).accessibilityLabel(t) }
+                        ForEach([("bold", "**gras**"), ("italic", "*italique*"), ("number", "\n## Titre\n"), ("checklist", "\n- [ ] "), ("list.bullet", "\n- ")], id: \.0) { s, t in
+                            Button {
+                                n.text += t
+                            } label: {
+                                Image(systemName: s)
+                            }.help(t.trimmingCharacters(in: .whitespacesAndNewlines)).accessibilityLabel(t)
+                        }
                         Button { image() } label: { Image(systemName: "photo") }.help("Ajouter une image").accessibilityLabel("Ajouter une image")
                         Button("Calculer") { n.text = Notebook.compute(n.text) }.help("Écrit le résultat des lignes finissant par =")
                         Spacer()
                         Button { more() } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Autres actions")
                     }
-                    if read.v { ScrollView { MarkdownView(text: n.text, folder: Notebook.folder) { n.text = Notebook.toggle(n.text, line: $0) }.frame(maxWidth: .infinity, alignment: .leading) } } else { TextEditor(text: $n.text).font(.bulle(size: 14)).scrollContentBackground(.hidden) }
+                    if read.v {
+                        ScrollView { MarkdownView(text: n.text, folder: Notebook.folder) { n.text = Notebook.toggle(n.text, line: $0) }.frame(maxWidth: .infinity, alignment: .leading) }
+                    } else {
+                        TextEditor(text: $n.text).font(.bulle(size: 14)).scrollContentBackground(.hidden)
+                    }
                 } else { Text("Choisis une note ou crées-en une.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
         }
     }
-    private func image() { guard let u = AskMore.files("Quelle image ?", many: false).first else { return }; let d = Notebook.folder.appending(path: "Images"); try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); let to = FileOps.free(d, u.lastPathComponent); if (try? FileManager.default.copyItem(at: u, to: to)) != nil { n.text += "\n![](Images/\(to.lastPathComponent.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""))\n" } }
+    private func image() {
+        guard let u = AskMore.files("Quelle image ?", many: false).first else { return }; let d = Notebook.folder.appending(path: "Images")
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); let to = FileOps.free(d, u.lastPathComponent)
+        if (try? FileManager.default.copyItem(at: u, to: to)) != nil { n.text += "\n![](Images/\(to.lastPathComponent.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? ""))\n" }
+    }
     private func more() {
         guard let u = n.current, let i = n.items.first(where: { $0.url == u }) else { return }
         let m = Pop(); m.add("Copier vers l'app Notes") { n.toNotes() }; m.add("Montrer dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([u]) }
         m.add(i.locked ? "Retirer le verrou" : "Verrouiller par Touch ID…") { n.lock(i) }
-        if !i.locked { m.sub("Versions précédentes") { s in let l = n.versions(u); if l.isEmpty { s.add("Aucune", enabled: false) {} }; for v in l.prefix(20) { s.add(v.deletingPathExtension().lastPathComponent) { if let t = try? String(contentsOf: v, encoding: .utf8) { ToolText.show("Version du \(v.deletingPathExtension().lastPathComponent)", t); Toast.show("clock.arrow.circlepath", "Reprendre cette version ?", seconds: 15, button: "Reprendre") { n.text = t } } } } } }
-        m.line(); m.add("Mettre à la corbeille…") { if AskMore.confirm("Mettre « \(i.title) » à la corbeille ?", "", ok: "Corbeille", danger: true) { n.flush(); if (try? FileManager.default.trashItem(at: u, resultingItemURL: nil)) != nil { n.current = nil; n.text = ""; n.reload() } } }
+        if !i.locked {
+            m.sub("Versions précédentes") { s in
+                let l = n.versions(u); if l.isEmpty { s.add("Aucune", enabled: false) {} }
+                for v in l.prefix(20) {
+                    s.add(v.deletingPathExtension().lastPathComponent) {
+                        if let t = try? String(contentsOf: v, encoding: .utf8) {
+                            ToolText.show("Version du \(v.deletingPathExtension().lastPathComponent)", t)
+                            Toast.show("clock.arrow.circlepath", "Reprendre cette version ?", seconds: 15, button: "Reprendre") { n.text = t }
+                        }
+                    }
+                }
+            }
+        }
+        m.line()
+        m.add("Mettre à la corbeille…") {
+            if AskMore.confirm("Mettre « \(i.title) » à la corbeille ?", "", ok: "Corbeille", danger: true) {
+                n.flush(); if (try? FileManager.default.trashItem(at: u, resultingItemURL: nil)) != nil { n.current = nil; n.text = ""; n.reload() }
+            }
+        }
         m.popUp()
     }
 }
@@ -360,9 +562,19 @@ struct MarkdownView: View {
     @ViewBuilder private func line(_ i: Int, _ l: String) -> some View {
         let t = l.trimmingCharacters(in: .whitespaces)
         if let m = t.firstMatch(of: /^(#{1,4}) (.+)/) { Text(md(String(m.2))).font([Font.title, .title2, .title3, .headline][m.1.count - 1].bold()) }
-        else if t.hasPrefix("- [ ]") || t.hasPrefix("- [x]") { Button { check(i) } label: { HStack(alignment: .top) { Image(systemName: t.hasPrefix("- [x]") ? "checkmark.square.fill" : "square"); Text(md(String(t.dropFirst(5)))).strikethrough(t.hasPrefix("- [x]")) } }.buttonStyle(.plain) }
+        else if t.hasPrefix("- [ ]") || t.hasPrefix("- [x]") {
+            Button {
+                check(i)
+            } label: {
+                HStack(alignment: .top) {
+                    Image(systemName: t.hasPrefix("- [x]") ? "checkmark.square.fill" : "square"); Text(md(String(t.dropFirst(5)))).strikethrough(t.hasPrefix("- [x]"))
+                }
+            }.buttonStyle(.plain)
+        }
         else if t.hasPrefix("- ") { HStack(alignment: .top) { Text("•"); Text(md(String(t.dropFirst(2)))) } }
-        else if let m = t.firstMatch(of: /^!\[.*\]\((.+)\)$/), let p = String(m.1).removingPercentEncoding, !p.contains("://"), let im = NSImage(contentsOf: folder.appending(path: p)) { Image(nsImage: im).resizable().scaledToFit().frame(maxHeight: 320) }
+        else if let m = t.firstMatch(of: /^!\[.*\]\((.+)\)$/), let p = String(m.1).removingPercentEncoding, !p.contains("://"), let im = NSImage(contentsOf: folder.appending(path: p)) {
+            Image(nsImage: im).resizable().scaledToFit().frame(maxHeight: 320)
+        }
         else { Text(md(l)).textSelection(.enabled) }
     }
     private func md(_ s: String) -> AttributedString { (try? AttributedString(markdown: s, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(s) }
@@ -375,11 +587,33 @@ enum PlanSearch {
         switch head {
         case "evenement", "rdv", "agenda", "cal":
             guard let p = Phrase.parse(rest) else { return [e("plan", "Ajouter au calendrier", "calendar.badge.plus", "Exemple : rdv dentiste jeudi 14h30") {}] }
-            return [e("plan", p.title, "calendar.badge.plus", p.allDay ? "Journée du \(p.start.formatted(date: .complete, time: .omitted))" : "\(p.start.formatted(date: .complete, time: .shortened)), \(Fmt.hm(p.minutes))") { Agenda.shared.create(p.title, p.start, minutes: p.minutes, allDay: p.allDay) }]
-        case "rappel", "rappelle": let p = Phrase.parse(rest), at = p.map { $0.allDay ? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: $0.start)! : $0.start }; return [e("rappel", p?.title ?? rest, "checklist", at.map { "Rappel \($0.formatted(date: .complete, time: .shortened))" } ?? "Rappel sans date") { Agenda.shared.remind(p?.title ?? rest, at) }]
+            return [
+                e(
+                    "plan", p.title, "calendar.badge.plus",
+                    p.allDay ? "Journée du \(p.start.formatted(date: .complete, time: .omitted))" : "\(p.start.formatted(date: .complete, time: .shortened)), \(Fmt.hm(p.minutes))"
+                ) { Agenda.shared.create(p.title, p.start, minutes: p.minutes, allDay: p.allDay) }
+            ]
+        case "rappel", "rappelle":
+            let p = Phrase.parse(rest), at = p.map { $0.allDay ? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: $0.start)! : $0.start }
+            return [
+                e("rappel", p?.title ?? rest, "checklist", at.map { "Rappel \($0.formatted(date: .complete, time: .shortened))" } ?? "Rappel sans date") { Agenda.shared.remind(p?.title ?? rest, at) }
+            ]
         case "note", "idee": return [e("idee", rest, "square.and.pencil", "Ajouter à la note « Idées »") { Notebook.shared.append("- \(Date().formatted(date: .numeric, time: .shortened)) : \(rest)", to: "Idées") }]
-        case "tache", "todo": let t = Todo.parse(rest); return [e("tache", t.title, "checkmark.circle", (["Ajouter aux tâches", Fmt.hm(t.length)] + (t.due > 0 ? ["pour le " + Date(timeIntervalSince1970: t.due).formatted(date: .abbreviated, time: .omitted)] : []) + (t.project.isEmpty ? [] : [t.project])).joined(separator: ", ")) { Todos.shared.add(rest) }]
-        case "courses": return [e("courses", rest, "cart", "Ajouter à la liste « \(optS("plan.shop")) » de Rappels") { for x in rest.split(separator: ",") { Agenda.shared.remind(x.trimmingCharacters(in: .whitespaces), nil, list: optS("plan.shop")) } }]
+        case "tache", "todo":
+            let t = Todo.parse(rest)
+            return [
+                e(
+                    "tache", t.title, "checkmark.circle",
+                    (["Ajouter aux tâches", Fmt.hm(t.length)] + (t.due > 0 ? ["pour le " + Date(timeIntervalSince1970: t.due).formatted(date: .abbreviated, time: .omitted)] : [])
+                        + (t.project.isEmpty ? [] : [t.project])).joined(separator: ", ")
+                ) { Todos.shared.add(rest) }
+            ]
+        case "courses":
+            return [
+                e("courses", rest, "cart", "Ajouter à la liste « \(optS("plan.shop")) » de Rappels") {
+                    for x in rest.split(separator: ",") { Agenda.shared.remind(x.trimmingCharacters(in: .whitespaces), nil, list: optS("plan.shop")) }
+                }
+            ]
         case "journal": return [e("journal", rest, "book.closed", "Ajouter à ton journal") { Notebook.shared.append("**\(Date().formatted(date: .complete, time: .omitted))** : \(rest)", to: "Journal") }]
         default: return []
         }
@@ -388,11 +622,34 @@ enum PlanSearch {
 var planCommands: [Command] {
     let n = Notebook.shared
     return [cmd("Semaine", "calendar", "agenda emploi du temps vue") { WeekView.show() }, cmd("Trouver un créneau libre…", "calendar.badge.clock", "disponibilites agenda") { Agenda.shared.showGaps() },
-     cmd("Copier mes disponibilités", "doc.on.doc", "creneaux agenda") { guard Agenda.shared.eventsAllowed else { Agenda.shared.ask(); return }; Clipboard.shared.copy(Agenda.say(Agenda.shared.gaps(60))); Toast.show("doc.on.doc", "Disponibilités copiées", seconds: 2) },
-     cmd("Rappel en arrivant quelque part…", "mappin.and.ellipse", "lieu adresse") { guard let t = Ask.text("Quel rappel ?", "", ""), let p = Ask.text("À quelle adresse ?", "Apple Plans la cherche. L'iPhone lié au même compte t'alertera en arrivant.", "") else { return }; let r = MKLocalSearch.Request(); r.naturalLanguageQuery = p; Journal.note("Plans (Apple)", "adresse d'un rappel"); MKLocalSearch(request: r).start { x, _ in if let i = x?.mapItems.first { Agenda.shared.remind(t, nil, place: (i.name ?? p, i.location)) } else { Toast.show("mappin.slash", "Adresse introuvable") } } },
-     cmd("Notes", "note.text", "markdown obsidian") { NotebookView.show() }, cmd("Nouvelle note…", "square.and.pencil", "ecrire") { if let t = Ask.text("Titre de la note", "", "") { n.open(titled: t, "# \(t)\n\n") } }, cmd("Note du jour", "calendar.day.timeline.left", "journal") { n.daily() },
-     cmd("Noter une idée…", "lightbulb", "capture ligne rapide") { if let t = Ask.text("Ton idée", "Elle s'ajoute à la note « Idées »", "") { n.append("- \(Date().formatted(date: .numeric, time: .shortened)) : \(t)", to: "Idées") } }, cmd("Une phrase pour aujourd'hui…", "book.closed", "journal") { if let t = Ask.text("Ta phrase du jour", "Elle s'ajoute à la note « Journal »", "") { n.append("**\(Date().formatted(date: .complete, time: .omitted))** : \(t)", to: "Journal") } },
-     cmd("Note de cette app", "macwindow.badge.plus", "liee") { if let a = NSWorkspace.shared.frontmostApplication?.localizedName { n.open(titled: "App \(a)", "# \(a)\n\n") } }, cmd("Note du prochain événement", "calendar.badge.plus", "reunion cours") { if let e = Agenda.shared.next { let t = "\(Energy.stamp.string(from: e.start)) \(e.title)"; n.open(titled: t, "# \(e.title)\n\n\(e.start.formatted(date: .complete, time: .shortened))\n\n") } else { Toast.show("calendar", "Rien de prévu dans les 24 heures") } },
+        cmd("Copier mes disponibilités", "doc.on.doc", "creneaux agenda") {
+            guard Agenda.shared.eventsAllowed else { Agenda.shared.ask(); return }; Clipboard.shared.copy(Agenda.say(Agenda.shared.gaps(60)))
+            Toast.show("doc.on.doc", "Disponibilités copiées", seconds: 2)
+        },
+        cmd("Rappel en arrivant quelque part…", "mappin.and.ellipse", "lieu adresse") {
+            guard let t = Ask.text("Quel rappel ?", "", ""), let p = Ask.text("À quelle adresse ?", "Apple Plans la cherche. L'iPhone lié au même compte t'alertera en arrivant.", "") else { return }
+            let r = MKLocalSearch.Request(); r.naturalLanguageQuery = p; Journal.note("Plans (Apple)", "adresse d'un rappel")
+            MKLocalSearch(request: r).start { x, _ in
+                if let i = x?.mapItems.first { Agenda.shared.remind(t, nil, place: (i.name ?? p, i.location)) } else { Toast.show("mappin.slash", "Adresse introuvable") }
+            }
+        },
+        cmd("Notes", "note.text", "markdown obsidian") { NotebookView.show() },
+        cmd("Nouvelle note…", "square.and.pencil", "ecrire") { if let t = Ask.text("Titre de la note", "", "") { n.open(titled: t, "# \(t)\n\n") } },
+        cmd("Note du jour", "calendar.day.timeline.left", "journal") { n.daily() },
+        cmd("Noter une idée…", "lightbulb", "capture ligne rapide") {
+            if let t = Ask.text("Ton idée", "Elle s'ajoute à la note « Idées »", "") { n.append("- \(Date().formatted(date: .numeric, time: .shortened)) : \(t)", to: "Idées") }
+        },
+        cmd("Une phrase pour aujourd'hui…", "book.closed", "journal") {
+            if let t = Ask.text("Ta phrase du jour", "Elle s'ajoute à la note « Journal »", "") { n.append("**\(Date().formatted(date: .complete, time: .omitted))** : \(t)", to: "Journal") }
+        },
+        cmd("Note de cette app", "macwindow.badge.plus", "liee") { if let a = NSWorkspace.shared.frontmostApplication?.localizedName { n.open(titled: "App \(a)", "# \(a)\n\n") } },
+        cmd("Note du prochain événement", "calendar.badge.plus", "reunion cours") {
+            if let e = Agenda.shared.next {
+                let t = "\(Energy.stamp.string(from: e.start)) \(e.title)"; n.open(titled: t, "# \(e.title)\n\n\(e.start.formatted(date: .complete, time: .shortened))\n\n")
+            } else {
+                Toast.show("calendar", "Rien de prévu dans les 24 heures")
+            }
+        },
      cmd("Chronomètre", "stopwatch", "tours") { Stopwatch.show() }]
     + optPairs("timer.favorites").compactMap { k, v in Double(fr: v).map { m in cmd("Minuteur « \(k) »", "timer", "\(v) min") { Countdown.shared.start(minutes: m, label: k) } } }
     + optPairs("timer.chains").map { k, v in cmd("Enchaîner « \(k) »", "timer.square", "etapes tp") { TimerMore.run(v) } }

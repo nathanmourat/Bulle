@@ -25,7 +25,10 @@ let menuOptions = OptGroup(name: "Menus des apps", symbol: "filemenu.and.selecti
 
 // MARK: - Lecture des menus d'une app
 
-struct MenuCmd: Identifiable { let id: Int; let path: [String]; let keys: String; let enabled: Bool; let element: AXUIElement; let app: String; let pid: pid_t; var title: String { path.last ?? "" }; var full: String { path.joined(separator: " > ") } }
+struct MenuCmd: Identifiable {
+    let id: Int; let path: [String]; let keys: String; let enabled: Bool; let element: AXUIElement; let app: String; let pid: pid_t; var title: String { path.last ?? "" }
+    var full: String { path.joined(separator: " > ") }
+}
 
 enum MenuTree {
     private static let keys = [kAXTitleAttribute, kAXEnabledAttribute, kAXMenuItemCmdCharAttribute, kAXMenuItemCmdModifiersAttribute, kAXMenuItemCmdVirtualKeyAttribute, kAXChildrenAttribute]
@@ -40,18 +43,30 @@ enum MenuTree {
             for c in AppWindows.get(m, kAXChildrenAttribute, as: [AXUIElement].self) ?? [] {
                 guard Date() < end else { return }
                 var v: CFArray?
-                guard AXUIElementCopyMultipleAttributeValues(c, keys as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &v) == .success, let a = v as? [AnyObject], a.count == keys.count, let t = a[0] as? String, !t.isEmpty else { continue }
+                guard AXUIElementCopyMultipleAttributeValues(c, keys as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &v) == .success, let a = v as? [AnyObject], a.count == keys.count,
+                    let t = a[0] as? String, !t.isEmpty
+                else { continue }
                 if let sub = (a[5] as? [AXUIElement])?.first { if depth < 4 { walk(sub, path + [t], depth + 1) }; continue }
                 let char = (a[2] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (a[4] as? Int).flatMap(name) ?? "", mods = a[3] as? Int ?? 8
-                out.append(MenuCmd(id: out.count, path: path + [t], keys: char.isEmpty || mods & 31 == 8 && char.first?.isLetter == true ? "" : signs(mods) + char, enabled: a[1] as? Bool ?? true, element: c, app: app.localizedName ?? "", pid: app.processIdentifier))
+                out.append(
+                    MenuCmd(
+                        id: out.count, path: path + [t], keys: char.isEmpty || mods & 31 == 8 && char.first?.isLetter == true ? "" : signs(mods) + char, enabled: a[1] as? Bool ?? true, element: c,
+                        app: app.localizedName ?? "", pid: app.processIdentifier))
             }
         }
         // Le menu Pomme est le même partout : on ne le relit pas.
-        for b in (AppWindows.get(bar, kAXChildrenAttribute, as: [AXUIElement].self) ?? []).dropFirst() { if let sub = AppWindows.get(b, kAXChildrenAttribute, as: [AXUIElement].self)?.first { walk(sub, [AppWindows.get(b, kAXTitleAttribute) ?? ""], 0) } }
+        for b in (AppWindows.get(bar, kAXChildrenAttribute, as: [AXUIElement].self) ?? []).dropFirst() {
+            if let sub = AppWindows.get(b, kAXChildrenAttribute, as: [AXUIElement].self)?.first { walk(sub, [AppWindows.get(b, kAXTitleAttribute) ?? ""], 0) }
+        }
         return out
     }
     static func signs(_ n: Int) -> String { (n & 4 != 0 ? "⌃" : "") + (n & 2 != 0 ? "⌥" : "") + (n & 1 != 0 ? "⇧" : "") + (n & 8 == 0 ? "⌘" : "") }
-    private static func name(_ code: Int) -> String? { [36: "↩", 48: "⇥", 49: "Espace", 51: "⌫", 53: "⎋", 76: "⌤", 117: "⌦", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟", 123: "←", 124: "→", 125: "↓", 126: "↑", 122: "F1", 120: "F2", 99: "F3", 118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12"][code] }
+    private static func name(_ code: Int) -> String? {
+        [
+            36: "↩", 48: "⇥", 49: "Espace", 51: "⌫", 53: "⎋", 76: "⌤", 117: "⌦", 115: "↖", 119: "↘", 116: "⇞", 121: "⇟", 123: "←", 124: "→", 125: "↓", 126: "↑", 122: "F1", 120: "F2", 99: "F3",
+            118: "F4", 96: "F5", 97: "F6", 98: "F7", 100: "F8", 101: "F9", 109: "F10", 103: "F11", 111: "F12"
+        ][code]
+    }
 
     static func matching(_ l: [MenuCmd], _ q: String) -> [MenuCmd] {
         let words = LauncherModel.fold(q).split(separator: " ")
@@ -113,7 +128,9 @@ enum MenuUse {
         // Une app garde au plus 200 commandes comptées.
         if let c = count[app], c.count > 200 { count[app] = Dictionary(uniqueKeysWithValues: c.sorted { $0.value > $1.value }.prefix(120).map { ($0.key, $0.value) }) }
         UserDefaults.standard.set(count, forKey: "menusUsage"); UserDefaults.standard.set(recent, forKey: "menusRecents")
-        if opt("menu.hints"), !keys.isEmpty, let n = count[app]?[path], n == 5 || n == 20 { let t = path.components(separatedBy: " > ").last ?? path; DispatchQueue.main.async { Toast.show("keyboard", "\(keys) fait « \(t) » sans passer par le menu", seconds: 4) } }
+        if opt("menu.hints"), !keys.isEmpty, let n = count[app]?[path], n == 5 || n == 20 {
+            let t = path.components(separatedBy: " > ").last ?? path; DispatchQueue.main.async { Toast.show("keyboard", "\(keys) fait « \(t) » sans passer par le menu", seconds: 4) }
+        }
     }
     static func unused(_ app: String, _ tops: [String]) -> Set<String> {
         let c = count[app] ?? [:]
@@ -171,7 +188,13 @@ final class MenuSearch: ObservableObject {
             return
         }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            for a in apps { let l = MenuTree.read(a, limit: every ? 1.5 : 4); DispatchQueue.main.async { guard let self else { return }; let n = self.all.count; self.all += l.map { MenuCmd(id: $0.id + n, path: $0.path, keys: $0.keys, enabled: $0.enabled, element: $0.element, app: $0.app, pid: $0.pid) } } }
+            for a in apps {
+                let l = MenuTree.read(a, limit: every ? 1.5 : 4)
+                DispatchQueue.main.async {
+                    guard let self else { return }; let n = self.all.count
+                    self.all += l.map { MenuCmd(id: $0.id + n, path: $0.path, keys: $0.keys, enabled: $0.enabled, element: $0.element, app: $0.app, pid: $0.pid) }
+                }
+            }
             DispatchQueue.main.async { self?.loading = false }
         }
     }
@@ -179,7 +202,9 @@ final class MenuSearch: ObservableObject {
     func run(_ c: MenuCmd) {
         ToolWindow.close(MenuSearchView.title)
         AppWindows.activate(c.pid)
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.25) { MenuUse.used(NSRunningApplication(processIdentifier: c.pid)?.bundleIdentifier ?? "", c.full, keys: c.keys); AXUIElementPerformAction(c.element, kAXPressAction as CFString) }
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.25) {
+            MenuUse.used(NSRunningApplication(processIdentifier: c.pid)?.bundleIdentifier ?? "", c.full, keys: c.keys); AXUIElementPerformAction(c.element, kAXPressAction as CFString)
+        }
     }
     static func show(every: Bool = false) {
         guard AXIsProcessTrusted() else { Toast.show("hand.raised", "Autorise l'accessibilité pour lire les menus des apps"); return }
@@ -193,7 +218,9 @@ struct MenuSearchView: View {
     @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField(m.every ? "Commande, dans toutes les apps ouvertes" : "Commande de \(m.app?.localizedName ?? "l'app")", text: $m.query).textFieldStyle(.plain).font(.bulle(size: 18)).focused($typing).onAppear { DispatchQueue.main.async { typing = true } }
+            TextField(m.every ? "Commande, dans toutes les apps ouvertes" : "Commande de \(m.app?.localizedName ?? "l'app")", text: $m.query).textFieldStyle(.plain).font(.bulle(size: 18)).focused(
+                $typing
+            ).onAppear { DispatchQueue.main.async { typing = true } }
                 .onKeyPress(.downArrow) { m.index = min(m.index + 1, max(0, m.shown.count - 1)); return .handled }
                 .onKeyPress(.upArrow) { m.index = max(m.index - 1, 0); return .handled }
                 .onKeyPress(.return) { if let c = m.shown[safe: m.index] { m.run(c) }; return .handled }
@@ -202,7 +229,10 @@ struct MenuSearchView: View {
             ScrollViewReader { p in
                 ScrollView { LazyVStack(spacing: 1) { ForEach(Array(m.shown.enumerated()), id: \.element.id) { i, c in
                     HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 1) { Text(c.title).font(.bulle(size: 13, weight: .medium)); Text((m.every ? c.app + " · " : "") + c.path.dropLast().joined(separator: " > ")).font(.bulle(size: 11)).foregroundStyle(.secondary) }
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(c.title).font(.bulle(size: 13, weight: .medium))
+                                    Text((m.every ? c.app + " · " : "") + c.path.dropLast().joined(separator: " > ")).font(.bulle(size: 11)).foregroundStyle(.secondary)
+                                }
                         Spacer(); Text(c.keys).monospaced().foregroundStyle(.secondary)
                     }
                     .opacity(c.enabled ? 1 : 0.45).padding(.horizontal, 10).padding(.vertical, 5).background(Color.accentColor.opacity(i == m.index ? 0.4 : 0), in: .rect(cornerRadius: 8)).contentShape(.rect)
@@ -226,7 +256,14 @@ enum CheatSheet {
                 let g = Dictionary(grouping: l) { $0.path[0] }, order = l.map { $0.path[0] }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
                 ToolWindow.show("Raccourcis de \(a.localizedName ?? "l'app")", CGSize(width: 860, height: 600)) {
                     ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) { ForEach(order, id: \.self) { t in
-                        VStack(alignment: .leading, spacing: 4) { Text(t).font(.headline); ForEach(g[t] ?? []) { c in HStack { Text(c.title).lineLimit(1); Spacer(minLength: 6); Text(c.keys).monospaced().foregroundStyle(.secondary) }.font(.bulle(size: 12)) } }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(t).font(.headline)
+                                    ForEach(g[t] ?? []) { c in
+                                        HStack {
+                                            Text(c.title).lineLimit(1); Spacer(minLength: 6); Text(c.keys).monospaced().foregroundStyle(.secondary)
+                                        }.font(.bulle(size: 12))
+                                    }
+                                }
                     } } }
                 }
             }
@@ -306,7 +343,9 @@ final class FrontDoc: ObservableObject {
     }
     func open(_ x: Extra) {
         // Si l'app publie son menu, on le montre ici ; sinon elle l'ouvre elle-même, à sa place d'origine.
-        if let sub = AppWindows.get(x.element, kAXChildrenAttribute, as: [AXUIElement].self)?.first, AppWindows.get(sub, kAXRoleAttribute, as: String.self) == kAXMenuRole { AppMenus.mirror(sub).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) }
+        if let sub = AppWindows.get(x.element, kAXChildrenAttribute, as: [AXUIElement].self)?.first, AppWindows.get(sub, kAXRoleAttribute, as: String.self) == kAXMenuRole {
+            AppMenus.mirror(sub).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+        }
         else { DispatchQueue.global(qos: .userInitiated).async { AXUIElementPerformAction(x.element, kAXPressAction as CFString) } }
     }
 }
@@ -317,7 +356,11 @@ struct AppTitlePiece: View {
         if !f.app.isEmpty, opt("menu.showApp") || opt("menu.showDoc") {
             VStack(alignment: .leading, spacing: 1) {
                 if opt("menu.showApp") { Text(f.app).font(.bulle(size: 12, weight: .semibold)).lineLimit(1) }
-                if opt("menu.showDoc"), !f.title.isEmpty { HStack(spacing: 3) { if f.edited { Circle().fill(.orange).frame(width: 6, height: 6).help("Pas enregistré") }; Text(f.title).font(.bulle(size: 10)).lineLimit(1).truncationMode(.middle) } }
+                if opt("menu.showDoc"), !f.title.isEmpty {
+                    HStack(spacing: 3) {
+                        if f.edited { Circle().fill(.orange).frame(width: 6, height: 6).help("Pas enregistré") }; Text(f.title).font(.bulle(size: 10)).lineLimit(1).truncationMode(.middle)
+                    }
+                }
             }.frame(maxWidth: 140, alignment: .leading)
         }
     }
@@ -327,7 +370,9 @@ struct AppButtonsPiece: View {
     var body: some View {
         if opt("menu.buttons"), !f.app.isEmpty {
             HStack(spacing: 3) { ForEach(ButtonSets.of(f.app).filter { !($0.deed == "touche:⌘S" && f.isDocument && !f.edited) }) { b in
-                Image(systemName: b.symbol).font(.bulle(size: 12, weight: .medium)).frame(width: 25, height: 25).background(Look.ink.opacity(0.13), in: .rect(cornerRadius: 7)).button(b.name) { Deed.run(b.deed); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { f.refresh() } }
+                    Image(systemName: b.symbol).font(.bulle(size: 12, weight: .medium)).frame(width: 25, height: 25).background(Look.ink.opacity(0.13), in: .rect(cornerRadius: 7)).button(b.name) {
+                        Deed.run(b.deed); DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { f.refresh() }
+                    }
             } }
         }
         if opt("menu.extras") { HStack(spacing: 3) { ForEach(f.extras) { x in Image(nsImage: x.icon ?? NSImage()).resizable().frame(width: 17, height: 17).frame(width: 23, height: 25).button(x.name) { f.open(x) } } } }
@@ -335,7 +380,15 @@ struct AppButtonsPiece: View {
 }
 struct InlineMenus: View {
     @ObservedObject private var f = Box2.shared
-    final class Box2: ObservableObject { static let shared = Box2(); @Published var titles: [String] = []; func refresh() { guard opt("menu.inline"), AXIsProcessTrusted(), let a = AppMenus.app else { return }; DispatchQueue.global(qos: .utility).async { let t = AppMenus.titles(a); DispatchQueue.main.async { if t != self.titles { self.titles = t } } } } }
+    final class Box2: ObservableObject {
+        static let shared = Box2(); @Published var titles: [String] = []
+        func refresh() {
+            guard opt("menu.inline"), AXIsProcessTrusted(), let a = AppMenus.app else { return }
+            DispatchQueue.global(qos: .utility).async {
+                let t = AppMenus.titles(a); DispatchQueue.main.async { if t != self.titles { self.titles = t } }
+            }
+        }
+    }
     var body: some View { HStack(spacing: 9) { ForEach(f.titles, id: \.self) { t in Text(t).font(.bulle(size: 12, weight: .medium)).fixedSize().button(t) { RunLoop.main.perform { AppMenus.open(t) } } } } }
 }
 
@@ -345,9 +398,15 @@ enum MenuWords {
     private static let table: [String: String] = Dictionary(uniqueKeysWithValues: """
     File=Fichier|Edit=Édition|View=Présentation|Window=Fenêtre|Help=Aide|Insert=Insertion|Format=Format|Tools=Outils|New=Nouveau|Open…=Ouvrir…|Open Recent=Ouvrir l'élément récent|Save=Enregistrer|Save As…=Enregistrer sous…|Close=Fermer|Close Window=Fermer la fenêtre|Print…=Imprimer…|Export…=Exporter…|Import…=Importer…|Undo=Annuler|Redo=Rétablir|Cut=Couper|Copy=Copier|Paste=Coller|Delete=Supprimer|Select All=Tout sélectionner|Find=Rechercher|Find…=Rechercher…|Replace…=Remplacer…|Find Next=Suivant|Zoom In=Agrandir|Zoom Out=Réduire|Actual Size=Taille réelle|Enter Full Screen=Plein écran|Minimize=Placer dans le Dock|Zoom=Réduire/agrandir|Bring All to Front=Tout mettre au premier plan|Preferences…=Préférences…|Settings…=Réglages…|Quit=Quitter|Hide=Masquer|Hide Others=Masquer les autres|Show All=Tout afficher|About=À propos|Check for Updates…=Rechercher les mises à jour…|New Tab=Nouvel onglet|New Window=Nouvelle fenêtre|Reload=Recharger|Back=Précédent|Forward=Suivant|Bookmarks=Signets|History=Historique|Downloads=Téléchargements|Extensions=Extensions|Developer=Développement|Duplicate=Dupliquer|Rename…=Renommer…|Share=Partager|Run=Exécuter|Build=Construire|Debug=Déboguer|Terminal=Terminal|Layer=Calque|Selection=Sélection|Image=Image|Filter=Filtre|Table=Tableau|Data=Données|Review=Révision|Align=Aligner|Arrange=Disposer|Group=Grouper|Ungroup=Dissocier|Lock=Verrouiller|Merge=Fusionner|Split=Diviser|Sort=Trier
     """.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "|").map { let p = $0.split(separator: "=", maxSplits: 1); return (String(p[0]), String(p[1])) })
-    private static let why: [String: String] = ["Dupliquer": "Crée une copie et laisse l'original intact.", "Revenir à": "Reprend une version plus ancienne du document.", "Coller et adapter le style": "Colle le texte sans sa mise en forme d'origine.", "Enregistrer sous…": "Crée un nouveau fichier sous un autre nom.",
-        "Exporter…": "Enregistre dans un autre format, sans toucher au document.", "Services": "Actions d'autres apps sur ce que tu as sélectionné.", "Figer les volets": "Garde les titres visibles quand tu fais défiler.", "Suivi des modifications": "Marque chaque changement pour qu'on puisse l'accepter ou le refuser.",
-        "Masquer les autres": "Cache toutes les apps sauf celle-ci.", "Tout mettre au premier plan": "Ramène toutes les fenêtres de l'app devant les autres.", "Placer dans le Dock": "Réduit la fenêtre.", "Substitutions": "Remplace seul les guillemets, tirets et abréviations.", "Transformations": "Met la sélection en majuscules ou en minuscules.", "Format d'impression…": "Taille et sens du papier."]
+    private static let why: [String: String] = [
+        "Dupliquer": "Crée une copie et laisse l'original intact.", "Revenir à": "Reprend une version plus ancienne du document.",
+        "Coller et adapter le style": "Colle le texte sans sa mise en forme d'origine.", "Enregistrer sous…": "Crée un nouveau fichier sous un autre nom.",
+        "Exporter…": "Enregistre dans un autre format, sans toucher au document.", "Services": "Actions d'autres apps sur ce que tu as sélectionné.",
+        "Figer les volets": "Garde les titres visibles quand tu fais défiler.", "Suivi des modifications": "Marque chaque changement pour qu'on puisse l'accepter ou le refuser.",
+        "Masquer les autres": "Cache toutes les apps sauf celle-ci.", "Tout mettre au premier plan": "Ramène toutes les fenêtres de l'app devant les autres.",
+        "Placer dans le Dock": "Réduit la fenêtre.", "Substitutions": "Remplace seul les guillemets, tirets et abréviations.", "Transformations": "Met la sélection en majuscules ou en minuscules.",
+        "Format d'impression…": "Taille et sens du papier."
+    ]
     static func tip(_ t: String) -> String? {
         let a = opt("menu.translate") ? table[t] : nil, b = opt("menu.explain") ? why[t] ?? table[t].flatMap { why[$0] } : nil
         return [a, b].compactMap { $0 }.joined(separator: "\n").nilIfEmpty
@@ -369,7 +428,9 @@ var menuCommands: [Command] {
     [cmd("Chercher une commande de menu", "magnifyingglass", "menus palette app") { MenuSearch.show() },
      cmd("Chercher dans les menus de toutes les apps", "magnifyingglass.circle", "commandes palette") { MenuSearch.show(every: true) },
      cmd("Tous les raccourcis de l'app", "keyboard", "clavier aide memoire") { CheatSheet.show() },
-     cmd("Répéter la dernière commande de menu", "repeat", "encore") { if let l = MenuUse.last { MenuTree.press((NSRunningApplication.runningApplications(withBundleIdentifier: l.app).first?.localizedName).map { $0 + " | " + l.path } ?? l.path) } },
+        cmd("Répéter la dernière commande de menu", "repeat", "encore") {
+            if let l = MenuUse.last { MenuTree.press((NSRunningApplication.runningApplications(withBundleIdentifier: l.app).first?.localizedName).map { $0 + " | " + l.path } ?? l.path) }
+        },
      cmd("Enregistrer une suite de commandes de menu", "record.circle", "macro rejouer") { MenuUse.record() },
      cmd("Menu Pomme", "apple.logo", "systeme") { AppMenus.open(nil) },
      cmd("Menu Fichier", "doc", "app") { AppMenus.open("Fichier", "File") },
@@ -382,8 +443,35 @@ struct MenuListsSection: View {
     @ObservedObject private var pins = MenuPins.shared
     @ObservedObject private var suites = MenuSuites.shared
     var body: some View {
-        if !pins.list.isEmpty { Section("Commandes épinglées") { ForEach(pins.list, id: \.path) { p in HStack { Text(p.path); Text(p.app).font(.caption).foregroundStyle(.secondary); Spacer(); Button { pins.list.removeAll { $0 == p } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } } } }
-        if !suites.list.isEmpty { Section("Suites de commandes") { ForEach(suites.list) { s in HStack { Text(s.name).help(s.steps.joined(separator: "\n")); Text("\(s.steps.count) étapes").font(.caption).foregroundStyle(.secondary); Spacer(); Button("Rejouer") { MenuUse.play(s.name) }; Button { suites.list.removeAll { $0.id == s.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } } } }
+        if !pins.list.isEmpty {
+            Section("Commandes épinglées") {
+                ForEach(pins.list, id: \.path) { p in
+                    HStack {
+                        Text(p.path); Text(p.app).font(.caption).foregroundStyle(.secondary); Spacer()
+                        Button {
+                            pins.list.removeAll { $0 == p }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }.buttonStyle(.plain).accessibilityLabel("Retirer")
+                    }
+                }
+            }
+        }
+        if !suites.list.isEmpty {
+            Section("Suites de commandes") {
+                ForEach(suites.list) { s in
+                    HStack {
+                        Text(s.name).help(s.steps.joined(separator: "\n")); Text("\(s.steps.count) étapes").font(.caption).foregroundStyle(.secondary); Spacer()
+                        Button("Rejouer") { MenuUse.play(s.name) }
+                        Button {
+                            suites.list.removeAll { $0.id == s.id }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }.buttonStyle(.plain).accessibilityLabel("Retirer")
+                    }
+                }
+            }
+        }
         Button("Chercher une commande de menu…") { MenuSearch.show() }
     }
 }

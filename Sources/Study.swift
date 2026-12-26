@@ -44,7 +44,14 @@ private struct CardsView: View {
         VStack(spacing: 12) {
             if let c = cards.due.first {
                 Text("\(cards.due.count) à revoir · \(c.deck)").font(.caption).foregroundStyle(.secondary)
-                Button { shown.v = true } label: { VStack(spacing: 14) { CardFace(text: c.front, pic: c.pic).font(.title2); if shown.v { Divider(); CardFace(text: c.back, pic: c.picBack).font(.title3) } else { Text("Clique pour voir la réponse").font(.caption).foregroundStyle(.secondary) } }.padding(20).frame(maxWidth: .infinity, minHeight: 150) }.buttonStyle(.plain).background(.quaternary, in: .rect(cornerRadius: 14))
+                Button {
+                    shown.v = true
+                } label: {
+                    VStack(spacing: 14) {
+                        CardFace(text: c.front, pic: c.pic).font(.title2)
+                        if shown.v { Divider(); CardFace(text: c.back, pic: c.picBack).font(.title3) } else { Text("Clique pour voir la réponse").font(.caption).foregroundStyle(.secondary) }
+                    }.padding(20).frame(maxWidth: .infinity, minHeight: 150)
+                }.buttonStyle(.plain).background(.quaternary, in: .rect(cornerRadius: 14))
                 if shown.v { HStack { Button("À revoir") { cards.grade(c.id, false); shown.v = false }.keyboardShortcut("1", modifiers: []); Button("Su") { cards.grade(c.id, true); shown.v = false }.keyboardShortcut("2", modifiers: []) } }
                 HStack { Button("Réviser au clavier") { Reviser.show() }; Text("Espace, puis 1 ou 2, sans quitter ce que tu fais.").font(.caption).foregroundStyle(.secondary) }
             } else { Text(cards.list.isEmpty ? "Écris ta première fiche ci-dessous." : "Rien à revoir aujourd'hui.").padding(30) }
@@ -53,7 +60,18 @@ private struct CardsView: View {
                 TextField("Matière", text: $deck.v).frame(width: 110); TextField("Question", text: $front.v); TextField("Réponse", text: $back.v).onSubmit(add)
                 Button("Ajouter", action: add).disabled(front.v.isEmpty || back.v.isEmpty)
             }
-            List { ForEach(cards.list) { c in HStack { Text(c.deck).foregroundStyle(.secondary).frame(width: 90, alignment: .leading); Text(c.front).lineLimit(1); Spacer(); Text(c.back).lineLimit(1).foregroundStyle(.secondary); Button { cards.list.removeAll { $0.id == c.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } } }.scrollContentBackground(.hidden)
+            List {
+                ForEach(cards.list) { c in
+                    HStack {
+                        Text(c.deck).foregroundStyle(.secondary).frame(width: 90, alignment: .leading); Text(c.front).lineLimit(1); Spacer(); Text(c.back).lineLimit(1).foregroundStyle(.secondary)
+                        Button {
+                            cards.list.removeAll { $0.id == c.id }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }.buttonStyle(.plain).accessibilityLabel("Retirer")
+                    }
+                }
+            }.scrollContentBackground(.hidden)
             Text("Import d'un texte : une ligne « question ; réponse » par fiche.").font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             HStack {
                 Button("Ouvrir un paquet Anki…") { Anki.bring() }
@@ -104,7 +122,12 @@ private struct FormulasView: View {
                     Button("Copier") { Clipboard.shared.copy(x.formula) }
                     if f.list.contains(x) { Button { f.list.removeAll { $0.id == x.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } }
             } }
-            HStack { TextField("Nom", text: $new.v.name); TextField("Formule", text: $new.v.formula); TextField("Remarque", text: $new.v.note); Button("Ajouter") { f.list.append(new.v); new.v = Formula() }.disabled(new.v.name.isEmpty || new.v.formula.isEmpty) }
+            HStack {
+                TextField("Nom", text: $new.v.name); TextField("Formule", text: $new.v.formula); TextField("Remarque", text: $new.v.note)
+                Button("Ajouter") {
+                    f.list.append(new.v); new.v = Formula()
+                }.disabled(new.v.name.isEmpty || new.v.formula.isEmpty)
+            }
         }
     }
 }

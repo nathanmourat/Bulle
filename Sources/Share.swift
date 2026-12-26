@@ -81,7 +81,10 @@ struct ThemeDraft: Codable, Equatable, Identifiable {
     var saved: SavedTheme {
         let t = clean
         func rgb(_ s: String) -> Data { (try? JSONEncoder().encode(Opts.rgb(s) ?? RGB())) ?? Data() }
-        var v: [String: Any] = ["iconSize": t.taille, "magnify": t.loupe, "tint": t.verre, "gap": t.ecart, "radius": t.arrondi, "shadow": t.ombre, "speed": t.vitesse, "theme": Data("\(t.mode)".utf8), "themeColor": rgb(t.couleur), "iconColor": rgb(t.couleurIcones), "tintIcons": t.teinter]
+        var v: [String: Any] = [
+            "iconSize": t.taille, "magnify": t.loupe, "tint": t.verre, "gap": t.ecart, "radius": t.arrondi, "shadow": t.ombre, "speed": t.vitesse, "theme": Data("\(t.mode)".utf8),
+            "themeColor": rgb(t.couleur), "iconColor": rgb(t.couleurIcones), "tintIcons": t.teinter
+        ]
         for o in Self.allowed { switch t.options[o.id] {
             case .on(let b)?: v["o." + o.id] = b
             case .number(let n)?: if case .choice = o.kind { v["o." + o.id] = Int(n) } else { v["o." + o.id] = n }
@@ -100,7 +103,10 @@ struct ThemePreview: View {
     let theme: ThemeDraft
     var dark = true
     var icons = 5
-    private static let spare = ["/System/Library/CoreServices/Finder.app", "/Applications/Safari.app", "/System/Applications/Mail.app", "/System/Applications/Notes.app", "/System/Applications/Calendar.app", "/System/Applications/Music.app"].map { NSWorkspace.shared.icon(forFile: $0) }
+    private static let spare = [
+        "/System/Library/CoreServices/Finder.app", "/Applications/Safari.app", "/System/Applications/Mail.app", "/System/Applications/Notes.app", "/System/Applications/Calendar.app",
+        "/System/Applications/Music.app"
+    ].map { NSWorkspace.shared.icon(forFile: $0) }
     private static var pictures: [NSImage] { let l = DockModel.shared.full.filter { $0.kind == .app }.prefix(8).map(\.icon); return l.count < 4 ? spare : l }
     var body: some View {
         let t = theme.clean, k = 0.62, size = t.taille * k, bar = Int(t.number("look.bar")), light = t.mode == 1 || t.mode == 3 && !dark
@@ -140,7 +146,12 @@ struct ThemePreview: View {
     }
     @ViewBuilder private func dot(_ t: ThemeDraft, _ light: Bool) -> some View {
         let c = t.on("look.dotTint") ? t.tint("look.dotColor") : light ? Color.black.opacity(0.7) : .white.opacity(0.9)
-        switch Int(t.number("look.dots")) { case 1: Capsule().fill(c).frame(width: 12, height: 2.5); case 2: Circle().fill(c).blur(radius: 2).frame(width: 6, height: 4); case 3: Color.clear.frame(width: 4, height: 4); default: Circle().fill(c).frame(width: 4, height: 4) }
+        switch Int(t.number("look.dots")) {
+        case 1: Capsule().fill(c).frame(width: 12, height: 2.5)
+        case 2: Circle().fill(c).blur(radius: 2).frame(width: 6, height: 4)
+        case 3: Color.clear.frame(width: 4, height: 4)
+        default: Circle().fill(c).frame(width: 4, height: 4)
+        }
     }
 }
 
@@ -150,8 +161,16 @@ struct ThemeEditor: View {
     @StateObject private var dark = Box(true)
     static func show() { ToolWindow.show("Éditeur de thème", CGSize(width: 860, height: 620)) { ThemeEditor() } }
     private func v(_ o: Opt) -> Binding<ThemeDraft.Value?> { Binding(get: { t.v.options[o.id] }, set: { t.v.options[o.id] = $0 }) }
-    private func slider(_ n: String, _ b: Binding<Double>, _ r: ClosedRange<Double>, _ said: String) -> some View { LabeledContent(n) { HStack { Slider(value: b, in: r).accessibilityLabel(n); Text(said).monospacedDigit().frame(width: 52, alignment: .trailing) } } }
-    private func color(_ n: String, _ get: @escaping () -> String, _ set: @escaping (String) -> Void) -> some View { ColorPicker(n, selection: Binding(get: { (Opts.rgb(get()) ?? RGB()).color }, set: { set(Opts.hex(RGB($0))) }), supportsOpacity: false) }
+    private func slider(_ n: String, _ b: Binding<Double>, _ r: ClosedRange<Double>, _ said: String) -> some View {
+        LabeledContent(n) {
+            HStack {
+                Slider(value: b, in: r).accessibilityLabel(n); Text(said).monospacedDigit().frame(width: 52, alignment: .trailing)
+            }
+        }
+    }
+    private func color(_ n: String, _ get: @escaping () -> String, _ set: @escaping (String) -> Void) -> some View {
+        ColorPicker(n, selection: Binding(get: { (Opts.rgb(get()) ?? RGB()).color }, set: { set(Opts.hex(RGB($0))) }), supportsOpacity: false)
+    }
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Form {
@@ -177,7 +196,10 @@ struct ThemeEditor: View {
                 Text("Aperçu simplifié. « Essayer » montre le vrai dock.").font(.caption).foregroundStyle(.secondary)
                 HStack { Button("Essayer") { Themes.shared.apply(t.v.saved) }; Button("Revenir à avant") { Themes.shared.apply(SavedTheme(name: "", data: before.v)); t.v = .current } }
                 HStack {
-                    Button("Enregistrer") { let s = t.v.saved; Themes.shared.list.removeAll { $0.name == s.name }; Themes.shared.list.append(s); Toast.show("paintpalette", "« \(s.name) » enregistré dans tes thèmes", seconds: 3) }.buttonStyle(.borderedProminent)
+                    Button("Enregistrer") {
+                        let s = t.v.saved; Themes.shared.list.removeAll { $0.name == s.name }; Themes.shared.list.append(s)
+                        Toast.show("paintpalette", "« \(s.name) » enregistré dans tes thèmes", seconds: 3)
+                    }.buttonStyle(.borderedProminent)
                     Button("Copier pour partager") { Clipboard.shared.copy(ThemeLibrary.text(t.v)); Toast.show("doc.on.doc", "Thème copié en texte", seconds: 2) }
                 }
                 Spacer()
@@ -188,7 +210,13 @@ struct ThemeEditor: View {
         switch o.kind {
         case .toggle: Toggle(tr(o.name), isOn: Binding(get: { t.v.on(o.id) }, set: { v(o).wrappedValue = .on($0) }))
         case .choice(let l): Picker(tr(o.name), selection: Binding(get: { Int(t.v.number(o.id)) }, set: { v(o).wrappedValue = .number(Double($0)) })) { ForEach(l.indices, id: \.self) { Text(tr(l[$0])).tag($0) } }
-        case .number(let r, let s, let u): LabeledContent(tr(o.name)) { HStack { Slider(value: Binding(get: { t.v.number(o.id) }, set: { v(o).wrappedValue = .number(($0 / s).rounded() * s) }), in: r).accessibilityLabel(tr(o.name)); Text("\(Int(t.v.number(o.id))) \(u)").monospacedDigit().frame(width: 52, alignment: .trailing) } }
+        case .number(let r, let s, let u):
+            LabeledContent(tr(o.name)) {
+                HStack {
+                    Slider(value: Binding(get: { t.v.number(o.id) }, set: { v(o).wrappedValue = .number(($0 / s).rounded() * s) }), in: r).accessibilityLabel(tr(o.name))
+                    Text("\(Int(t.v.number(o.id))) \(u)").monospacedDigit().frame(width: 52, alignment: .trailing)
+                }
+            }
         case .color: color(tr(o.name), { if case .text(let s)? = t.v.options[o.id] { s } else { o.standard as? String ?? "" } }, { v(o).wrappedValue = .text($0) })
         case .text, .lines: TextField(tr(o.name), text: Binding(get: { if case .text(let s)? = t.v.options[o.id] { s } else { "" } }, set: { v(o).wrappedValue = .text($0) }))
         }
@@ -224,7 +252,9 @@ struct ThemeLibrary: View {
         }
     }
     private func paste() {
-        guard Clipboard.allowed, let s = NSPasteboard.general.string(forType: .string), s.count < 50_000, (try? JSONSerialization.jsonObject(with: Data(s.utf8))) is [String: Any] else { Toast.show("xmark.octagon", "Aucun thème de Bulle dans la copie"); return }
+        guard Clipboard.allowed, let s = NSPasteboard.general.string(forType: .string), s.count < 50_000, (try? JSONSerialization.jsonObject(with: Data(s.utf8))) is [String: Any] else {
+            Toast.show("xmark.octagon", "Aucun thème de Bulle dans la copie"); return
+        }
         let t = Loose.one(Data(s.utf8), like: ThemeDraft()).clean
         list.v.removeAll { $0.nom == t.nom }; list.v.insert(t, at: 0)
     }
@@ -239,13 +269,18 @@ struct Made: Codable, Equatable {
         var genre = "texte"                  // texte, symbole, image, donnee, barre, courbe, bouton, ligne
         var valeur = "", precision = ""
         var taille = 16.0, couleur = "", action = ""
-        init(genre: String = "texte", valeur: String = "", precision: String = "", taille: Double = 16, couleur: String = "", action: String = "") { self.genre = genre; self.valeur = valeur; self.precision = precision; self.taille = taille; self.couleur = couleur; self.action = action }
+        init(genre: String = "texte", valeur: String = "", precision: String = "", taille: Double = 16, couleur: String = "", action: String = "") {
+            self.genre = genre; self.valeur = valeur; self.precision = precision; self.taille = taille; self.couleur = couleur; self.action = action
+        }
         static func == (a: Block, b: Block) -> Bool { a.genre == b.genre && a.valeur == b.valeur && a.precision == b.precision && a.taille == b.taille && a.couleur == b.couleur && a.action == b.action }
     }
     var nom = "Mon widget", auteur = "", largeur = 220.0, hauteur = 140.0, centre = false
     var blocs: [Block] = []
 
-    static let kinds: [(id: String, name: String, symbol: String)] = [("texte", "Texte", "textformat"), ("donnee", "Donnée", "number"), ("barre", "Barre", "chart.bar.fill"), ("courbe", "Courbe", "chart.xyaxis.line"), ("symbole", "Symbole", "star"), ("image", "Image", "photo"), ("bouton", "Bouton", "hand.tap"), ("ligne", "Trait", "minus")]
+    static let kinds: [(id: String, name: String, symbol: String)] = [
+        ("texte", "Texte", "textformat"), ("donnee", "Donnée", "number"), ("barre", "Barre", "chart.bar.fill"), ("courbe", "Courbe", "chart.xyaxis.line"), ("symbole", "Symbole", "star"),
+        ("image", "Image", "photo"), ("bouton", "Bouton", "hand.tap"), ("ligne", "Trait", "minus")
+    ]
     static func read(_ d: Data?) -> Made? {
         guard let d, d.count < 200_000, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let raw = o["blocs"] as? [Any] else { return nil }
         var o2 = o; o2["blocs"] = []
@@ -283,7 +318,11 @@ struct Made: Codable, Equatable {
             }
             if !b.action.isEmpty {
                 let s = Self.steps(b.action)
-                if s.count <= 5, s.allSatisfy(Self.safe) { does.append(contentsOf: s.map { "au clic : " + (Deed.known($0) ? Deed.describe($0) : "« \($0) », inconnue sur ce Mac") }) } else { removed.append("action « \(b.action.prefix(40)) »"); b.action = "" }
+                if s.count <= 5, s.allSatisfy(Self.safe) {
+                    does.append(contentsOf: s.map { "au clic : " + (Deed.known($0) ? Deed.describe($0) : "« \($0) », inconnue sur ce Mac") })
+                } else {
+                    removed.append("action « \(b.action.prefix(40)) »"); b.action = ""
+                }
             }
             return b
         }
@@ -307,13 +346,19 @@ enum Gauge2 {
     static let live: Set<String> = ["cpu", "memoire", "descente", "montee"]
     /// Seulement https et un vrai nom de site : jamais une adresse de ton réseau.
     static func link(_ s: String) -> URL? {
-        guard let first = s.split(separator: " ").first, let u = URL(string: String(first)), u.scheme == "https", let h = u.host()?.lowercased(), h.contains("."), !h.hasSuffix(".local"), !h.hasSuffix(".lan"), !h.hasSuffix(".home"), h.contains(where: \.isLetter), !h.contains(":"), u.user() == nil else { return nil }
+        guard let first = s.split(separator: " ").first, let u = URL(string: String(first)), u.scheme == "https", let h = u.host()?.lowercased(), h.contains("."), !h.hasSuffix(".local"),
+            !h.hasSuffix(".lan"), !h.hasSuffix(".home"), h.contains(where: \.isLetter), !h.contains(":"), u.user() == nil
+        else { return nil }
         return u
     }
     static func dig(_ j: Any?, _ path: String) -> String? {
         var v = j
         for k in path.split(separator: ".").map(String.init) { if let d = v as? [String: Any] { v = d[k] } else if let a = v as? [Any], let i = Int(k) { v = a[safe: i] } else { return nil } }
-        return switch v { case let s as String: String(s.prefix(200)); case let n as NSNumber: CFGetTypeID(n) == CFBooleanGetTypeID() ? (n.boolValue ? "oui" : "non") : n.doubleValue.formatted(.number.precision(.fractionLength(0...4))); default: nil }
+        return switch v {
+        case let s as String: String(s.prefix(200))
+        case let n as NSNumber: CFGetTypeID(n) == CFBooleanGetTypeID() ? (n.boolValue ? "oui" : "non") : n.doubleValue.formatted(.number.precision(.fractionLength(0...4)))
+        default: nil
+        }
     }
     static func days(_ s: String, _ now: Date) -> Int? {
         let p = s.split { "/-. ".contains($0) }.compactMap { Int($0) }; guard p.count == 3 else { return nil }
@@ -365,7 +410,12 @@ struct MadeTile: View {
         switch b.genre {
         case "texte": Text(b.valeur).font(f).foregroundStyle(c)
         case "symbole": Image(systemName: b.valeur).font(f).foregroundStyle(c)
-        case "image": if let i = NSImage(contentsOfFile: (b.valeur as NSString).expandingTildeInPath) { Image(nsImage: i).resizable().scaledToFit().frame(maxHeight: b.taille * 4).clipShape(.rect(cornerRadius: 8)) } else { Text("Image introuvable").font(.caption) }
+        case "image":
+            if let i = NSImage(contentsOfFile: (b.valeur as NSString).expandingTildeInPath) {
+                Image(nsImage: i).resizable().scaledToFit().frame(maxHeight: b.taille * 4).clipShape(.rect(cornerRadius: 8))
+            } else {
+                Text("Image introuvable").font(.caption)
+            }
         case "donnee": Text(Gauge2.value(b.valeur, b.precision, web: !trial).0).font(f).monospacedDigit().lineLimit(2).minimumScaleFactor(0.5).foregroundStyle(c)
         case "barre": ProgressView(value: min(max(Gauge2.value(b.valeur, b.precision, web: !trial).1 ?? 0, 0), 1)).tint(Opts.rgb(b.couleur)?.color).accessibilityLabel(Gauge2.all.first { $0.id == b.valeur }?.name ?? "")
         case "courbe": Curve(values: Gauge2.series(b.valeur)).frame(height: b.taille * 2.5)
@@ -393,13 +443,19 @@ struct MakerView: View {
                 Text("Glisse un élément pour changer l'ordre.").font(.caption).foregroundStyle(.secondary)
             }
             VStack(spacing: 14) {
-                ZStack { LinearGradient(colors: [.indigo.opacity(0.7), .teal.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing); MadeTile(made: m.v).padding(14).frame(width: m.v.largeur * fit, height: m.v.hauteur * fit).background(.black.opacity(0.35), in: .rect(cornerRadius: 24)).foregroundStyle(Look.ink) }.frame(height: 300).clipShape(.rect(cornerRadius: 16))
+                ZStack {
+                    LinearGradient(colors: [.indigo.opacity(0.7), .teal.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    MadeTile(made: m.v).padding(14).frame(width: m.v.largeur * fit, height: m.v.hauteur * fit).background(.black.opacity(0.35), in: .rect(cornerRadius: 24)).foregroundStyle(Look.ink)
+                }.frame(height: 300).clipShape(.rect(cornerRadius: 16))
                 LabeledContent("Largeur") { Slider(value: $m.v.largeur, in: 80...600).accessibilityLabel("Largeur") }
                 LabeledContent("Hauteur") { Slider(value: $m.v.hauteur, in: 50...600).accessibilityLabel("Hauteur") }
                 Toggle("Centrer", isOn: $m.v.centre)
                 Spacer()
                 HStack { Button("Partager…") { m.v.share() }; Spacer()
-                    Button(widget == nil ? "Poser sur le bureau" : "Enregistrer") { if let widget { Widgets.shared.changeMade(widget, m.v) } else { m.v.install() }; ToolWindow.close("Créer un widget") }.buttonStyle(.borderedProminent).disabled(m.v.blocs.isEmpty) }
+                    Button(widget == nil ? "Poser sur le bureau" : "Enregistrer") {
+                        if let widget { Widgets.shared.changeMade(widget, m.v) } else { m.v.install() }; ToolWindow.close("Créer un widget")
+                    }.buttonStyle(.borderedProminent).disabled(m.v.blocs.isEmpty)
+                }
             }.frame(width: 340)
         }
     }
@@ -466,8 +522,14 @@ struct WidgetLibrary: View {
             ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 270), spacing: 14)], spacing: 14) { ForEach(Array(list.v.enumerated()), id: \.offset) { _, m in
                 VStack(alignment: .leading, spacing: 8) {
                     let k = m.checked.made, z = min(1, 240 / k.largeur, 122 / k.hauteur)
-                    MadeTile(made: k, trial: true).padding(12).frame(width: k.largeur, height: k.hauteur).background(.black.opacity(0.35), in: .rect(cornerRadius: 24)).scaleEffect(z).frame(width: k.largeur * z, height: k.hauteur * z).frame(maxWidth: .infinity).frame(height: 126)
-                    HStack { VStack(alignment: .leading) { Text(m.nom).fontWeight(.semibold); if !m.auteur.isEmpty { Text("par \(m.auteur)").font(.caption).foregroundStyle(.secondary) } }; Spacer(); Button("Voir et installer…") { InstallView.show(m) }.accessibilityLabel("Voir et installer \(m.nom)") }
+                            MadeTile(made: k, trial: true).padding(12).frame(width: k.largeur, height: k.hauteur).background(.black.opacity(0.35), in: .rect(cornerRadius: 24)).scaleEffect(z).frame(
+                                width: k.largeur * z, height: k.hauteur * z
+                            ).frame(maxWidth: .infinity).frame(height: 126)
+                            HStack {
+                                VStack(alignment: .leading) {
+                                    Text(m.nom).fontWeight(.semibold); if !m.auteur.isEmpty { Text("par \(m.auteur)").font(.caption).foregroundStyle(.secondary) }
+                                }; Spacer(); Button("Voir et installer…") { InstallView.show(m) }.accessibilityLabel("Voir et installer \(m.nom)")
+                            }
                 }.padding(10).tile(16)
             } } }
         }.task {

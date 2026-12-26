@@ -9,14 +9,25 @@ enum Album {
     private static var shots: [(name: String, image: NSImage)] = []
 
     /// Commandes dont la fenêtre peut s'ouvrir sans matériel ni autorisation.
-    static var tools: [String] = ["Fiches de révision", "Formulaire", "Mes études", "Tableau périodique", "Constantes physiques", "Transformées de Laplace", "Diagramme de Bode", "Bilan thermique d'une pièce", "Circuit de chauffage", "Tableau de mesures", "Historique des calculs", "Mes textes et modèles", "Bibliothèque de captures", "Qualité de ma connexion", "Apps qui vident la batterie", "Coffre de notes", "Tâches et projets", "Diagramme de Gantt", "Ma journée", "Placer mes tâches…", "Éditeur de règles à blocs", "Règles prêtes à l'emploi", "Dépôts Git", "Serveurs locaux", "Bilan de la batterie", "Notes", "Chronomètre", "Écrans", "Couleurs prises", "Égaliseur", "Mode d'emploi de Bulle", "Accueil et autorisations", "Vérifier Bulle", "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées", "Bilan du réseau", "Espaces de travail", "Éditeur de thème", "Bibliothèque de thèmes", "Créer un widget…", "Widgets partagés", "Images par contenu", "Enchaîner des actions", "Actions automatiques sur les copies", "Relier les copies de deux Mac…", "Fichiers à deux volets", "Règles de rangement", "Groupes d'onglets"]
+        static var tools: [String] = [
+            "Fiches de révision", "Formulaire", "Mes études", "Tableau périodique", "Constantes physiques", "Transformées de Laplace", "Diagramme de Bode", "Bilan thermique d'une pièce",
+            "Circuit de chauffage", "Tableau de mesures", "Historique des calculs", "Mes textes et modèles", "Bibliothèque de captures", "Qualité de ma connexion", "Apps qui vident la batterie",
+            "Coffre de notes", "Tâches et projets", "Diagramme de Gantt", "Ma journée", "Placer mes tâches…", "Éditeur de règles à blocs", "Règles prêtes à l'emploi", "Dépôts Git", "Serveurs locaux",
+            "Bilan de la batterie", "Notes", "Chronomètre", "Écrans", "Couleurs prises", "Égaliseur", "Mode d'emploi de Bulle", "Accueil et autorisations", "Vérifier Bulle",
+            "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées",
+            "Bilan du réseau", "Espaces de travail", "Éditeur de thème", "Bibliothèque de thèmes", "Créer un widget…", "Widgets partagés", "Images par contenu", "Enchaîner des actions",
+            "Actions automatiques sur les copies", "Relier les copies de deux Mac…", "Fichiers à deux volets", "Règles de rangement", "Groupes d'onglets"
+        ]
 
     static func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
     /// Reçoit les fenêtres à la place du dessin, pour les mesurer.
     static var probe: ((String, CGSize, AnyView) -> Void)?
     static func add(_ name: String, _ size: CGSize, _ v: some View, seconds: Double = 0.25) {
         if let probe { probe(name, size, AnyView(v)); return }
-        let h = NSHostingView(rootView: ZStack { LinearGradient(colors: [Color(red: 0.16, green: 0.2, blue: 0.27), Color(red: 0.1, green: 0.12, blue: 0.17)], startPoint: .top, endPoint: .bottom); v }.frame(width: size.width, height: size.height))
+            let h = NSHostingView(
+                rootView: ZStack {
+                    LinearGradient(colors: [Color(red: 0.16, green: 0.2, blue: 0.27), Color(red: 0.1, green: 0.12, blue: 0.17)], startPoint: .top, endPoint: .bottom); v
+                }.frame(width: size.width, height: size.height))
         let w = NSWindow(contentRect: NSRect(x: -30000, y: -30000, width: size.width, height: size.height), styleMask: .borderless, backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false; h.sizingOptions = []; w.contentView = h
         h.layoutSubtreeIfNeeded(); wait(seconds); h.layoutSubtreeIfNeeded()
@@ -27,7 +38,11 @@ enum Album {
     /// Range les images par planches.
     static func sheet(_ file: String, columns: Int, cell: CGSize) {
         let rows = (shots.count + columns - 1) / columns, size = CGSize(width: CGFloat(columns) * cell.width, height: CGFloat(rows) * (cell.height + 16))
-        guard rows > 0, let folder, let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+            guard rows > 0, let folder,
+                let r = NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                    bytesPerRow: 0, bitsPerPixel: 0)
+            else { return }
         NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: r); NSGraphicsContext.current?.imageInterpolation = .high
         NSColor.white.setFill(); NSRect(origin: .zero, size: size).fill()
         for (k, s) in shots.enumerated() {
@@ -45,10 +60,17 @@ enum Album {
     /// Le dock avec des apps de macOS : une image, et l'animation de la loupe.
     private static func dock() {
         let m = DockModel(), h = DockHover(), size = CGSize(width: 900, height: 170)
-        m.apps = ["/System/Applications/Calendar.app", "/System/Applications/Mail.app", "/System/Applications/Notes.app", "/System/Applications/Photos.app", "/System/Applications/Music.app", "/System/Applications/Maps.app", "/System/Applications/Calculator.app", "/System/Applications/System Settings.app"].enumerated().map { i, p in
+            m.apps = [
+                "/System/Applications/Calendar.app", "/System/Applications/Mail.app", "/System/Applications/Notes.app", "/System/Applications/Photos.app", "/System/Applications/Music.app",
+                "/System/Applications/Maps.app", "/System/Applications/Calculator.app", "/System/Applications/System Settings.app"
+            ].enumerated().map { i, p in
             DockApp(id: p, path: p, name: FileManager.default.displayName(atPath: p).replacingOccurrences(of: ".app", with: ""), icon: NSWorkspace.shared.icon(forFile: p), pinned: true, running: i % 3 == 0) }
         h.length = size.width
-        let v = NSHostingView(rootView: ZStack { LinearGradient(colors: [Color(red: 0.25, green: 0.42, blue: 0.62), Color(red: 0.55, green: 0.38, blue: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing); DockView(model: m, hover: h, edge: .bottom, onLauncher: {}, onStatus: { _ in }, onFolder: { _ in }) }.frame(width: size.width, height: size.height))
+            let v = NSHostingView(
+                rootView: ZStack {
+                    LinearGradient(colors: [Color(red: 0.25, green: 0.42, blue: 0.62), Color(red: 0.55, green: 0.38, blue: 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    DockView(model: m, hover: h, edge: .bottom, onLauncher: {}, onStatus: { _ in }, onFolder: { _ in })
+                }.frame(width: size.width, height: size.height))
         let w = NSWindow(contentRect: NSRect(origin: CGPoint(x: -30000, y: -30000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false; v.sizingOptions = []; w.contentView = v; wait(0.8)
         func shot() -> NSBitmapImageRep? { v.layoutSubtreeIfNeeded(); guard let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return nil }; v.cacheDisplay(in: v.bounds, to: r); return r }
@@ -74,7 +96,9 @@ enum Album {
             sheet("bureau.png", columns: 6, cell: CGSize(width: 250, height: 190))
         }
         if all || only == "reglages" {
-            for t in SettingsTab.main.map(\.0) + Opts.groups.filter({ !$0.list.isEmpty && $0.name != widgetOptions.name }).map({ SettingsTab.group($0.name) }) { SettingsTab.shared.v = t; add("\(t)", CGSize(width: 900, height: 660), SettingsView().background(Color(nsColor: .windowBackgroundColor)), seconds: 0.3) }
+                for t in SettingsTab.main.map(\.0) + Opts.groups.filter({ !$0.list.isEmpty && $0.name != widgetOptions.name }).map({ SettingsTab.group($0.name) }) {
+                    SettingsTab.shared.v = t; add("\(t)", CGSize(width: 900, height: 660), SettingsView().background(Color(nsColor: .windowBackgroundColor)), seconds: 0.3)
+                }
             sheet("reglages.png", columns: 5, cell: CGSize(width: 400, height: 294))
         }
         if all || only == "outils" {
@@ -95,16 +119,33 @@ enum Album {
         if only == "vitrine" {                  // images du README, sans donnée personnelle
             dock()
             for (n, k) in [("widgets", ["horloge", "villes", "lune", "formule", "progression", "habitudes", "eau", "minuteur", "citation"])] {
-                add(n, CGSize(width: 900, height: 470), LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) { ForEach(k, id: \.self) { TileView(kind: $0, text: Tile.byID[$0]!.standard).padding(14).frame(height: 132).background(.white.opacity(0.1), in: .rect(cornerRadius: 22)) } }.padding(20).foregroundStyle(.white).environment(\.colorScheme, .dark)); sheetOne("\(n).png")
+                    add(
+                        n, CGSize(width: 900, height: 470),
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
+                            ForEach(k, id: \.self) { TileView(kind: $0, text: Tile.byID[$0]!.standard).padding(14).frame(height: 132).background(.white.opacity(0.1), in: .rect(cornerRadius: 22)) }
+                        }.padding(20).foregroundStyle(.white).environment(\.colorScheme, .dark))
+                    sheetOne("\(n).png")
             }
-            for (d, f) in [("Diagramme de Bode", "bode"), ("Tableau périodique", "elements"), ("Circuit de chauffage", "chauffage"), ("Diagramme de Gantt", "projets"), ("Éditeur de règles à blocs", "regles")] { Deed.find(d)?.run(); sheetOne(f + ".png") }
-            LauncherModel.shared.shown = true; LauncherModel.shared.query = "230 V * 16 A en kW"; add("calcul", CGSize(width: LauncherFrame.size.width + 40, height: LauncherFrame.size.height + 40), LauncherView().foregroundStyle(.white).environment(\.colorScheme, .dark), seconds: 0.6); sheetOne("recherche.png")
+                for (d, f) in [
+                    ("Diagramme de Bode", "bode"), ("Tableau périodique", "elements"), ("Circuit de chauffage", "chauffage"), ("Diagramme de Gantt", "projets"), ("Éditeur de règles à blocs", "regles")
+                ] { Deed.find(d)?.run(); sheetOne(f + ".png") }
+                LauncherModel.shared.shown = true; LauncherModel.shared.query = "230 V * 16 A en kW"
+                add(
+                    "calcul", CGSize(width: LauncherFrame.size.width + 40, height: LauncherFrame.size.height + 40), LauncherView().foregroundStyle(.white).environment(\.colorScheme, .dark),
+                    seconds: 0.6)
+                sheetOne("recherche.png")
             SettingsTab.shared.v = .group(lookOptions.name); add("reglages", CGSize(width: 900, height: 660), SettingsView().background(Color(nsColor: .windowBackgroundColor)), seconds: 0.4); sheetOne("reglages.png")
         }
         if all || only == "centre" {
             LauncherModel.shared.shown = true
-            for p in [ControlModel.Page.main, .sound, .battery, .timers] { ControlModel.shared.shown = false; ControlModel.shared.page = p; ControlModel.shared.shown = true; add("\(p)", ControlView.size, ControlView().foregroundStyle(.white).environment(\.colorScheme, .dark), seconds: 0.4) }
-            for q in ["230 V * 16 A en kW", "conjuguer aller", "section 32 A 25 m 3 %", "emoji coeur"] { LauncherModel.shared.query = q; add(q, CGSize(width: LauncherFrame.size.width + 40, height: LauncherFrame.size.height + 40), LauncherView().foregroundStyle(.white).environment(\.colorScheme, .dark), seconds: 0.5) }
+                for p in [ControlModel.Page.main, .sound, .battery, .timers] {
+                    ControlModel.shared.shown = false; ControlModel.shared.page = p; ControlModel.shared.shown = true
+                    add("\(p)", ControlView.size, ControlView().foregroundStyle(.white).environment(\.colorScheme, .dark), seconds: 0.4)
+                }
+                for q in ["230 V * 16 A en kW", "conjuguer aller", "section 32 A 25 m 3 %", "emoji coeur"] {
+                    LauncherModel.shared.query = q
+                    add(q, CGSize(width: LauncherFrame.size.width + 40, height: LauncherFrame.size.height + 40), LauncherView().foregroundStyle(.white).environment(\.colorScheme, .dark), seconds: 0.5)
+                }
             sheet("centre.png", columns: 4, cell: CGSize(width: 400, height: 520))
         }
         exit(0)

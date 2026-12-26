@@ -141,7 +141,11 @@ struct HungryView: View {
         Button("Ouvrir le Moniteur d'activité") { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")) }
     }
     private func freeze(_ n: String) {
-        guard AskMore.confirm("Suspendre \(n) sur batterie ?", "Dès qu'elle passe en arrière-plan, elle s'arrête net et reprend quand tu y reviens. À éviter pour la musique, les messages ou un téléchargement.", ok: "Suspendre") else { return }
+        guard
+            AskMore.confirm(
+                "Suspendre \(n) sur batterie ?", "Dès qu'elle passe en arrière-plan, elle s'arrête net et reprend quand tu y reviens. À éviter pour la musique, les messages ou un téléchargement.",
+                ok: "Suspendre")
+        else { return }
         setOpt("power.freeze", (optL("power.freeze") + [n]).joined(separator: "\n")); Freeze.update()
     }
 }

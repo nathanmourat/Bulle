@@ -28,11 +28,15 @@ enum Chain {
         var run: (@MainActor (Value, String) async -> Value?)?
     }
     typealias Step = (verb: Verb, arg: String)
-    static let help = "Dans la recherche, écris « > » entre deux étapes. Le résultat de l'une devient l'entrée de la suivante.\n\n12,5*3 > copier\ncopie > traduire anglais > coller\ncopie > trier > uniques\nbonjour > majuscules > qr\n/chemin/photo.heic > convertir png > étagère\n\nLe premier mot peut être un calcul, un texte, un chemin de fichier, « copie » pour ta dernière copie, ou « choix » pour les fichiers choisis avec « Enchaîner… » dans le menu d'un résultat (⌘K).\n\nÉtapes : " + verbs.map { $0.names[0] }.joined(separator: ", ")
+    static let help =
+        "Dans la recherche, écris « > » entre deux étapes. Le résultat de l'une devient l'entrée de la suivante.\n\n12,5*3 > copier\ncopie > traduire anglais > coller\ncopie > trier > uniques\nbonjour > majuscules > qr\n/chemin/photo.heic > convertir png > étagère\n\nLe premier mot peut être un calcul, un texte, un chemin de fichier, « copie » pour ta dernière copie, ou « choix » pour les fichiers choisis avec « Enchaîner… » dans le menu d'un résultat (⌘K).\n\nÉtapes : "
+        + verbs.map { $0.names[0] }.joined(separator: ", ")
     static var held: [URL] = []
 
     private static func quick(_ n: [String], _ s: String, _ say: String, arg: Bool = false, _ f: @escaping (String, String) -> String?) -> Verb { Verb(names: n, symbol: s, say: say, arg: arg, fast: f) }
-    private static func slow(_ n: [String], _ s: String, _ say: String, files: Bool = false, ends: Bool = false, arg: Bool = false, _ f: @escaping @MainActor (Value, String) async -> Value?) -> Verb { Verb(names: n, symbol: s, say: say, files: files, ends: ends, arg: arg, run: f) }
+    private static func slow(_ n: [String], _ s: String, _ say: String, files: Bool = false, ends: Bool = false, arg: Bool = false, _ f: @escaping @MainActor (Value, String) async -> Value?) -> Verb {
+        Verb(names: n, symbol: s, say: say, files: files, ends: ends, arg: arg, run: f)
+    }
     private static func lines(_ t: String) -> [String] { t.components(separatedBy: "\n") }
     private static func ai(_ f: @escaping (String) async throws -> String) -> @MainActor (Value, String) async -> Value? {
         { v, _ in
@@ -41,7 +45,12 @@ enum Chain {
         }
     }
     static let verbs: [Verb] = [
-        slow(["copier"], "doc.on.doc", "Copier", ends: true) { v, _ in switch v { case .text(let t): Clipboard.shared.copy(t); case .files(let l): Clipboard.shared.copy(.files(l)) }; Toast.show("doc.on.doc", "Copié", seconds: 2); return v },
+        slow(["copier"], "doc.on.doc", "Copier", ends: true) { v, _ in
+            switch v {
+            case .text(let t): Clipboard.shared.copy(t)
+            case .files(let l): Clipboard.shared.copy(.files(l))
+            }; Toast.show("doc.on.doc", "Copié", seconds: 2); return v
+        },
         slow(["coller"], "doc.on.clipboard", "Coller dans l'app", ends: true) { v, _ in Clipboard.shared.paste(v.content); return v },
         quick(["majuscules"], "textformat.size.larger", "En majuscules") { t, _ in t.uppercased() },
         quick(["minuscules"], "textformat.size.smaller", "En minuscules") { t, _ in t.lowercased() },
@@ -61,7 +70,9 @@ enum Chain {
         },
         slow(["corriger", "corrige"], "checkmark.seal", "Corriger l'orthographe", ai(Assistant.correct)),
         slow(["resumer", "résumer"], "text.append", "Résumer", ai { try await Assistant.long($0, "Résume ce texte en français, en quelques phrases claires, sans rien ajouter.") }),
-        slow(["chercher"], "magnifyingglass", "Chercher sur le web, ou sur un site : chercher w", ends: true) { v, a in SearchMore.site(LauncherModel.sites.first { $0.key == a.lowercased() }?.url ?? "https://www.google.com/search?q=", String(v.text.prefix(500))); return v },
+        slow(["chercher"], "magnifyingglass", "Chercher sur le web, ou sur un site : chercher w", ends: true) { v, a in
+            SearchMore.site(LauncherModel.sites.first { $0.key == a.lowercased() }?.url ?? "https://www.google.com/search?q=", String(v.text.prefix(500))); return v
+        },
         slow(["qr"], "qrcode", "Montrer en code QR", ends: true) { v, _ in QR.show(v.text); return v },
         slow(["epingler", "épingler"], "pin", "Ranger dans mes textes", ends: true) { v, _ in Snippets.add(v.text); return v },
         slow(["chemin"], "point.topleft.down.to.point.bottomright.curvepath", "Prendre le chemin", files: true) { v, _ in .text(v.text) },
@@ -75,7 +86,9 @@ enum Chain {
             let r = await Task.detached { l.compactMap { FileOps.convert($0, k) } }.value
             return r.isEmpty ? nil : .files(r)
         },
-        slow(["compresser", "zip"], "archivebox", "Compresser", files: true) { v, _ in guard case .files(let l) = v else { return nil }; return await withCheckedContinuation { c in FileOps.zip(l) { u in c.resume(returning: u.map { .files([$0]) }) } } },
+        slow(["compresser", "zip"], "archivebox", "Compresser", files: true) { v, _ in
+            guard case .files(let l) = v else { return nil }; return await withCheckedContinuation { c in FileOps.zip(l) { u in c.resume(returning: u.map { .files([$0]) }) } }
+        },
         slow(["etagere", "étagère"], "tray.and.arrow.down", "Garder sur l'étagère", files: true, ends: true) { v, _ in if case .files(let l) = v { IslandModel.shared.add(l) }; return v },
         slow(["ouvrir"], "arrow.up.forward.app", "Ouvrir", files: true, ends: true) { v, _ in if case .files(let l) = v { l.forEach { NSWorkspace.shared.open($0) } }; return v },
         slow(["montrer"], "folder", "Montrer dans le Finder", files: true, ends: true) { v, _ in if case .files(let l) = v { NSWorkspace.shared.activateFileViewerSelecting(l) }; return v },
@@ -121,10 +134,19 @@ enum Chain {
             let q = LauncherModel.fold(rest), now = preview(c.from, c.steps), files: Bool = if case .files? = now ?? (c.steps.isEmpty ? c.from : nil) { true } else { false }
             let l = verbs.filter { !$0.arg && fits($0, files) && (q.isEmpty || $0.names.contains { LauncherModel.fold($0).hasPrefix(q) }) }
             guard !l.isEmpty, q.isEmpty || q.count > 1 else { return [] }
-            return l.prefix(8).map { x in SearchMore.entry("suite:" + x.names[0], x.say, x.symbol, "\((now ?? c.from).short) > \((said + [x.names[0]]).joined(separator: " > "))") { Task { @MainActor in await run(c.from, c.steps + [(x, "")]) } } }
+            return l.prefix(8).map { x in
+                SearchMore.entry("suite:" + x.names[0], x.say, x.symbol, "\((now ?? c.from).short) > \((said + [x.names[0]]).joined(separator: " > "))") {
+                    Task { @MainActor in await run(c.from, c.steps + [(x, "")]) }
+                }
+            }
         }
         let done = preview(c.from, c.steps), sign = c.steps.last?.verb.symbol ?? "arrow.triangle.branch"
-        return [SearchMore.entry("suite", done?.short ?? "\(c.from.short) > \(said.joined(separator: " > "))", sign, done == nil ? "Entrée pour lancer la suite" : "\(said.joined(separator: ", puis ")) · Entrée pour copier, ou continue avec « > »", value: done?.text ?? "") { Task { @MainActor in await run(c.from, c.steps) } }]
+        return [
+            SearchMore.entry(
+                "suite", done?.short ?? "\(c.from.short) > \(said.joined(separator: " > "))", sign,
+                done == nil ? "Entrée pour lancer la suite" : "\(said.joined(separator: ", puis ")) · Entrée pour copier, ou continue avec « > »", value: done?.text ?? ""
+            ) { Task { @MainActor in await run(c.from, c.steps) } }
+        ]
     }
     @MainActor static func run(_ from: Value, _ steps: [Step]) async {
         var v = from
@@ -190,7 +212,10 @@ final class Seen: ObservableObject {
         return out
     }
     static func look(_ u: URL) -> ([String], String) {
-        guard let s = CGImageSourceCreateWithURL(u as CFURL, nil), let i = CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 1280, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) else { return ([], "") }
+        guard let s = CGImageSourceCreateWithURL(u as CFURL, nil),
+            let i = CGImageSourceCreateThumbnailAtIndex(
+                s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 1280, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary)
+        else { return ([], "") }
         let see = VNClassifyImageRequest(), read = VNRecognizeTextRequest()
         read.recognitionLevel = .fast; read.recognitionLanguages = ["fr-FR", "en-US"]
         try? VNImageRequestHandler(cgImage: i).perform([see, read])
@@ -200,13 +225,28 @@ final class Seen: ObservableObject {
     func forget() { all = [:]; count = 0; left = nil; try? FileManager.default.removeItem(at: Self.file) }
 
     /// Mots français → mots que macOS emploie pour décrire une image.
-    static let french: [String: String] = ["chien": "dog canine", "chiot": "dog puppy", "chat": "cat feline", "chaton": "cat kitten", "cheval": "horse", "oiseau": "bird", "poisson": "fish", "papillon": "butterfly", "insecte": "insect", "animal": "animal mammal", "vache": "cow", "mouton": "sheep", "lapin": "rabbit", "tortue": "turtle tortoise", "araignee": "spider", "abeille": "bee",
-        "plage": "beach shore", "mer": "ocean sea water", "ocean": "ocean", "eau": "water", "montagne": "mountain hill", "volcan": "volcano mountain", "foret": "forest tree", "arbre": "tree", "fleur": "flower blossom", "plante": "plant", "herbe": "grass", "ciel": "sky", "nuage": "cloud cloudy", "soleil": "sun", "coucher": "sunset", "lune": "moon", "neige": "snow", "pluie": "rain", "riviere": "river", "lac": "lake", "cascade": "waterfall", "desert": "desert", "nuit": "night", "feu": "fire", "jardin": "garden",
-        "personne": "people person adult", "gens": "people crowd", "homme": "adult people", "femme": "adult people", "enfant": "child", "bebe": "baby", "foule": "crowd", "groupe": "people crowd", "mariage": "wedding", "fete": "celebration party", "concert": "concert", "danse": "dancing dance", "sport": "sport sports", "football": "soccer football", "foot": "soccer", "basket": "basketball", "tennis": "tennis", "velo": "bicycle cycling", "course": "running race", "natation": "swimming",
-        "voiture": "car automobile vehicle", "moto": "motorcycle", "bus": "bus", "train": "train", "avion": "airplane aircraft", "bateau": "boat watercraft ship", "camion": "truck", "route": "road", "rue": "street", "ville": "city cityscape", "maison": "house", "immeuble": "building", "batiment": "building structure", "pont": "bridge", "chateau": "castle", "eglise": "church", "escalier": "stairs", "porte": "door", "fenetre": "window", "cuisine": "kitchen", "chambre": "bedroom", "bureau": "desk office",
-        "nourriture": "food", "repas": "food meal", "gateau": "cake dessert", "dessert": "dessert", "pizza": "pizza", "pain": "bread", "fruit": "fruit", "pomme": "apple", "banane": "banana", "legume": "vegetable", "cafe": "coffee", "the": "tea", "boisson": "drink beverage", "verre": "glass drinking", "vin": "wine", "biere": "beer", "salade": "salad", "viande": "meat", "sushi": "sushi", "glace": "ice cream", "assiette": "plate",
-        "document": "document", "papier": "document paper", "recu": "receipt document", "facture": "document receipt", "livre": "book", "carte": "map card", "tableau": "whiteboard chart painting", "graphique": "chart diagram", "schema": "diagram chart", "capture": "screenshot", "ecran": "screenshot screen monitor", "ordinateur": "computer laptop", "telephone": "phone", "clavier": "keyboard", "ecriture": "handwriting", "dessin": "drawing illustrations", "peinture": "painting", "affiche": "poster", "panneau": "sign", "code": "qr barcode", "logo": "logo",
-        "vetement": "clothing", "chaussure": "shoes footwear", "chapeau": "hat", "lunettes": "eyeglasses sunglasses", "montre": "watch", "sac": "bag", "bijou": "jewelry", "jouet": "toy", "ballon": "ball balloon", "instrument": "musical_instrument", "guitare": "guitar", "piano": "piano", "lampe": "lamp", "chaise": "chair", "table": "table", "lit": "bed", "panneaux": "solar sign", "solaire": "solar"]
+    static let french: [String: String] = [
+        "chien": "dog canine", "chiot": "dog puppy", "chat": "cat feline", "chaton": "cat kitten", "cheval": "horse", "oiseau": "bird", "poisson": "fish", "papillon": "butterfly", "insecte": "insect",
+        "animal": "animal mammal", "vache": "cow", "mouton": "sheep", "lapin": "rabbit", "tortue": "turtle tortoise", "araignee": "spider", "abeille": "bee",
+        "plage": "beach shore", "mer": "ocean sea water", "ocean": "ocean", "eau": "water", "montagne": "mountain hill", "volcan": "volcano mountain", "foret": "forest tree", "arbre": "tree",
+        "fleur": "flower blossom", "plante": "plant", "herbe": "grass", "ciel": "sky", "nuage": "cloud cloudy", "soleil": "sun", "coucher": "sunset", "lune": "moon", "neige": "snow", "pluie": "rain",
+        "riviere": "river", "lac": "lake", "cascade": "waterfall", "desert": "desert", "nuit": "night", "feu": "fire", "jardin": "garden",
+        "personne": "people person adult", "gens": "people crowd", "homme": "adult people", "femme": "adult people", "enfant": "child", "bebe": "baby", "foule": "crowd", "groupe": "people crowd",
+        "mariage": "wedding", "fete": "celebration party", "concert": "concert", "danse": "dancing dance", "sport": "sport sports", "football": "soccer football", "foot": "soccer",
+        "basket": "basketball", "tennis": "tennis", "velo": "bicycle cycling", "course": "running race", "natation": "swimming",
+        "voiture": "car automobile vehicle", "moto": "motorcycle", "bus": "bus", "train": "train", "avion": "airplane aircraft", "bateau": "boat watercraft ship", "camion": "truck", "route": "road",
+        "rue": "street", "ville": "city cityscape", "maison": "house", "immeuble": "building", "batiment": "building structure", "pont": "bridge", "chateau": "castle", "eglise": "church",
+        "escalier": "stairs", "porte": "door", "fenetre": "window", "cuisine": "kitchen", "chambre": "bedroom", "bureau": "desk office",
+        "nourriture": "food", "repas": "food meal", "gateau": "cake dessert", "dessert": "dessert", "pizza": "pizza", "pain": "bread", "fruit": "fruit", "pomme": "apple", "banane": "banana",
+        "legume": "vegetable", "cafe": "coffee", "the": "tea", "boisson": "drink beverage", "verre": "glass drinking", "vin": "wine", "biere": "beer", "salade": "salad", "viande": "meat",
+        "sushi": "sushi", "glace": "ice cream", "assiette": "plate",
+        "document": "document", "papier": "document paper", "recu": "receipt document", "facture": "document receipt", "livre": "book", "carte": "map card", "tableau": "whiteboard chart painting",
+        "graphique": "chart diagram", "schema": "diagram chart", "capture": "screenshot", "ecran": "screenshot screen monitor", "ordinateur": "computer laptop", "telephone": "phone",
+        "clavier": "keyboard", "ecriture": "handwriting", "dessin": "drawing illustrations", "peinture": "painting", "affiche": "poster", "panneau": "sign", "code": "qr barcode", "logo": "logo",
+        "vetement": "clothing", "chaussure": "shoes footwear", "chapeau": "hat", "lunettes": "eyeglasses sunglasses", "montre": "watch", "sac": "bag", "bijou": "jewelry", "jouet": "toy",
+        "ballon": "ball balloon", "instrument": "musical_instrument", "guitare": "guitar", "piano": "piano", "lampe": "lamp", "chaise": "chair", "table": "table", "lit": "bed",
+        "panneaux": "solar sign", "solaire": "solar"
+    ]
     static func labels(_ q: String) -> [Set<String>]? {
         let l = q.split(separator: " ").map(String.init).filter { $0.count > 2 && !["une", "des", "les", "avec", "dans", "sur", "photo", "photos", "image", "images", "pour"].contains($0) }
         let m = l.compactMap { w in (french[w] ?? (w.hasSuffix("s") || w.hasSuffix("x") ? french[String(w.dropLast())] : nil)).map { Set($0.split(separator: " ").map(String.init)) } }
@@ -225,7 +265,9 @@ final class Seen: ObservableObject {
     @MainActor func find(_ q: String) async -> [SeenImage] {
         load(); let l = Array(all.values), f = LauncherModel.fold(q)
         var want = Self.labels(f)
-        if want == nil, f.count > 2, let en = await Translate.run(f, to: "en") { want = en.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init).filter { $0.count > 2 && !["the", "and", "with"].contains($0) }.map { [$0] }.nilIfEmpty }
+        if want == nil, f.count > 2, let en = await Translate.run(f, to: "en") {
+            want = en.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init).filter { $0.count > 2 && !["the", "and", "with"].contains($0) }.map { [$0] }.nilIfEmpty
+        }
         return await Task.detached { Self.match(l, q, want).filter { FileManager.default.fileExists(atPath: $0.path) } }.value
     }
 }
@@ -253,7 +295,10 @@ struct SeenView: View {
                 ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) { ForEach(found.v.prefix(200), id: \.path) { x in
                     Button { NSWorkspace.shared.open(URL(fileURLWithPath: x.path)) } label: {
                         VStack { PathThumb(path: x.path).frame(height: 110); Text((x.path as NSString).lastPathComponent).font(.caption).lineLimit(1).truncationMode(.middle) }.padding(8).tile(12)
-                    }.buttonStyle(PressStyle()).contextMenu { Button("Montrer dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: x.path)]) }; Button("Copier le fichier") { Clipboard.shared.copy(.files([URL(fileURLWithPath: x.path)])) } }
+                            }.buttonStyle(PressStyle()).contextMenu {
+                                Button("Montrer dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: x.path)]) }
+                                Button("Copier le fichier") { Clipboard.shared.copy(.files([URL(fileURLWithPath: x.path)])) }
+                            }
                 } } }
                 if found.v.isEmpty, q.v.count > 2 { Text("Aucune image trouvée pour « \(q.v) »").foregroundStyle(.secondary).frame(maxWidth: .infinity) }
             }
@@ -265,7 +310,15 @@ struct PathThumb: View {
     @StateObject private var image = Box<NSImage?>(nil)
     var body: some View {
         ZStack { if let i = image.v { Image(nsImage: i).resizable().scaledToFit().clipShape(.rect(cornerRadius: 8)) } else { Color.clear } }.frame(maxWidth: .infinity)
-            .task(id: path) { let p = path; image.v = await Task.detached { CGImageSourceCreateWithURL(URL(fileURLWithPath: p) as CFURL, nil).flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 300, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) }.map { NSImage(cgImage: $0, size: .zero) } }.value }
+            .task(id: path) {
+                let p = path
+                image.v = await Task.detached {
+                    CGImageSourceCreateWithURL(URL(fileURLWithPath: p) as CFURL, nil).flatMap {
+                        CGImageSourceCreateThumbnailAtIndex(
+                            $0, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 300, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary)
+                    }.map { NSImage(cgImage: $0, size: .zero) }
+                }.value
+            }
     }
 }
 
@@ -274,7 +327,11 @@ struct PathThumb: View {
 /// Lu à la demande, dans les fichiers des navigateurs, sans copie ni envoi. La navigation privée n'y figure pas.
 enum Past {
     struct Visit: Equatable { let title: String, url: String, browser: String }
-    enum Format: String { case chrome = "SELECT url, title FROM urls WHERE hidden = 0 AND %@ ORDER BY last_visit_time DESC LIMIT ?", safari = "SELECT url, title FROM (SELECT i.url AS url, v.title AS title, v.visit_time AS t FROM history_items i JOIN history_visits v ON v.history_item = i.id) WHERE title <> '' AND %@ GROUP BY url ORDER BY max(t) DESC LIMIT ?", firefox = "SELECT url, title FROM moz_places WHERE hidden = 0 AND %@ ORDER BY last_visit_date DESC LIMIT ?" }
+    enum Format: String {
+        case chrome = "SELECT url, title FROM urls WHERE hidden = 0 AND %@ ORDER BY last_visit_time DESC LIMIT ?", safari =
+            "SELECT url, title FROM (SELECT i.url AS url, v.title AS title, v.visit_time AS t FROM history_items i JOIN history_visits v ON v.history_item = i.id) WHERE title <> '' AND %@ GROUP BY url ORDER BY max(t) DESC LIMIT ?",
+            firefox = "SELECT url, title FROM moz_places WHERE hidden = 0 AND %@ ORDER BY last_visit_date DESC LIMIT ?"
+    }
     static func files() -> [(String, URL, Format)] {
         let h = FileManager.default.homeDirectoryForCurrentUser, s = h.appending(path: "Library/Application Support")
         func dirs(_ u: URL) -> [URL] { (try? FileManager.default.contentsOfDirectory(at: u, includingPropertiesForKeys: nil)) ?? [] }
@@ -291,7 +348,9 @@ enum Past {
         guard var c = URLComponents(url: u, resolvingAgainstBaseURL: false) else { return [] }; c.queryItems = [.init(name: "mode", value: "ro"), .init(name: "immutable", value: "1")]
         defer { sqlite3_finalize(st); sqlite3_close(db) }
         let each = words.map { _ in "(title LIKE ? ESCAPE '!' OR url LIKE ? ESCAPE '!')" }.joined(separator: " AND ")
-        guard !words.isEmpty, let s = c.string, sqlite3_open_v2(s, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK, sqlite3_prepare_v2(db, f.rawValue.replacingOccurrences(of: "%@", with: each), -1, &st, nil) == SQLITE_OK else { return [] }
+        guard !words.isEmpty, let s = c.string, sqlite3_open_v2(s, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_URI, nil) == SQLITE_OK,
+            sqlite3_prepare_v2(db, f.rawValue.replacingOccurrences(of: "%@", with: each), -1, &st, nil) == SQLITE_OK
+        else { return [] }
         let keep = unsafeBitCast(-1, to: sqlite3_destructor_type.self); var n: Int32 = 1
         for w in words { let t = "%" + w.replacingOccurrences(of: "!", with: "!!").replacingOccurrences(of: "%", with: "!%").replacingOccurrences(of: "_", with: "!_") + "%"; for _ in 0..<2 { sqlite3_bind_text(st, n, t, -1, keep); n += 1 } }
         sqlite3_bind_int(st, n, Int32(limit))

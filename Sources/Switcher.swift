@@ -149,7 +149,8 @@ struct SwitcherView: View {
             switch optI("switch.view") {
             case 1:
                 let cols = max(1, min(model.items.count, Int((maxWidth - 40) / (254 * k))))
-                ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.fixed(240 * k), spacing: 14), count: cols), spacing: 14) { cards }.padding(20) }.frame(width: CGFloat(cols) * (240 * k + 14) + 26, height: min(640, CGFloat((model.items.count + cols - 1) / cols) * (190 * k + 26) + 30))
+                ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.fixed(240 * k), spacing: 14), count: cols), spacing: 14) { cards }.padding(20) }.frame(
+                    width: CGFloat(cols) * (240 * k + 14) + 26, height: min(640, CGFloat((model.items.count + cols - 1) / cols) * (190 * k + 26) + 30))
             case 2:
                 ScrollView { VStack(spacing: 2) { ForEach(Array(model.items.enumerated()), id: \.element.id) { i, w in line(w, i) } }.padding(16) }.frame(width: 460, height: min(560, CGFloat(model.items.count) * 36 + 34))
             default: row
@@ -167,7 +168,10 @@ struct SwitcherView: View {
     }
     private func line(_ w: WindowItem, _ i: Int) -> some View {
         HStack(spacing: 9) { if let n = w.icon { Image(nsImage: n).resizable().frame(width: 22, height: 22) }; Text(w.title).lineLimit(1); Spacer(); if i < 9 { Text("\(i + 1)").foregroundStyle(.secondary) } }
-            .font(.bulle(size: 13, weight: .medium)).padding(.horizontal, 10).frame(height: 34).background(Look.ink.opacity(i == model.index ? 0.22 : 0), in: .rect(cornerRadius: 10)).contentShape(.rect).onTapGesture { model.index = i; model.finish() }
+        .font(.bulle(size: 13, weight: .medium)).padding(.horizontal, 10).frame(height: 34).background(Look.ink.opacity(i == model.index ? 0.22 : 0), in: .rect(cornerRadius: 10)).contentShape(.rect)
+        .onTapGesture {
+            model.index = i; model.finish()
+        }
     }
     private var row: some View {
         ScrollViewReader { proxy in

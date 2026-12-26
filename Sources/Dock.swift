@@ -274,7 +274,10 @@ struct DockView: View {
             .onDrop(of: [.fileURL], isTargeted: nil) { p in
                 guard f.path.hasPrefix("/") else { return false }
                 let copy = NSEvent.modifierFlags.contains(.option)
-                loadURLs(p) { l in let n = FileOps.move(l, to: URL(fileURLWithPath: f.path), copy: copy); if !n.isEmpty { Toast.show("folder", "\(n.count) \(copy ? "copié" : "déplacé")\(n.count > 1 ? "s" : "") vers \(f.name)", seconds: 2.5) } }
+                loadURLs(p) { l in
+                    let n = FileOps.move(l, to: URL(fileURLWithPath: f.path), copy: copy)
+                    if !n.isEmpty { Toast.show("folder", "\(n.count) \(copy ? "copié" : "déplacé")\(n.count > 1 ? "s" : "") vers \(f.name)", seconds: 2.5) }
+                }
                 return true
             }
             .transition(.scale.combined(with: .opacity))
@@ -428,7 +431,13 @@ struct AppIcon: View, Equatable {
             .background { if style.dots == 2, app.running { Circle().fill(mark.opacity(0.55)).blur(radius: 9).frame(width: size, height: size) } }
             .overlay(alignment: .topTrailing) { BadgeView(id: app.id, members: app.members.map(\.id), size: size) }
             .overlay { if picked { RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2.5) } }
-            .overlay { if let number { Text("\(number)").font(.bulle(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(.white).frame(width: size * 0.52, height: size * 0.52).background(.black.opacity(0.72), in: .circle).transition(.opacity) } }
+            .overlay {
+                if let number {
+                    Text("\(number)").font(.bulle(size: size * 0.36, weight: .bold, design: .rounded)).foregroundStyle(.white).frame(width: size * 0.52, height: size * 0.52).background(
+                        .black.opacity(0.72), in: .circle
+                    ).transition(.opacity)
+                }
+            }
             .overlay { Slow(on: launching) }
             .overlay { if style.sparks { Sparks(on: launching) } }
             .modifier(Upright(edge: edge))
@@ -613,7 +622,12 @@ struct StatusCluster: View {
             if s.dial { Dial(date: status.now).frame(width: 26, height: 26) }
             VStack(alignment: side ? .center : .trailing, spacing: 1) {
                 (s.time.isEmpty ? Text(status.now, format: .dateTime.hour().minute()) : Text(Style.text(status.now, s.time))).font(.bulle(size: 13, weight: .semibold)).monospacedDigit()
-                if prefs.showDate { (s.date.isEmpty ? Text(status.now, format: side ? .dateTime.day().month(.abbreviated) : .dateTime.weekday(.abbreviated).day().month(.abbreviated)) : Text(Style.text(status.now, s.date))).font(.bulle(size: 10)).opacity(0.85) }
+                if prefs.showDate {
+                    (s.date.isEmpty
+                        ? Text(status.now, format: side ? .dateTime.day().month(.abbreviated) : .dateTime.weekday(.abbreviated).day().month(.abbreviated)) : Text(Style.text(status.now, s.date))).font(
+                            .bulle(size: 10)
+                        ).opacity(0.85)
+                }
             }
         }
         .lineLimit(1).fixedSize()
@@ -668,7 +682,10 @@ final class DockController: NSObject {
     init(screen: NSScreen, second: UUID? = nil, onLauncher: @escaping (DockController) -> Void, onStatus: @escaping (DockController, ControlModel.Page) -> Void,
          onFolder: @escaping (DockController, Int) -> Void, onMenu: @escaping (DockController, DockTarget, NSEvent) -> Void) {
         self.screen = screen
-        edge = optPairs("scr.edges").first { LauncherModel.fold($0.0) == LauncherModel.fold(screen.localizedName) }.map { p in let v = LauncherModel.fold(p.1); return v.contains("gauche") ? .left : v.contains("droit") ? .right : .bottom } ?? Prefs.shared.edge
+        edge =
+            optPairs("scr.edges").first { LauncherModel.fold($0.0) == LauncherModel.fold(screen.localizedName) }.map { p in
+                let v = LauncherModel.fold(p.1); return v.contains("gauche") ? .left : v.contains("droit") ? .right : .bottom
+            } ?? Prefs.shared.edge
         hover.size = optPairs("scr.sizes").first { LauncherModel.fold($0.0) == LauncherModel.fold(screen.localizedName) }.flatMap { Double(fr: $0.1) }
         let own = Prefs.shared.screenProfiles[screen.localizedName].flatMap { id in Profiles.shared.list.contains { $0.id == id } ? id : nil }
         model = (second ?? own).map { DockModel(fixed: $0) } ?? .shared
@@ -732,7 +749,12 @@ final class DockController: NSObject {
         wheel = 0
         guard case .app(let a) = target, a.running, a.kind == .app else { return }
         // Un seul geste par balayage : quitter ne doit pas se répéter.
-        if optI("dock.swipe") == 1 { if e.hasPreciseScrollingDeltas, !swiped { swiped = true; DockAct.run(e.scrollingDeltaY * (e.isDirectionInvertedFromDevice ? -1 : 1) > 0 ? 3 : 2, a, model); DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.swiped = false } } }
+        if optI("dock.swipe") == 1 {
+            if e.hasPreciseScrollingDeltas, !swiped {
+                swiped = true; DockAct.run(e.scrollingDeltaY * (e.isDirectionInvertedFromDevice ? -1 : 1) > 0 ? 3 : 2, a, model)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.swiped = false }
+            }
+        }
         else { AppWindows.cycle(a, step) }
     }
 

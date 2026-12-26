@@ -29,7 +29,10 @@ let powerOptions = OptGroup(name: "Batterie", symbol: "battery.75percent", list:
     tog("power.greedy", "Prévenir quand une app consomme beaucoup en arrière-plan", "Après dix minutes de suite, une fois toutes les trois heures par app.", true),
     num("power.greedyW", "Beaucoup, à partir de", "", 5, 1...40, 1, "W"),
     rows("power.greedySkip", "Apps à ne pas signaler", "Un nom d'app par ligne."),
-    rows("power.freeze", "Suspendre ces apps sur batterie", "Un nom d'app par ligne. Suspendues dès qu'elles passent en arrière-plan, réveillées quand tu y reviens. N'y mets ni musique, ni messagerie, ni app en train d'enregistrer.", "", then: { Freeze.update() }),
+        rows(
+            "power.freeze", "Suspendre ces apps sur batterie",
+            "Un nom d'app par ligne. Suspendues dès qu'elles passent en arrière-plan, réveillées quand tu y reviens. N'y mets ni musique, ni messagerie, ni app en train d'enregistrer.", "",
+            then: { Freeze.update() })
 ])
 
 /// Mesures gardées 30 jours sur ce Mac.
@@ -84,7 +87,12 @@ final class Energy: ObservableObject {
         defer { plugged = on; Freeze.update() }
         guard let before = plugged, before != on else { return }
         if on { screenSince = 0 }
-        if opt("power.plugAnim") { let p = Power.shared; Toast.show(on ? "powerplug.fill" : "battery.75percent", on ? "Branché\(Hardware.adapter.map { ", \($0.watts) W" } ?? "") · \(p.percent ?? 0) %" : "Sur batterie · \(p.percent ?? 0) %", level: Float(p.percent ?? 0) / 100, seconds: 2) }
+        if opt("power.plugAnim") {
+            let p = Power.shared
+            Toast.show(
+                on ? "powerplug.fill" : "battery.75percent", on ? "Branché\(Hardware.adapter.map { ", \($0.watts) W" } ?? "") · \(p.percent ?? 0) %" : "Sur batterie · \(p.percent ?? 0) %",
+                level: Float(p.percent ?? 0) / 100, seconds: 2)
+        }
         if opt("power.plugSound"), !Countdown.silent { NSSound(named: on ? "Submarine" : "Pop")?.play() }
     }
 
@@ -103,7 +111,10 @@ final class Energy: ObservableObject {
     static func csv(_ r: [Rec], _ d: [Day]) -> String {
         func n(_ v: Double) -> String { String(format: "%.2f", v).replacingOccurrences(of: ".", with: ",") }
         let f = DateFormatter(); f.dateFormat = "dd/MM/yyyy HH:mm"
-        return "Jour;Wh tirés de la batterie;Wh du Mac;Minutes sur batterie;Minutes sur secteur;Minutes écran allumé;Minimum %;Maximum %;Cycles;Capacité %\n" + d.map { "\($0.day);\(n($0.used));\(n($0.mac));\(Int($0.battery));\(Int($0.mains));\(Int($0.screen));\($0.low);\($0.high);\($0.cycles);\($0.health)" }.joined(separator: "\n") + "\n\nDate;Batterie %;Puissance W;En charge;Branché\n" + r.map { "\(f.string(from: Date(timeIntervalSince1970: $0.t)));\($0.p);\(n($0.w));\($0.c ? 1 : 0);\($0.o ? 1 : 0)" }.joined(separator: "\n")
+        return "Jour;Wh tirés de la batterie;Wh du Mac;Minutes sur batterie;Minutes sur secteur;Minutes écran allumé;Minimum %;Maximum %;Cycles;Capacité %\n"
+            + d.map { "\($0.day);\(n($0.used));\(n($0.mac));\(Int($0.battery));\(Int($0.mains));\(Int($0.screen));\($0.low);\($0.high);\($0.cycles);\($0.health)" }.joined(separator: "\n")
+            + "\n\nDate;Batterie %;Puissance W;En charge;Branché\n"
+            + r.map { "\(f.string(from: Date(timeIntervalSince1970: $0.t)));\($0.p);\(n($0.w));\($0.c ? 1 : 0);\($0.o ? 1 : 0)" }.joined(separator: "\n")
     }
     var screenSinceCharge: Int { Int(screenSince) }
 }
@@ -133,31 +144,61 @@ private enum Alerts2 {
     private static func say(_ k: String, every: Double, _ s: String, _ t: String) { if Date().timeIntervalSince(said[k] ?? .distantPast) > every { said[k] = Date(); Toast.show(s, t, seconds: 8) } }
     static func check(_ p: Power, _ pc: Int, _ now: Date) {
         let e = Energy.shared
-        if opt("power.fast"), !p.plugged, let fast = Energy.drain(e.recs, from: now.timeIntervalSince1970 - 1200), let usual = Energy.drain(e.recs, from: 0), usual > 1, fast > 2 * usual { say("vite", every: 3600, "bolt.trianglebadge.exclamationmark", "La batterie baisse de \(Int(fast)) % par heure, contre \(Int(usual)) d'habitude") }
+        if opt("power.fast"), !p.plugged, let fast = Energy.drain(e.recs, from: now.timeIntervalSince1970 - 1200), let usual = Energy.drain(e.recs, from: 0), usual > 1, fast > 2 * usual {
+            say("vite", every: 3600, "bolt.trianglebadge.exclamationmark", "La batterie baisse de \(Int(fast)) % par heure, contre \(Int(usual)) d'habitude")
+        }
         if opt("power.heat"), p.charging, let t = Hardware.temperature, t >= 38 { say("chaud", every: 3600, "thermometer.high", "Batterie à \(Int(t)) °C pendant la charge") }
         if opt("power.weak"), p.plugged, !p.charging, p.watts < -1 { say("faible", every: 7200, "powerplug", "Le chargeur ne suffit pas : la batterie baisse quand même") }
         let ahead = optN("power.class")
         if ahead > 0, !p.plugged, pc < 50, let n = Agenda.shared.next, n.start > now, n.start.timeIntervalSince(now) < ahead * 60 { say("cours" + n.title, every: 86400, "powerplug", "« \(n.title) » approche et la batterie est à \(pc) %") }
-        let bt = optI("power.btLow"); if bt > 0, !p.plugged, pc <= bt, Status.shared.bluetooth, Date().timeIntervalSince(said["bt"] ?? .distantPast) > 3600 { said["bt"] = Date(); Status.shared.toggleBluetooth(); Toast.show("dot.radiowaves.left.and.right", "Bluetooth coupé pour économiser la batterie") }
+        let bt = optI("power.btLow")
+        if bt > 0, !p.plugged, pc <= bt, Status.shared.bluetooth, Date().timeIntervalSince(said["bt"] ?? .distantPast) > 3600 {
+            said["bt"] = Date(); Status.shared.toggleBluetooth(); Toast.show("dot.radiowaves.left.and.right", "Bluetooth coupé pour économiser la batterie")
+        }
         let dim = optI("power.dimLow"), to = Float(optN("power.dimTo") / 100)
         if dim > 0, !p.plugged, pc <= dim, dimmed == nil, let b = Private.brightness, b > to { dimmed = b; Status.shared.setBrightness(to) } else if p.plugged, let b = dimmed { dimmed = nil; Status.shared.setBrightness(b) }
         let l = optL("power.hours").compactMap(range)
-        if !l.isEmpty { let m = Calendar.current.component(.hour, from: now) * 60 + Calendar.current.component(.minute, from: now), want = l.contains { inside(m, $0) }; if want != hours { hours = want; if want != p.lowPower { p.toggleLowPower() } } }
-        if opt("power.green"), p.plugged, now.timeIntervalSince(lastGreen) > 3600 { lastGreen = now; Task { @MainActor in if let g = await RTE.co2() { let good = Double(g) <= optN("power.greenAt"); if good, !green, pc < 90 { Toast.show("leaf.fill", "Électricité peu carbonée en ce moment (\(g) g/kWh) : c'est le bon moment pour charger", seconds: 7) }; green = good } } }
+        if !l.isEmpty {
+            let m = Calendar.current.component(.hour, from: now) * 60 + Calendar.current.component(.minute, from: now), want = l.contains { inside(m, $0) }
+            if want != hours { hours = want; if want != p.lowPower { p.toggleLowPower() } }
+        }
+        if opt("power.green"), p.plugged, now.timeIntervalSince(lastGreen) > 3600 {
+            lastGreen = now
+            Task { @MainActor in
+                if let g = await RTE.co2() {
+                    let good = Double(g) <= optN("power.greenAt")
+                    if good, !green, pc < 90 { Toast.show("leaf.fill", "Électricité peu carbonée en ce moment (\(g) g/kWh) : c'est le bon moment pour charger", seconds: 7) }; green = good
+                }
+            }
+        }
         let acc = optI("power.airpods")
         if acc > 0 { for d in Bluetooth.shared.devices where d.connected { if let v = d.levels.min(), v <= acc { say("acc" + d.id, every: 10800, d.symbol, "\(d.name) : \(v) %") } } }
-        if opt("power.week"), Calendar.current.component(.weekday, from: now) == 1, Calendar.current.component(.hour, from: now) == 19 { say("semaine", every: 86400 * 2, "chart.bar", "Ton bilan de batterie est prêt : cherche « Bilan de la batterie »") }
+        if opt("power.week"), Calendar.current.component(.weekday, from: now) == 1, Calendar.current.component(.hour, from: now) == 19 {
+            say("semaine", every: 86400 * 2, "chart.bar", "Ton bilan de batterie est prêt : cherche « Bilan de la batterie »")
+        }
     }
-    static func range(_ s: String) -> (Int, Int)? { let p = s.split(separator: "-").compactMap { x -> Int? in let h = x.split(whereSeparator: { ":h".contains($0) }).compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }; return h.first.map { $0 * 60 + (h.count > 1 ? h[1] : 0) } }; return p.count == 2 ? (p[0], p[1]) : nil }
+    static func range(_ s: String) -> (Int, Int)? {
+        let p = s.split(separator: "-").compactMap { x -> Int? in
+            let h = x.split(whereSeparator: { ":h".contains($0) }).compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }; return h.first.map { $0 * 60 + (h.count > 1 ? h[1] : 0) }
+        }; return p.count == 2 ? (p[0], p[1]) : nil
+    }
     static func inside(_ m: Int, _ r: (Int, Int)) -> Bool { r.0 <= r.1 ? m >= r.0 && m < r.1 : m >= r.0 || m < r.1 }
 }
 /// Plages horaires partagées par les autres thèmes.
-enum Hours { static func now(_ l: [String], _ d: Date = Date()) -> Bool { let m = Calendar.current.component(.hour, from: d) * 60 + Calendar.current.component(.minute, from: d); return l.compactMap(Alerts2.range).contains { Alerts2.inside(m, $0) } } }
+enum Hours {
+    static func now(_ l: [String], _ d: Date = Date()) -> Bool {
+        let m = Calendar.current.component(.hour, from: d) * 60 + Calendar.current.component(.minute, from: d); return l.compactMap(Alerts2.range).contains { Alerts2.inside(m, $0) }
+    }
+}
 
 enum RTE {
     /// Dernière valeur connue pour la France métropolitaine, en g/kWh.
     static func co2() async -> Int? {
-        guard let u = Web.url("https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr/records", ["where": "taux_co2 is not null", "order_by": "date_heure desc", "limit": "1", "select": "date_heure,taux_co2"]), let j = await Web.json(u, "CO2 de l'électricité") as? [String: Any] else { return nil }
+        guard
+            let u = Web.url(
+                "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-national-tr/records",
+                ["where": "taux_co2 is not null", "order_by": "date_heure desc", "limit": "1", "select": "date_heure,taux_co2"]), let j = await Web.json(u, "CO2 de l'électricité") as? [String: Any]
+        else { return nil }
         return (j["results"] as? [[String: Any]])?.first?["taux_co2"] as? Int
     }
 }
@@ -178,7 +219,10 @@ enum Freeze {
     static func activated(_ a: NSRunningApplication) { if asleep.contains(a.processIdentifier) { wake(a.processIdentifier) }; update(a) }
     static func all() { asleep.forEach { kill($0, SIGCONT) }; asleep = []; UserDefaults.standard.removeObject(forKey: "appsSuspendues") }
     /// Bulle a pu s'arrêter sans réveiller les apps : on le fait au démarrage.
-    static func recover() { for p in UserDefaults.standard.array(forKey: "appsSuspendues") as? [Int] ?? [] where NSRunningApplication(processIdentifier: pid_t(p)) != nil { kill(pid_t(p), SIGCONT) }; UserDefaults.standard.removeObject(forKey: "appsSuspendues") }
+    static func recover() {
+        for p in UserDefaults.standard.array(forKey: "appsSuspendues") as? [Int] ?? [] where NSRunningApplication(processIdentifier: pid_t(p)) != nil { kill(pid_t(p), SIGCONT) }
+        UserDefaults.standard.removeObject(forKey: "appsSuspendues")
+    }
 }
 
 // MARK: - Vues
@@ -201,7 +245,14 @@ struct BatteryMore: View {
             Button("Bilan complet sur 30 jours") { BatteryReport.show() }.buttonStyle(PressStyle()).font(.bulle(size: 12, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 34).tile(14)
         }.onReceive(tick) { d in live.v = Array((live.v + [(d, Hardware.load ?? abs(p.watts))]).suffix(60)) }
     }
-    private func row(_ s: String, _ n: String, _ v: String) -> some View { HStack(spacing: 10) { Image(systemName: s).frame(width: 24); VStack(alignment: .leading, spacing: 1) { Text(n).font(.bulle(size: 11)).opacity(0.75); Text(v).font(.bulle(size: 13, weight: .semibold)) }; Spacer(minLength: 0) }.padding(9).tile(14) }
+    private func row(_ s: String, _ n: String, _ v: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: s).frame(width: 24)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(n).font(.bulle(size: 11)).opacity(0.75); Text(v).font(.bulle(size: 13, weight: .semibold))
+            }; Spacer(minLength: 0)
+        }.padding(9).tile(14)
+    }
 }
 struct BatteryReport: View {
     @ObservedObject private var e = Energy.shared
@@ -214,7 +265,9 @@ struct BatteryReport: View {
             Chart(e.recs, id: \.t) { LineMark(x: .value("Date", Date(timeIntervalSince1970: $0.t)), y: .value("%", $0.p)) }.frame(height: 130)
             Text("Énergie du Mac par jour, en Wh").font(.headline)
             Chart(Array(l)) { BarMark(x: .value("Jour", String($0.day.suffix(5))), y: .value("Wh", $0.mac)) }.frame(height: 110)
-            Text("7 derniers jours : \(Fmt.n(wh)) Wh, \(Fmt.n(wh / 1000 * optN("calc.kwh"), 2)) €, \(Fmt.n(wh / 1000 * optN("calc.co2"), 3)) g de CO2. Sur batterie \(Fmt.hm(Int(week.map(\.battery).reduce(0, +)))), sur secteur \(Fmt.hm(Int(week.map(\.mains).reduce(0, +)))).")
+                Text(
+                    "7 derniers jours : \(Fmt.n(wh)) Wh, \(Fmt.n(wh / 1000 * optN("calc.kwh"), 2)) €, \(Fmt.n(wh / 1000 * optN("calc.co2"), 3)) g de CO2. Sur batterie \(Fmt.hm(Int(week.map(\.battery).reduce(0, +)))), sur secteur \(Fmt.hm(Int(week.map(\.mains).reduce(0, +))))."
+                )
             if let a = week.first?.cycles, let b = week.last?.cycles, week.count > 1 { Text("Cycles : \(b), dont \(b - a) cette semaine.") }
             if let h = e.days.last?.health, h > 0 { Text("Capacité : \(h) % de l'origine. " + (Energy.forecast(e.days).map { "Au même rythme : environ \($0) % dans un an." } ?? "Il faut 30 jours de mesures pour une prévision.")) }
             if e.days.count > 1 { let a = e.days[e.days.count - 2], b = e.days[e.days.count - 1]; Grid2(a: a, b: b) }
@@ -222,7 +275,16 @@ struct BatteryReport: View {
             Button("Exporter en CSV…") { if let u = AskMore.save("Batterie.csv") { try? Data(("\u{FEFF}" + Energy.csv(e.recs, e.days)).utf8).write(to: u) } }
         }.frame(maxWidth: .infinity, alignment: .leading) }
     }
-    private struct Grid2: View { let a, b: Energy.Day; var body: some View { Grid(alignment: .leading, horizontalSpacing: 26) { GridRow { Text(""); Text("Hier").bold(); Text("Aujourd'hui").bold() }; line("Énergie", "\(Fmt.n(a.mac, 3)) Wh", "\(Fmt.n(b.mac, 3)) Wh"); line("Écran allumé", Fmt.hm(Int(a.screen)), Fmt.hm(Int(b.screen))); line("Sur batterie", Fmt.hm(Int(a.battery)), Fmt.hm(Int(b.battery))); line("Minimum", "\(a.low) %", "\(b.low) %") } }
+    private struct Grid2: View {
+        let a, b: Energy.Day
+        var body: some View {
+            Grid(alignment: .leading, horizontalSpacing: 26) {
+                GridRow {
+                    Text(""); Text("Hier").bold(); Text("Aujourd'hui").bold()
+                }; line("Énergie", "\(Fmt.n(a.mac, 3)) Wh", "\(Fmt.n(b.mac, 3)) Wh"); line("Écran allumé", Fmt.hm(Int(a.screen)), Fmt.hm(Int(b.screen)))
+                line("Sur batterie", Fmt.hm(Int(a.battery)), Fmt.hm(Int(b.battery))); line("Minimum", "\(a.low) %", "\(b.low) %")
+            }
+        }
         private func line(_ n: String, _ x: String, _ y: String) -> some View { GridRow { Text(n); Text(x); Text(y) } } }
     static func advice(_ d: [Energy.Day], _ t: Double?) -> [String] {
         var out: [String] = []; let w = d.suffix(7), mains = w.map(\.mains).reduce(0, +), all = mains + w.map(\.battery).reduce(0, +)
@@ -239,8 +301,18 @@ struct BatteryMark: View {
     var body: some View {
         let v = p.percent ?? 0
         switch optI("power.style") {
-        case 1: ZStack { RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.25)); GeometryReader { g in RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.85)).frame(width: g.size.width * CGFloat(v) / 100) }; Text("\(v)").font(.bulle(size: 10, weight: .bold)).foregroundStyle(v > 45 ? (Look.light ? Color.white : .black) : tint) }.frame(width: 28, height: 15)
-        case 2: ZStack { Circle().stroke(tint.opacity(0.25), lineWidth: 2.5); Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(tint, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90)); Text("\(v)").font(.bulle(size: 9, weight: .bold)) }.frame(width: 24, height: 24)
+        case 1:
+            ZStack {
+                RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.25))
+                GeometryReader { g in RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.85)).frame(width: g.size.width * CGFloat(v) / 100) }
+                Text("\(v)").font(.bulle(size: 10, weight: .bold)).foregroundStyle(v > 45 ? (Look.light ? Color.white : .black) : tint)
+            }.frame(width: 28, height: 15)
+        case 2:
+            ZStack {
+                Circle().stroke(tint.opacity(0.25), lineWidth: 2.5)
+                Circle().trim(from: 0, to: CGFloat(v) / 100).stroke(tint, style: .init(lineWidth: 2.5, lineCap: .round)).rotationEffect(.degrees(-90))
+                Text("\(v)").font(.bulle(size: 9, weight: .bold))
+            }.frame(width: 24, height: 24)
         case 3: Text("\(v) %").font(.bulle(size: 13, weight: .semibold)).monospacedDigit()
         default: Image(systemName: p.symbol)
         }
@@ -249,5 +321,8 @@ struct BatteryMark: View {
 var powerCommands: [Command] {
     [cmd("Bilan de la batterie", "chart.bar", "energie wh historique cycles sante") { BatteryReport.show() },
      cmd("CO2 de l'électricité en ce moment", "leaf", "rte carbone reseau") { Task { @MainActor in Toast.show("leaf", await RTE.co2().map { "\($0) g de CO2 par kWh en métropole, source RTE" } ?? "RTE n'a pas répondu", seconds: 6) } },
-     cmd("Limiter la charge à 80 %", "battery.75percent", "batterie limite") { Run.settings("com.apple.Battery-Settings.extension"); Toast.show("battery.75percent", "macOS règle cette limite lui-même : bouton (i) à côté de « Charge »", seconds: 7) }]
+        cmd("Limiter la charge à 80 %", "battery.75percent", "batterie limite") {
+            Run.settings("com.apple.Battery-Settings.extension"); Toast.show("battery.75percent", "macOS règle cette limite lui-même : bouton (i) à côté de « Charge »", seconds: 7)
+        }
+    ]
 }

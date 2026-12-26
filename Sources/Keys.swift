@@ -43,13 +43,23 @@ struct CustomKeysSection: View {
         Section("Raccourcis personnels") {
             ForEach($k.list) { $x in
                 HStack {
-                    TextField("", text: $x.deed, prompt: Text("Action : une app, un site, une commande…")).labelsHidden().foregroundStyle(x.deed.isEmpty || Deed.known(x.deed) ? Color.primary : .bad).help(x.deed.isEmpty ? Deed.help : Deed.describe(x.deed))
+                    TextField("", text: $x.deed, prompt: Text("Action : une app, un site, une commande…")).labelsHidden().foregroundStyle(x.deed.isEmpty || Deed.known(x.deed) ? Color.primary : .bad)
+                        .help(x.deed.isEmpty ? Deed.help : Deed.describe(x.deed))
                     KeyRecorder(value: x.shortcut) { s in x.key = s.key; x.mods = s.mods; clash(s, x.id); k.register() }
-                    if Profiles.shared.list.count > 1 { Picker("", selection: $x.profile) { Text("Tous les profils").tag(""); ForEach(Profiles.shared.list) { Text($0.name).tag($0.id.uuidString) } }.labelsHidden().frame(width: 130).onChange(of: x.profile) { k.register() } }
+                    if Profiles.shared.list.count > 1 {
+                        Picker("", selection: $x.profile) {
+                            Text("Tous les profils").tag(""); ForEach(Profiles.shared.list) { Text($0.name).tag($0.id.uuidString) }
+                        }.labelsHidden().frame(width: 130).onChange(of: x.profile) { k.register() }
+                    }
                     Button { k.list.removeAll { $0.id == x.id }; k.register() } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer")
                 }.onChange(of: x.deed) { k.register() }
             }
-            HStack { Button("Ajouter un raccourci") { k.list.append(CustomKey()) }; Button("Choisir une commande…") { let m = Pop(); Command.all.forEach { c in m.add(c.name, symbol: c.symbol) { k.list.append(CustomKey(name: c.name, deed: c.name)) } }; m.popUp() } }
+            HStack {
+                Button("Ajouter un raccourci") { k.list.append(CustomKey()) }
+                Button("Choisir une commande…") {
+                    let m = Pop(); Command.all.forEach { c in m.add(c.name, symbol: c.symbol) { k.list.append(CustomKey(name: c.name, deed: c.name)) } }; m.popUp()
+                }
+            }
             Text(Deed.help).font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -65,7 +75,10 @@ enum Keystroke {
         var f: NSEvent.ModifierFlags = [], rest = s.trimmingCharacters(in: .whitespaces)
         let signs: [Character: NSEvent.ModifierFlags] = ["⌘": .command, "⇧": .shift, "⌥": .option, "⌃": .control]
         while let c = rest.first, let m = signs[c] { f.insert(m); rest.removeFirst() }
-        let named = ["←": 123, "→": 124, "↓": 125, "↑": 126, "↩": 36, "⇥": 48, "⌫": 51, "⎋": 53, "ESPACE": 49, "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96, "F6": 97, "F7": 98, "F8": 100, "F9": 101, "F10": 109, "F11": 103, "F12": 111]
+        let named = [
+            "←": 123, "→": 124, "↓": 125, "↑": 126, "↩": 36, "⇥": 48, "⌫": 51, "⎋": 53, "ESPACE": 49, "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96, "F6": 97, "F7": 98, "F8": 100, "F9": 101,
+            "F10": 109, "F11": 103, "F12": 111
+        ]
         let u = rest.uppercased(), k = named[u] ?? (u.count == 1 ? Shortcut.key(u) : -1)
         return k < 0 ? nil : Shortcut(key: k, mods: Shortcut.carbon(f))
     }
