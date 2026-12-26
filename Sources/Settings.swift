@@ -10,6 +10,7 @@ struct GroupExtras: View {
         switch name {
         case placeOptions.name: LayoutsSection()
         case menuOptions.name: MenuListsSection()
+        case controlOptions.name: CtlSection()
         default: EmptyView()
         }
     }

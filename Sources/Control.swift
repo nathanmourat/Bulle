@@ -7,7 +7,29 @@ final class ControlModel: ObservableObject {
     /// Ouvre le centre de contrôle sur une page, depuis la recherche.
     static var open: (Page) -> Void = { _ in }
     static let shared = ControlModel()
-    enum Page { case main, wifi, bluetooth, sound, battery, agenda, timers, note, windows }
+    enum Page { case main, wifi, bluetooth, sound, battery, agenda, timers, note, windows, system }
+    @Published var pinned = false
+    @Published var cursor: Int?                  // tuile choisie aux flèches
+    static func detach(_ p: Page, _ name: String) {
+        shared.close(); shared.load(p)
+        ToolWindow.show(name, CGSize(width: 390, height: 600)) { ScrollView(showsIndicators: false) { VStack(alignment: .leading, spacing: 8) { ControlView.content(p) } } }
+    }
+    /// Flèches, entrée et retour arrière. Vrai si la touche a servi.
+    func key(_ code: Int) -> Bool {
+        if page != .main { if code == 51 || code == 123 { go(.main); return true }; return false }
+        let l = CtlTiles.shared.now, n = l.count, i = cursor
+        switch code {
+        case 124: cursor = min((i ?? -1) + 1, n - 1)
+        case 123: cursor = max((i ?? 1) - 1, 0)
+        case 125: cursor = min((i ?? -4) + 4, n - 1)
+        case 126: cursor = max((i ?? 4) - 4, 0)
+        case 36, 49: guard let t = l[safe: i ?? -1] else { return false }
+            switch t.kind { case "net": go(.wifi); case "music": Media.shared.command("playpause"); case "timer": go(.timers); case "volume", "sound": go(.sound); case "light": break
+            case "deed": close(); Deed.run(t.deed); default: if let d = CtlDef.of(t.kind) { if !d.stay { close() }; d.run() } }
+        default: return false
+        }
+        return true
+    }
     @Published var shown = false
     @Published var page = Page.main { didSet { if shown { load() } } }
     var close: () -> Void = {}
@@ -15,15 +37,15 @@ final class ControlModel: ObservableObject {
     func go(_ p: Page) { withAnimation(Motion.spring(0.3)) { page = p } }
 
     /// Chaque page ne lit ses données que lorsqu'elle est affichée.
-    func load() {
-        switch page {
+    func load(_ p: Page? = nil) {
+        switch p ?? page {
         case .main: Status.shared.refresh(); Media.shared.query()
         case .wifi: Net.shared.scan(); Net.shared.readVPN(); Net.shared.readCurrent()
         case .bluetooth: Bluetooth.shared.refresh()
         case .sound: Sound.shared.refresh(); Sound.shared.readApps()
         case .battery: Power.shared.refresh(); Power.shared.readHealth(); Bluetooth.shared.refresh()
         case .agenda: Agenda.shared.loadDay()
-        case .timers, .note, .windows: break
+        case .timers, .note, .windows, .system: break
         }
     }
 }
@@ -95,28 +117,51 @@ struct ControlView: View {
     static let size = CGSize(width: 410, height: 720)
     @ObservedObject var model = ControlModel.shared
 
+    @ViewBuilder static func content(_ p: ControlModel.Page) -> some View {
+        switch p {
+        case .main: EmptyView()
+        case .wifi: WifiPage()
+        case .bluetooth: BluetoothPage()
+        case .sound: SoundPage()
+        case .battery: BatteryPage()
+        case .agenda: AgendaPage()
+        case .timers: TimersPage()
+        case .note: NotePage()
+        case .windows: WindowsPage()
+        case .system: SystemPage()
+        }
+    }
+
     var body: some View {
         Group {
             switch model.page {
             case .main: MainPage()
-            case .wifi: Page("Wi-Fi") { WifiPage() }
-            case .bluetooth: Page("Bluetooth") { BluetoothPage() }
-            case .sound: Page("Son") { SoundPage() }
-            case .battery: Page("Batterie") { BatteryPage() }
-            case .agenda: Page("Aujourd'hui") { AgendaPage() }
-            case .timers: Page("Minuteurs") { TimersPage() }
-            case .note: Page("Note rapide") { NotePage() }
-            case .windows: Page("Fenêtres") { WindowsPage() }
+            case .wifi: Page("Wi-Fi") { Self.content(.wifi) }
+            case .bluetooth: Page("Bluetooth") { Self.content(.bluetooth) }
+            case .sound: Page("Son") { Self.content(.sound) }
+            case .battery: Page("Batterie") { Self.content(.battery) }
+            case .agenda: Page("Aujourd'hui") { Self.content(.agenda) }
+            case .timers: Page("Minuteurs") { Self.content(.timers) }
+            case .note: Page("Note rapide") { Self.content(.note) }
+            case .windows: Page("Fenêtres") { Self.content(.windows) }
+            case .system: Page("Système") { Self.content(.system) }
             }
         }
         .padding(18)
         .frame(width: 370)
+        .background { if opt("ctl.art") { CtlArt() } }
+        .overlay(alignment: .topTrailing) { Button { model.pinned.toggle() } label: { Image(systemName: model.pinned ? "pin.fill" : "pin").font(.system(size: 10, weight: .bold)).opacity(model.pinned ? 1 : 0.45).frame(width: 22, height: 22) }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(3) }
         .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomTrailing)
         .opacity(model.shown ? 1 : 0)
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
+}
+
+private struct CtlArt: View {
+    @ObservedObject private var m = Media.shared
+    var body: some View { if let a = m.artwork { Image(nsImage: a).resizable().scaledToFill().blur(radius: 34).opacity(0.45).clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous)) } }
 }
 
 /// En-tête avec retour, contenu défilant.
@@ -130,6 +175,8 @@ private struct Page<C: View>: View {
                 Button { ControlModel.shared.go(.main) } label: { Image(systemName: "chevron.left").font(.system(size: 13, weight: .bold)).frame(width: 30, height: 30).tile(15) }
                     .buttonStyle(PressStyle()).accessibilityLabel("Retour")
                 Text(title).font(.system(size: 17, weight: .semibold))
+                Spacer()
+                Button { ControlModel.detach(ControlModel.shared.page, title) } label: { Image(systemName: "macwindow").font(.system(size: 12)).frame(width: 30, height: 30) }.buttonStyle(PressStyle()).help("Ouvrir dans sa fenêtre").accessibilityLabel("Ouvrir dans sa fenêtre").padding(.trailing, 14)
             }
             ScrollView(showsIndicators: false) { VStack(alignment: .leading, spacing: 8) { content }.frame(maxWidth: .infinity, alignment: .leading) }.frame(height: 500)
         }
@@ -184,51 +231,44 @@ private struct MainPage: View {
     @ObservedObject var countdown = Countdown.shared
     @ObservedObject var net = Net.shared
 
+    @ObservedObject var tiles = CtlTiles.shared
+    @ObservedObject var awake = Awake.shared
+    @StateObject private var query = Box("")
+
     var body: some View {
+        let list = tiles.now, q = LauncherModel.fold(query.v)
         VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                VStack(spacing: 8) {
-                    big(status.wifiSymbol, "Wi-Fi", status.wifiLabel, on: status.wifiOn, toggle: status.toggleWifi) { model.go(.wifi) }
-                    big("bluetooth", "Bluetooth", status.bluetooth ? "Activé" : "Désactivé", on: status.bluetooth, toggle: status.toggleBluetooth) { model.go(.bluetooth) }
+            if opt("ctl.search") { TextField("Rechercher un réglage", text: $query.v).textFieldStyle(.plain).padding(.horizontal, 12).frame(height: 34).tile(17) }
+            if !q.isEmpty {
+                ScrollView { VStack(spacing: 6) {
+                    ForEach(Command.matching(q).prefix(8), id: \.name) { c in Row(c.symbol, c.name) { model.close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: c.run) } }
+                    ForEach(MacPanes.matching(q).prefix(4), id: \.id) { p in Row("gearshape", "Réglage : " + p.name) { model.close(); Run.settings(p.id) } }
+                } }.frame(height: 420)
+            } else { TileFlow { ForEach(Array(list.enumerated()), id: \.element.id) { i, t in tile(t).overlay { if model.cursor == i { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.accentColor, lineWidth: 2.5) } }.layoutValue(key: Cols.self, value: t.cols).layoutValue(key: Tall.self, value: tall(t)) } } }
+        }
+    }
+    private func tall(_ t: CtlTile) -> CGFloat { switch t.kind { case "net", "music": 132; case "light", "volume", "sound": 128; case "timer": 48; default: opt("ctl.compact") ? 44 : 62 } }
+    @ViewBuilder private func tile(_ t: CtlTile) -> some View {
+        switch t.kind {
+        case "net":
+            VStack(spacing: 8) {
+                big(status.wifiSymbol, "Wi-Fi", status.wifiLabel, on: status.wifiOn, toggle: status.toggleWifi) { model.go(.wifi) }
+                big("bluetooth", "Bluetooth", status.bluetooth ? "Activé" : "Désactivé", on: status.bluetooth, toggle: status.toggleBluetooth) { model.go(.bluetooth) }
+            }
+        case "music": music
+        case "timer": timer
+        case "light": if let b = status.brightness { LevelSlider(value: b, symbol: "sun.max.fill") { status.setBrightness($0) } } else { Color.clear }
+        case "volume": LevelSlider(value: status.muted ? 0 : status.volume, symbol: status.volumeSymbol) { status.setVolume($0) }
+        case "sound":
+            VStack(spacing: 8) {
+                small("hifispeaker.fill", sound.outputs.first { $0.id == sound.output }?.name ?? "Son") { model.go(.sound) }
+                HStack(spacing: 8) {
+                    small(status.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", "Muet", active: status.muted) { status.toggleMute() }
+                    small(sound.micMuted ? "mic.slash.fill" : "mic.fill", "Micro", active: sound.micMuted) { sound.toggleMic() }
                 }
-                music
             }
-            .frame(height: 132)
-            HStack(spacing: 12) {
-                small(power.symbol, power.percent.map { "\($0) %" } ?? "Batterie") { model.go(.battery) }
-                small("calendar", "Agenda") { model.go(.agenda) }
-                small("note.text", "Note") { model.go(.note) }
-                small("macwindow.on.rectangle", "Fenêtres") { model.go(.windows) }
-            }
-            .frame(height: 62)
-            timer
-            HStack(spacing: 12) {
-                if let b = status.brightness { LevelSlider(value: b, symbol: "sun.max.fill") { status.setBrightness($0) } }
-                LevelSlider(value: status.muted ? 0 : status.volume, symbol: status.volumeSymbol) { status.setVolume($0) }
-                VStack(spacing: 8) {
-                    small("hifispeaker.fill", sound.outputs.first { $0.id == sound.output }?.name ?? "Son") { model.go(.sound) }
-                    HStack(spacing: 8) {
-                        small(status.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", "Muet", active: status.muted) { status.toggleMute() }
-                        small(sound.micMuted ? "mic.slash.fill" : "mic.fill", "Micro", active: sound.micMuted) { sound.toggleMic() }
-                    }
-                }
-                .frame(width: 140)
-            }
-            .frame(height: 128)
-            HStack(spacing: 12) {
-                small("moon.circle.fill", "Concentr.") { model.close(); Focus.toggle() }
-                small("text.viewfinder", "Texte") { model.close(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { ScreenText.copy() } }
-                small("viewfinder", "Capture") { model.close(); Run.process("/usr/bin/open", ["-b", "com.apple.screenshot.launcher"]) }
-                small("menubar.dock.rectangle", "Bureau") { model.close(); Private.showDesktop() }
-            }
-            .frame(height: 62)
-            HStack(spacing: 12) {
-                small("lock.fill", "Verrouiller") { model.close(); Private.lockScreen() }
-                small("moon.fill", "Veille") { model.close(); Run.process("/usr/bin/pmset", ["sleepnow"]) }
-                small("arrow.clockwise", "Redémarrer") { model.close(); Session.restart() }
-                small("power", "Éteindre") { model.close(); Session.shutDown() }
-            }
-            .frame(height: 62)
+        case "deed": small(t.symbol.isEmpty ? "star.fill" : t.symbol, t.name) { model.close(); Deed.run(t.deed) }
+        default: if let d = CtlDef.of(t.kind) { small(d.symbol, d.name, active: d.on()) { if !d.stay { model.close() }; d.run(); if d.stay { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.objectWillChange.send() } } } } else { Color.clear }
         }
     }
 
@@ -293,12 +333,12 @@ private struct MainPage: View {
         Button(action: action) {
             VStack(spacing: 6) {
                 glyph(symbol, 16).frame(height: 20)
-                Text(title).font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                if !opt("ctl.compact") { Text(title).font(.system(size: 10, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8) }
             }
             .padding(.horizontal, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity).tile(18, active: active)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(PressStyle()).help(title).accessibilityLabel(title)
     }
 }
 

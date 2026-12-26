@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Placer.start()
         Hooks.onActivate.append(Recall.note)
         Hooks.onActivate.append { _ in FrontDoc.shared.refresh(); InlineMenus.Box2.shared.refresh() }
+        Hooks.everyMinute.append(WatchDogs.minute)
         Hooks.everyMinute.append { FrontDoc.shared.readExtras() }
         CustomKeys.shared.register()
         DockHooks.keyboard = { [weak self] in DockKeyboard.start(self?.dockUnderMouse()) }
@@ -201,6 +202,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         launcher.onEscape = { [weak self] in
             if LauncherModel.shared.query.isEmpty { self?.setLauncher(false) } else { LauncherModel.shared.query = "" }
         }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] e in
+            guard e.window === self?.control, !(e.window?.firstResponder is NSText), e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return e }
+            return ControlModel.shared.key(Int(e.keyCode)) ? nil : e
+        }) { monitors.append(m) }
         control.onEscape = { [weak self] in self?.setControl(false) }
         folderPanel = GlassPanel(NSRect(x: 0, y: 0, width: FolderView.size.width + 40, height: FolderView.size.height + 40), level: .popUpMenu, key: true, root: FolderView())
         folderPanel.onEscape = { [weak self] in self?.setFolder(nil) }
@@ -327,6 +332,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             control.makeKeyAndOrderFront(nil)
         }
         withAnimation(Motion.spring(on ? 0.35 : 0.18, on ? 0.22 : 0)) { m.shown = on }
+        m.cursor = nil
+        if !on { m.pinned = false }
         Popups.shared.open = on
         if on { m.load() } else { orderOutLater(control) { m.shown } }
     }
@@ -511,7 +518,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func windowDidResignKey(_ notification: Notification) {
         if notification.object as? NSPanel === launcher, !QuickLook.visible { setLauncher(false) }
-        if notification.object as? NSPanel === control { setControl(false) }
+        if notification.object as? NSPanel === control, !ControlModel.shared.pinned { setControl(false) }
         if notification.object as? NSPanel === folderPanel { setFolder(nil) }
     }
 
