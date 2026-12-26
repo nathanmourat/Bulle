@@ -2,7 +2,7 @@
 
 Le même esprit que [Bulle pour Mac](../README.md), réécrit en Rust pour les PC : un dock en verre avec loupe, une recherche et des outils de travail. Le programme pèse 12 Mo sur Windows, 17 Mo sur Linux, et n'a besoin de rien d'autre.
 
-> Version 1.0, en préparation : aucun installateur n'est encore publié.
+> Version 1.0 en essai : [installateurs et liste de ce qui n'est pas testé](https://github.com/nathanmourat/Bulle/releases/tag/pc-v1.0.0).
 
 ## Ce qu'elle fait
 
