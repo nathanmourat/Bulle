@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BulleRepo</key>
+	<string>nathanmourat/Bulle</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
 	<key>CFBundleDisplayName</key>
@@ -17,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>4.0</string>
+	<string>4.1</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -29,16 +31,8 @@
 			</array>
 		</dict>
 	</array>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Pour échanger des messages avec un autre Mac qui a Bulle, si tu actives cette option.</string>
-	<key>NSBonjourServices</key>
-	<array>
-		<string>_bulle._tcp</string>
-	</array>
-	<key>BulleRepo</key>
-	<string>nathanmourat/Bulle</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>LSUIElement</key>
@@ -49,14 +43,14 @@
 	<string>Pour régler le volume de chaque app. Le son n'est ni enregistré ni envoyé.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Pour activer le Bluetooth et connecter tes appareils depuis le centre de contrôle.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_bulle._tcp</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Pour afficher ton prochain événement à côté de l'heure.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Pour te montrer l'aperçu de ta caméra avant une visio, et dans un enregistrement d'écran si tu ajoutes ton visage.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Pour montrer le niveau du micro, enregistrer et écouter une commande vocale quand tu le demandes.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Pour transcrire tes enregistrements et comprendre tes commandes vocales, sur ce Mac.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Bulle cherche tes contacts dans sa recherche, si tu actives cette option.</string>
 	<key>NSDesktopFolderUsageDescription</key>
@@ -67,11 +61,17 @@
 	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Pour échanger des messages avec un autre Mac qui a Bulle, si tu actives cette option.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>macOS l'exige pour afficher le nom des réseaux Wi-Fi. Bulle ne lit ta position que si tu actives une option qui en a besoin, comme le lieu d'un appareil ou le temps de trajet.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>macOS l'exige pour afficher le nom des réseaux Wi-Fi. Bulle ne lit ta position que si tu actives une option qui en a besoin, comme le lieu d'un appareil ou le temps de trajet.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Pour montrer le niveau du micro, enregistrer et écouter une commande vocale quand tu le demandes.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Pour afficher et cocher tes rappels du jour dans le centre de contrôle.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Pour transcrire tes enregistrements et comprendre tes commandes vocales, sur ce Mac.</string>
 </dict>
 </plist>
