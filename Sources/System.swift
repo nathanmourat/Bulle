@@ -326,10 +326,10 @@ final class Media: ObservableObject {
         guard app == "Spotify" else { return }
         Run.script("tell application \"Spotify\" to return artwork url of current track") { r in
             guard let s = r?.stringValue, let url = URL(string: s), url.scheme == "https" else { return }
-            URLSession.shared.dataTask(with: url) { data, _, _ in
-                guard let data, let image = NSImage(data: data) else { return }
-                DispatchQueue.main.async { self.artwork = image }
-            }.resume()
+            Task { @MainActor in
+                guard let data = await Web.data(url, "pochette de Spotify"), let image = NSImage(data: data) else { return }
+                self.artwork = image
+            }
         }
     }
 

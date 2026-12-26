@@ -88,7 +88,7 @@ final class Currency {
         guard !loading, !Web.blocked, let url = URL(string: "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml") else { return }
         loading = true
         Journal.note("Réseau", "www.ecb.europa.eu : taux de change")
-        URLSession.shared.dataTask(with: url) { data, _, _ in
+        URLSession.shared.dataTask(with: url) { data, _, _ in      // vérifié : Web.blocked et journal au-dessus
             var found: [String: Double] = [:]
             let text = String(decoding: data ?? Data(), as: UTF8.self)
             for m in text.matches(of: /currency=['"]([A-Z]{3})['"] rate=['"]([0-9.]+)['"]/) { found[String(m.1)] = Double(m.2) }

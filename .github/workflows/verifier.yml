@@ -1,0 +1,19 @@
+# Compile, analyse et teste à chaque envoi de code.
+name: Vérifier
+on:
+  push:
+    branches: [main]
+    paths: ["Sources/**", "Langues/**", "Essais/**", "Extensions/**", "build.sh", "Info.plist", ".github/workflows/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: verifier, cancel-in-progress: true }
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: Outils/analyse.sh
+      - run: ./build.sh vite
+      - run: build/Bulle.app/Contents/MacOS/Bulle --tests

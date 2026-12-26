@@ -2,7 +2,7 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 3.0 · macOS 26 ou plus récent · Mac Apple Silicon · interface en français</p>
+<p align="center">Version 4.0 · macOS 26 ou plus récent · Mac Apple Silicon (Intel compilable, non essayé) · français, anglais, espagnol</p>
 
 ---
 
@@ -28,8 +28,9 @@
 18. [Architecture du code](#architecture-du-code)
 19. [Compiler, signer, tester](#compiler-signer-tester)
 20. [Désinstaller](#désinstaller)
-21. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
-22. [Historique](#historique)
+21. [La version 4](#la-version-4)
+22. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
+23. [Historique](#historique)
 
 ## En bref
 
@@ -291,7 +292,11 @@ Les réglages sont dans les préférences macOS `local.bulle.dock`. Le mot de pa
 - **120 Hz** : seulement sur un écran qui le permet.
 - **Fenêtres des autres bureaux et affichage du bureau** : passent par des fonctions privées de macOS, qu'une mise à jour peut casser. Bulle continue alors sans elles.
 - **Batterie des accessoires** : seulement ceux qui la communiquent à macOS.
-- **Mac Intel** : non pris en charge par le script de compilation.
+- **Mac Intel** : `./build.sh universel` produit une version pour les deux puces. Elle compile, mais personne ne l'a encore essayée sur un Mac Intel.
+- **Fenêtres des autres apps** : impossible de les garder toujours devant ou de les rendre translucides.
+- **iPhone et Apple Watch** : leur batterie n'est pas donnée aux apps du Mac.
+- **Presse-papiers** : macOS ne dit pas quelle app le lit.
+- **Vérification par Apple** : demande un compte développeur payant. Sur un autre Mac, il faut autoriser l'ouverture dans Réglages > Confidentialité et sécurité.
 - **App Store** : impossible, à cause des fonctions ci-dessus.
 
 ## Dépannage
@@ -312,7 +317,7 @@ tccutil reset Accessibility local.bulle.dock
 
 ## Architecture du code
 
-Environ 7 400 lignes, aucune bibliothèque externe.
+Environ 19 900 lignes, aucune bibliothèque externe.
 
 | Fichier | Rôle |
 |---|---|
@@ -334,7 +339,18 @@ Environ 7 400 lignes, aucune bibliothèque externe.
 | `Settings.swift` | fenêtre de réglages |
 | `Menus.swift` | menus de l'app active dans le dock |
 | `Widgets.swift` | images et GIF posés sur le bureau |
-| `Tests.swift` | tests de la logique, version d'essai seulement |
+| `Registry.swift`, `Opts.swift` | actions écrites en texte, réglages déclarés en une ligne, accès réseau commun, journal |
+| `Tiles.swift` | horloge, agenda, notes, mesures et autres widgets du bureau |
+| `Place.swift`, `SwitchPlus.swift` | zones, dispositions, sélecteur, vue de toutes les fenêtres |
+| `Science.swift`, `CalcPlus.swift` | calcul avec unités, électricité, incertitudes, LaTeX |
+| `Study.swift`, `StudyPlus.swift`, `PlanPlus.swift` | fiches, rendus, cours, agenda, notes, minuteurs |
+| `SafetyPlus.swift` | sauvegardes, mises à jour, mode sans échec, vie privée |
+| `CapturePlus.swift` | captures, annotations, vidéo, texte à l'écran |
+| `AutoPlus.swift`, `MessagePlus.swift` | règles, liens `bulle://`, commande de terminal, messages |
+| `AccessPlus.swift` | accessibilité, langues, commande vocale |
+| `LabPlus.swift` | mesures, animations allégées, extensions isolées |
+| `…Plus.swift` | suite du fichier du même nom |
+| `Tests.swift` | tests, version d'essai seulement |
 
 Trois principes :
 
@@ -348,7 +364,14 @@ Trois principes :
 |---|---|
 | `./build.sh` | compile dans `build/Bulle.app` |
 | `./build.sh debug` | version d'essai, avec tests et commandes d'essai |
+| `./build.sh vite` | version d'essai compilée le plus vite possible |
+| `./build.sh universel` | une seule app pour Apple Silicon et Intel |
 | `./installe.sh` | compile, installe et ouvre |
+| `Outils/dmg.sh` | fabrique le fichier DMG |
+| `Outils/analyse.sh` | cherche secrets, réglages en double, accès réseau non prévus |
+| `Outils/fuites.sh` | suit la mémoire de Bulle pendant quelques minutes |
+| `Outils/notes.sh` | note de version à partir des changements |
+| `Outils/etat.py` | met à jour l'état des idées dans `IDEES.md` |
 
 Lancer les tests :
 
@@ -356,7 +379,9 @@ Lancer les tests :
 ./build.sh debug && build/Bulle.app/Contents/MacOS/Bulle --tests
 ```
 
-Ils couvrent les calculs, unités et devises, les minuteurs jusqu'à leur fin, les règles de profil, la lecture des anciens profils, la géométrie du dock, la lecture des GIF et SVG et les raccourcis (doublons et clavier).
+Ils couvrent les calculs, les minuteurs, les règles, la géométrie du dock, neuf formats d'image, plusieurs écrans simulés, les fichiers des anciennes versions, les traductions, cinq dispositions de clavier et l'isolement des extensions. Trois affichages sont comparés à des images de référence, dans `Essais/`. Aucun test ne fait de bruit.
+
+Le fichier `.github/workflows/verifier.yml` lance l'analyse et les tests sur GitHub à chaque envoi de code sur `main`.
 
 **Signature.** macOS rattache les autorisations à la signature. Si `~/Library/Application Support/Bulle/signature` contient le trousseau local, le script s'en sert et les autorisations survivent aux mises à jour. Sinon, la signature est ad hoc et il faut les redonner après chaque compilation. Ce trousseau n'est pas dans le dépôt et ne doit jamais y entrer.
 
@@ -370,6 +395,29 @@ Ils couvrent les calculs, unités et devises, les minuteurs jusqu'à leur fin, l
 ```bash
 defaults delete local.bulle.dock
 ```
+
+## La version 4
+
+Elle part des 1000 idées de [IDEES.md](IDEES.md). Ce fichier donne l'état de chacune : faite, faite en partie avec la limite, ou impossible avec la raison. La liste complète des réglages et des commandes est dans [docs/CATALOGUE.md](docs/CATALOGUE.md).
+
+**Tout ce qui change le comportement du Mac est éteint au départ.** Rien ne change donc après la mise à jour, tant que tu n'allumes rien. Le plus simple est de chercher un mot en haut des réglages, par exemple « molette » ou « encoche ».
+
+| Domaine | Exemples |
+|---|---|
+| Bureau | horloge, agenda, notes, cartes à retourner, météo, mesures, compositions enregistrées |
+| Dock | une action par type de clic, deuxième rangée, dock flottant, mini-dock sous le curseur, 7 formes |
+| Fenêtres | bords, zones dessinées, mosaïque, paires d'apps, miniature à surveiller |
+| Recherche | fautes tolérées, initiales, onglets, conjugaison, émojis en français, mots magiques |
+| Calcul | unités gardées, équations, matrices, incertitudes, section de câble, triphasé, Bode |
+| Études | cours, rendus, fiches, temps par matière, mode examen, articles, candidatures |
+| Captures | annotations, floutage, GIF, vidéo, tableau à l'écran vers Excel |
+| Automatisation | règles « quand… alors… », menu circulaire, raccourcis en deux temps, terminal |
+| Accessibilité | contraste, daltonisme, police, voix, animations figées, clic unique |
+| Extensions | petits programmes JavaScript, sans réseau ni accès aux fichiers : [mode d'emploi](Extensions/LISEZMOI.md) |
+
+### Traductions
+
+L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la main. Le créole réunionnais ne couvre qu'environ 75 mots et doit être relu par quelqu'un qui le parle. Tous les textes sont modifiables dans `Langues/`.
 
 ## Les 100 idées de la version 3
 
@@ -400,7 +448,8 @@ defaults delete local.bulle.dock
 
 ## Historique
 
-- **3.2** (26 décembre 2026) : widgets image et GIF. Les idées pour la suite sont dans [IDEES.md](IDEES.md).
+- **4.0** (26 décembre 2026) : les 1000 idées de [IDEES.md](IDEES.md), avec leur état réel.
+- **3.2** (26 décembre 2026) : widgets image et GIF.
 - **3.1** (26 décembre 2026) : menus de l'app dans le dock, survol des sous-menus corrigé.
 - **3.0** (25 décembre 2026) : les 100 idées ci-dessus.
 - **2.0** : profils, sélecteur de fenêtres, presse-papiers, agenda, étagère, calculs, miniatures.

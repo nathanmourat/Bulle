@@ -121,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             AppUse.shared.used(id)
             AppColor.shared.refresh()
             Hooks.activated(a)
+            MenuCache.ahead(a)
         }
         watchMouse()
         Pulse.shared.tick = { [weak self] in
@@ -869,6 +870,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
 if CommandLine.arguments.contains("--extension") { Extensions.child() }
 #if DEBUG
+if CommandLine.arguments.contains("--catalogue") { print(Catalogue.text); exit(0) }
 if CommandLine.arguments.contains("--evasion") { Extensions.tryOut() }
 if CommandLine.arguments.contains("--tests") { Tests.run() }
 #endif

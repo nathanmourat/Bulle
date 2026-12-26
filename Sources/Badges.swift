@@ -7,15 +7,20 @@ final class Badges: ObservableObject {
     @Published var labels: [String: String] = [:]       // DockApp.id → texte
     private let queue = DispatchQueue(label: "bulle.pastilles")
     private var busy = false
+    private var calm = 0, skip = false
 
     func refresh() {
         guard Prefs.shared.badges, AXIsProcessTrusted() else { if !labels.isEmpty { labels = [:] }; return }
         guard !busy else { return }
+        // Rien n'a changé depuis une minute : une lecture sur deux suffit.
+        skip.toggle()
+        if calm > 10, skip { return }
         busy = true
         queue.async {
             let found = Self.read()
             DispatchQueue.main.async {
                 self.busy = false
+                self.calm = found == self.labels ? self.calm + 1 : 0
                 if found != self.labels {
                     let more = found.filter { k, v in (Int(v) ?? 1) > (Int(self.labels[k] ?? "0") ?? 0) }.map(\.key)
                     if opt("dock.attention"), !self.labels.isEmpty, !more.isEmpty { DockModel.rebounce(more) }

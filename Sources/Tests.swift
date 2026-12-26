@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import SwiftUI
 import AVFoundation
 import CryptoKit
 
@@ -326,6 +327,45 @@ enum Tests {
         same(Extensions.call("zut(").0 == nil, true, "extension fausse"); same(Extensions.call("while(true){}", timeout: 1).0 == nil, true, "extension sans fin arrêtée")
         same(Extensions.escape(), "refusé refusé refusé", "bac à sable : fichiers, écriture, réseau")
         same(Deed.find("semaine")?.name, "Semaine", "commande par son nom"); let t0 = CACurrentMediaTime(); for _ in 0..<50 { _ = Command.matching("bat") }; let per = (CACurrentMediaTime() - t0) * 20; if per > 8 { print("Lent : recherche de commandes \(per) ms") }
+
+        MenuCache.put(-7, [], at(9, 0)); same([MenuCache.get(-7, at(9, 5)) != nil, MenuCache.get(-7, at(9, 20)) != nil, MenuCache.get(-8) != nil], [true, false, false], "menus gardés dix minutes")
+
+        // Formats réels, écrits puis relus
+        let still = Picture(tmpGif(frames: 3))!.frame(1, 64)!
+        for (type, name) in [("public.png", "png"), ("public.jpeg", "jpg"), ("public.heic", "heic"), ("public.tiff", "tiff"), ("com.microsoft.bmp", "bmp")] {
+            let u = FileManager.default.temporaryDirectory.appending(path: "bulle-format.\(name)")
+            if let d = CGImageDestinationCreateWithURL(u as CFURL, type as CFString, 1, nil) { CGImageDestinationAddImage(d, still, nil); CGImageDestinationFinalize(d) }
+            let p = Picture(u); same(p?.frame(0, 64).map { abs(Flashing.light($0) - Flashing.light(still)) < 0.03 }, true, "format \(name)"); same(p?.delays, [], "format \(name) : image fixe")
+        }
+        let webp = FileManager.default.temporaryDirectory.appending(path: "bulle-format.webp"); try? Data(base64Encoded: "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")!.write(to: webp); same(Picture(webp)?.frame(0, 8)?.width, 1, "format webp")
+
+        // Écrans simulés : un seul, deux côte à côte, un au-dessus, un à gauche (coordonnées négatives), puis débranché
+        let a = NSRect(x: 0, y: 0, width: 1710, height: 1112), right = NSRect(x: 1710, y: 0, width: 1920, height: 1080), above = NSRect(x: -100, y: 1112, width: 1920, height: 1080), left = NSRect(x: -2560, y: -200, width: 2560, height: 1440)
+        for (s, n) in [(right, "à droite"), (above, "au-dessus"), (left, "à gauche")] { let w = NSRect(x: s.midX, y: s.midY, width: 200, height: 100); same(Widgets.visible(w, on: [a, s]), w, "écran \(n) : le widget reste"); same(a.contains(Widgets.visible(w, on: [a])), true, "écran \(n) débranché : le widget revient") }
+        same(Widgets.visible(a, on: []), a, "aucun écran")
+
+        // Fichiers des anciennes versions
+        let v31 = Data(#"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","file":"chat.gif","name":"Chat","x":10,"y":20,"width":200,"ratio":1.5}]"#.utf8)
+        let oldWidget = ((try? JSONSerialization.jsonObject(with: v31)) as? [[String: Any]])?.first.flatMap { try? JSONSerialization.data(withJSONObject: $0) }.map { Loose.one($0, like: ImageWidget(name: "", file: "", ratio: 1, x: 0, y: 0, width: 100)) }
+        same(oldWidget.map { [$0.name, $0.file, "\($0.width)", "\($0.opacity)", $0.alt] }, ["Chat", "chat.gif", "200.0", "1.0", ""], "widget de la version 3.1")
+        same((try? JSONDecoder().decode(Profile.self, from: Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Cours","apps":["/Applications/Safari.app"],"folders":[]}"#.utf8)))?.name, "Cours", "profil de la version 2")
+        same(Loose.one(Data(#"{"deed":"Semaine","key":3,"mods":4096}"#.utf8), like: CustomKey()).profile, "", "raccourci de la version 3.2"); same(Loose.one(Data("abîmé".utf8), like: Rule()).event, "heure", "fichier abîmé")
+
+        // Extensions d'exemple
+        for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
+            guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet
+            same(Extensions.call(c, id: "0", text: q).0.flatMap { try? JSONDecoder().decode([Extensions.Row].self, from: $0) }?.first?.titre, r, "exemple \(f) : \(q)")
+        }
+
+        // Affichage : comparé à une image de référence, à 3 % près. « --tests --references » les refait.
+        for (name, size, v) in [("visite", CGSize(width: 480, height: 330), AnyView(Tour().background(.white))), ("circulaire", CGSize(width: 300, height: 300), AnyView(Radial().background(.gray))), ("anneau", CGSize(width: 200, height: 40), AnyView(Ring.Edge().trim(from: 0, to: 0.6).stroke(.orange, lineWidth: 3).background(.white)))] {
+            let u = URL(fileURLWithPath: "Essais/\(name).png"), r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!, h = NSHostingView(rootView: v.frame(width: size.width, height: size.height).environment(\.colorScheme, .light))
+            h.frame = CGRect(origin: .zero, size: size); h.layoutSubtreeIfNeeded(); h.cacheDisplay(in: h.bounds, to: r); let shot = r.cgImage!
+            if CommandLine.arguments.contains("--references") { try? r.representation(using: .png, properties: [:])?.write(to: u); continue }
+            guard let ref = Picture(u)?.frame(0, Int(max(size.width, size.height))) else { continue }
+            func raw(_ i: CGImage) -> [UInt8] { var b = [UInt8](repeating: 0, count: 100 * 100 * 4); b.withUnsafeMutableBytes { CGContext(data: $0.baseAddress, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 400, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.draw(i, in: CGRect(x: 0, y: 0, width: 100, height: 100)) }; return b }
+            let x = raw(shot), y = raw(ref), gap = zip(x, y).reduce(0.0) { $0 + abs(Double($1.0) - Double($1.1)) } / Double(x.count) / 255; same(gap < 0.03, true, "affichage \(name) : écart \(Int(gap * 1000)) pour mille")
+        }
 
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)

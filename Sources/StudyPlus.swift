@@ -216,6 +216,7 @@ enum Papers {
     static func title(_ u: URL) -> String { ((PDFDocument(url: u)?.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)?.nilIfEmpty).flatMap { $0.count > 8 && !$0.hasSuffix(".pdf") ? $0 : nil } ?? u.deletingPathExtension().lastPathComponent }
     static func cite(_ raw: String) {
         guard let d = find(raw), let u = URL(string: "https://doi.org/" + (d.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? d)), !Web.blocked else { Toast.show("quote.opening", "DOI illisible"); return }
+        // Réseau vérifié : Web.blocked et journal autour. L'en-tête Accept change la réponse de doi.org.
         func get(_ type: String) async -> String? { var r = URLRequest(url: u, timeoutInterval: 20); r.setValue(type, forHTTPHeaderField: "Accept"); r.setValue("Bulle", forHTTPHeaderField: "User-Agent"); guard let (x, a) = try? await URLSession.shared.data(for: r), (a as? HTTPURLResponse)?.statusCode == 200 else { return nil }; return String(decoding: x, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
         Journal.note("doi.org", "citation d'un article")
         Task { @MainActor in

@@ -20,7 +20,7 @@ final class Pulse {
     private var count = 0
     private var interval = 0.0
     private(set) var paused = false
-    /// Toutes les 2 s (4 s en mode léger) : filet de sécurité, l'essentiel arrive par notification.
+    /// Toutes les 3 s (6 s en mode léger) : filet de sécurité, l'essentiel arrive par notification.
     var tick: () -> Void = {}
     var minute: () -> Void = {}
 
@@ -47,7 +47,7 @@ final class Pulse {
     func run() {
         guard !paused else { return }
         timer?.invalidate()
-        interval = eco ? 4 : 2
+        interval = eco ? 6 : 3
         timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.beat() }
         timer?.tolerance = interval / 4
         beat()
@@ -56,9 +56,9 @@ final class Pulse {
 
     private func beat() {
         tick()
-        if count % 3 == 0 { Cost.time("corbeille") { Trash.shared.refresh() }; Cost.time("pastilles") { Badges.shared.refresh() } }
+        if count % 2 == 0 { Cost.time("corbeille") { Trash.shared.refresh() }; Cost.time("pastilles") { Badges.shared.refresh() } }
         count += 1
-        if interval != (eco ? 4 : 2) { run() }
+        if interval != (eco ? 6 : 3) { run() }
     }
 
     private func everyMinute() {

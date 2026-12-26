@@ -204,3 +204,15 @@ var labCommands: [Command] {
     [cmd("Coût de chaque fonction", "gauge", "mesure memoire processeur performance") { Lab.costs() }, cmd("Journal en direct", "list.bullet.rectangle", "developpeur log") { Lab.live() }, cmd("Libérer la mémoire de Bulle", "memorychip", "ram vider") { Pressure.free(); Toast.show("memorychip", "Bulle utilise \(Fmt.bytes(Cost.usage.memory))", seconds: 3) }, cmd("Ajouter une extension…", "puzzlepiece", "plugin module") { Extensions.add() }]
     + Extensions.shared.list.flatMap { x in x.offers.map { o in cmd(o.nom, NSImage(systemSymbolName: o.symbole, accessibilityDescription: nil) == nil ? "puzzlepiece" : o.symbole, o.mots + " extension") { Extensions.shared.run(x.file, o) } } }
 }
+
+#if DEBUG
+/// Liste de tous les réglages et de toutes les commandes, pour docs/CATALOGUE.md.
+enum Catalogue {
+    static var text: String {
+        let groups = Opts.groups.filter { !$0.list.isEmpty }, own = Command.all.filter { !$0.name.hasPrefix("Disposition «") && !$0.name.hasPrefix("Profil «") }
+        return "# Réglages et commandes de Bulle\n\nFait par `Bulle --catalogue` (version d'essai). \(groups.flatMap(\.list).count) réglages, \(own.count) commandes de recherche.\n\n## Réglages\n"
+            + groups.map { g in "\n### \(g.name)\n\n" + g.list.map { "- **\($0.name)**" + ($0.help.isEmpty ? "" : " : " + $0.help.replacingOccurrences(of: "\n", with: " ")) }.joined(separator: "\n") }.joined(separator: "\n")
+            + "\n\n## Commandes\n\n" + own.map { "- " + $0.name }.joined(separator: "\n")
+    }
+}
+#endif

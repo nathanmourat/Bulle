@@ -11,6 +11,7 @@ let menuOptions = OptGroup(name: "Menus des apps", symbol: "filemenu.and.selecti
     num("menu.recent", "Dernières commandes en haut du menu", "Par app. 0 : aucune.", 0, 0...10),
     tog("menu.unused", "Ranger les menus jamais utilisés dans « Autres »", "Après 30 commandes dans l'app."),
     tog("menu.symbols", "Icônes devant les menus Pomme et Services", "", true),
+    tog("menu.ahead", "Préparer les menus de l'app active", "Lus à chaque changement d'app : la recherche de menus s'ouvre sans attente. Consomme un peu plus."),
     tog("menu.translate", "Traduire les commandes en anglais au survol"),
     tog("menu.explain", "Expliquer les commandes courantes au survol"),
     tog("menu.hints", "Rappeler le raccourci d'une commande souvent cliquée"),
@@ -135,6 +136,23 @@ enum MenuUse {
 
 // MARK: - Chercher une commande, tous les raccourcis
 
+/// Dernière lecture des menus de quelques apps, gardée dix minutes. Fil principal seulement.
+enum MenuCache {
+    private static var kept: [pid_t: (at: Date, list: [MenuCmd])] = [:]
+    static func get(_ p: pid_t, _ now: Date = Date()) -> [MenuCmd]? { kept[p].flatMap { now.timeIntervalSince($0.at) < 600 ? $0.list : nil } }
+    static func put(_ p: pid_t, _ l: [MenuCmd], _ now: Date = Date()) {
+        kept[p] = (now, l)
+        if kept.count > 6, let old = kept.min(by: { $0.value.at < $1.value.at })?.key { kept[old] = nil }
+    }
+    /// Deux secondes après l'arrivée d'une app devant, si elle y est encore.
+    static func ahead(_ a: NSRunningApplication) {
+        guard opt("menu.ahead"), !Pulse.shared.eco, AXIsProcessTrusted(), get(a.processIdentifier) == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            guard a.isActive else { return }
+            DispatchQueue.global(qos: .utility).async { let l = MenuTree.read(a, limit: 2); DispatchQueue.main.async { if !l.isEmpty { put(a.processIdentifier, l) } } }
+        }
+    }
+}
 final class MenuSearch: ObservableObject {
     @Published var all: [MenuCmd] = []
     @Published var query = "" { didSet { index = 0 } }
@@ -146,6 +164,12 @@ final class MenuSearch: ObservableObject {
         self.every = every
         app = AppMenus.app
         let apps = every ? NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && $0.bundleIdentifier != Bundle.main.bundleIdentifier } : app.map { [$0] } ?? []
+        // Une seule app : la dernière lecture s'affiche tout de suite, la nouvelle la remplace.
+        if !every, let a = app, let old = MenuCache.get(a.processIdentifier) {
+            all = old; loading = false
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in let l = MenuTree.read(a); DispatchQueue.main.async { if !l.isEmpty { MenuCache.put(a.processIdentifier, l); self?.all = l } } }
+            return
+        }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             for a in apps { let l = MenuTree.read(a, limit: every ? 1.5 : 4); DispatchQueue.main.async { guard let self else { return }; let n = self.all.count; self.all += l.map { MenuCmd(id: $0.id + n, path: $0.path, keys: $0.keys, enabled: $0.enabled, element: $0.element, app: $0.app, pid: $0.pid) } } }
             DispatchQueue.main.async { self?.loading = false }

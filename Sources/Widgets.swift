@@ -746,10 +746,11 @@ final class Widgets: NSObject, ObservableObject {
     static func limit(_ s: NSScreen?) -> CGSize { (s ?? NSScreen.main)?.frame.size ?? CGSize(width: 1440, height: 900) }
 
     /// Écran débranché : le widget est montré au centre de l'écran principal, sans perdre sa place d'origine.
-    static func visible(_ f: NSRect) -> NSRect {
-        if NSScreen.screens.contains(where: { $0.frame.insetBy(dx: 20, dy: 20).intersects(f) }) { return f }
-        guard let s = NSScreen.main ?? NSScreen.screens.first else { return f }
-        return NSRect(x: s.frame.midX - f.width / 2, y: s.frame.midY - f.height / 2, width: f.width, height: f.height)
+    static func visible(_ f: NSRect) -> NSRect { visible(f, on: ([NSScreen.main].compactMap { $0 } + NSScreen.screens).map(\.frame)) }
+    /// Sur un écran débranché, un widget revient au centre du premier écran.
+    static func visible(_ f: NSRect, on screens: [NSRect]) -> NSRect {
+        guard let s = screens.first, !screens.contains(where: { $0.insetBy(dx: 20, dy: 20).intersects(f) }) else { return f }
+        return NSRect(x: s.midX - f.width / 2, y: s.midY - f.height / 2, width: f.width, height: f.height)
     }
 
     // MARK: Placement
