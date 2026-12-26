@@ -4,8 +4,9 @@ use std::{fs, path::{Path, PathBuf}, sync::{OnceLock, atomic::{AtomicU64, Orderi
 
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
-pub fn set_dir(p: PathBuf) { let _ = DIR.set(p); }
 pub fn dir() -> &'static Path {
+    // Essais et dessins sur Mac : toujours un dossier jetable, jamais celui de la vraie app.
+    if cfg!(any(test, target_os = "macos")) { return DIR.get_or_init(|| std::env::temp_dir().join(format!("bulle-pc-essai-{}", std::process::id()))) }
     DIR.get_or_init(|| dirs::data_local_dir().unwrap_or_else(std::env::temp_dir).join("Bulle"))
 }
 /// Un sous-dossier, créé au besoin.
@@ -31,6 +32,6 @@ pub fn write(to: &Path, b: &[u8]) -> std::io::Result<()> {
 pub fn id() -> u64 {
     static LAST: AtomicU64 = AtomicU64::new(0);
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_micros() as u64);
-    let prev = LAST.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |l| Some(now.max(l + 1))).unwrap_or(now);
+    let prev = LAST.try_update(Ordering::SeqCst, Ordering::SeqCst, |l| Some(now.max(l + 1))).unwrap_or(now);
     now.max(prev + 1)
 }

@@ -154,7 +154,7 @@ pub fn read(from: &Path, pictures: &Path) -> Result<Vec<Card>, String> {
         let made: i64 = db.query_row("SELECT crt FROM col", [], |r| r.get(0)).map_err(broken)?;
         let (mut kinds, mut decks): (HashMap<i64, Kind>, HashMap<i64, String>) = Default::default();
         if new {
-            let mut each = |sql: &str, f: &mut dyn FnMut(&rusqlite::Row) -> rusqlite::Result<()>| -> Result<(), String> { let mut s = db.prepare(sql).map_err(broken)?; let mut r = s.query([]).map_err(broken)?; while let Some(x) = r.next().map_err(broken)? { f(x).map_err(broken)? } Ok(()) };
+            let each = |sql: &str, f: &mut dyn FnMut(&rusqlite::Row) -> rusqlite::Result<()>| -> Result<(), String> { let mut s = db.prepare(sql).map_err(broken)?; let mut r = s.query([]).map_err(broken)?; while let Some(x) = r.next().map_err(broken)? { f(x).map_err(broken)? } Ok(()) };
             each("SELECT id, config FROM notetypes", &mut |r| { let c: Vec<u8> = r.get(1)?; kinds.insert(r.get(0)?, Kind { cloze: proto(&c).iter().any(|x| x.0 == 1 && x.1 == 1), ..Default::default() }); Ok(()) })?;
             each("SELECT ntid, name FROM fields ORDER BY ntid, ord", &mut |r| { if let Some(k) = kinds.get_mut(&r.get(0)?) { k.fields.push(r.get(1)?) } Ok(()) })?;
             each("SELECT ntid, ord, config FROM templates", &mut |r| { let c: Vec<u8> = r.get(2)?; if let Some(k) = kinds.get_mut(&r.get(0)?) { k.faces.insert(r.get(1)?, (ptext(&c, 1), ptext(&c, 2))); } Ok(()) })?;

@@ -1,1 +1,1246 @@
-{}
+{
+ " · {} h {:02}": [
+  " · {} h {:02}",
+  " · {} h {:02}"
+ ],
+ "1 € en dollars": [
+  "1 € in dollars",
+  "1 € en dólares"
+ ],
+ "Afficher le bureau": [
+  "Show desktop",
+  "Mostrar el escritorio"
+ ],
+ "Ajouter": [
+  "Add",
+  "Añadir"
+ ],
+ "Ajouter la tâche": [
+  "Add task",
+  "Añadir la tarea"
+ ],
+ "Ajouter la tâche « {} »": [
+  "Add the task “{}”",
+  "Añadir la tarea «{}»"
+ ],
+ "Ajouter une image ou un GIF…": [
+  "Add an image or GIF…",
+  "Añadir una imagen o un GIF…"
+ ],
+ "Annuler": [
+  "Cancel",
+  "Cancelar"
+ ],
+ "Apparence": [
+  "Appearance",
+  "Aspecto"
+ ],
+ "Apps, fichiers, calculs, commandes…": [
+  "Apps, files, sums, commands…",
+  "Apps, archivos, cálculos, órdenes…"
+ ],
+ "Arrondi": [
+  "Roundness",
+  "Redondeo"
+ ],
+ "Arrêter": [
+  "Stop",
+  "Parar"
+ ],
+ "Aucun minuteur en cours.": [
+  "No timer running.",
+  "Ningún temporizador en marcha."
+ ],
+ "Aucun réseau trouvé.": [
+  "No network found.",
+  "No se encontró ninguna red."
+ ],
+ "Aucune copie ne correspond.": [
+  "No matching clip.",
+  "Ninguna copia coincide."
+ ],
+ "Aucune séance placée.": [
+  "No session planned.",
+  "Ninguna sesión planificada."
+ ],
+ "Aucune tâche dans ce projet.": [
+  "No task in this project.",
+  "Ninguna tarea en este proyecto."
+ ],
+ "Aujourd'hui": [
+  "Today",
+  "Hoy"
+ ],
+ "Autre durée, en minutes": [
+  "Other length, in minutes",
+  "Otra duración, en minutos"
+ ],
+ "Batterie : {} %": [
+  "Battery: {}%",
+  "Batería: {} %"
+ ],
+ "Batterie : {} %, branchée": [
+  "Battery: {}%, plugged in",
+  "Batería: {} %, enchufada"
+ ],
+ "Bien": [
+  "Good",
+  "Bien"
+ ],
+ "Boutons de musique": [
+  "Music buttons",
+  "Botones de música"
+ ],
+ "Bulle lit l'image du fond d'écran, sans la modifier.": [
+  "Bulle reads the wallpaper image without changing it.",
+  "Bulle lee la imagen del fondo sin modificarla."
+ ],
+ "Bulle remplit tes heures libres des deux prochaines semaines, de {} h à {} h, par séances de {} min au plus.": [
+  "Bulle fills your free hours over the next two weeks, from {}:00 to {}:00, in sessions of up to {} min.",
+  "Bulle llena tus horas libres de las próximas dos semanas, de {} h a {} h, en sesiones de {} min como máximo."
+ ],
+ "Bulle retient seulement les noms, sur ce PC, le temps qu'elle tourne.": [
+  "Bulle only remembers names, on this PC, while it is running.",
+  "Bulle solo recuerda los nombres, en este PC, mientras está abierta."
+ ],
+ "Bulle {} est disponible": [
+  "Bulle {} is available",
+  "Bulle {} está disponible"
+ ],
+ "Bulle {} est la dernière version.": [
+  "Bulle {} is the latest version.",
+  "Bulle {} es la última versión."
+ ],
+ "Bureau": [
+  "Desktop",
+  "Escritorio"
+ ],
+ "C'est fini pour aujourd'hui, bravo !": [
+  "All done for today, well done!",
+  "¡Terminado por hoy, bravo!"
+ ],
+ "Cacher les tâches finies": [
+  "Hide finished tasks",
+  "Ocultar las tareas terminadas"
+ ],
+ "Cacher ou montrer le dock": [
+  "Hide or show the dock",
+  "Ocultar o mostrar el dock"
+ ],
+ "Calendrier": [
+  "Calendar",
+  "Calendario"
+ ],
+ "Capture enregistrée": [
+  "Screenshot saved",
+  "Captura guardada"
+ ],
+ "Capturer tout l'écran": [
+  "Capture the whole screen",
+  "Capturar toda la pantalla"
+ ],
+ "Capturer une zone": [
+  "Capture an area",
+  "Capturar una zona"
+ ],
+ "Carte 1": [
+  "Card 1",
+  "Tarjeta 1"
+ ],
+ "Ce dossier est vide.": [
+  "This folder is empty.",
+  "Esta carpeta está vacía."
+ ],
+ "Ce fichier n'est pas un paquet Anki.": [
+  "This file is not an Anki deck.",
+  "Este archivo no es un mazo de Anki."
+ ],
+ "Ce fichier ne contient pas de widget.": [
+  "This file has no widget in it.",
+  "Este archivo no contiene ningún widget."
+ ],
+ "Ce fichier ne s'ouvre pas.": [
+  "This file won't open.",
+  "Este archivo no se abre."
+ ],
+ "Ce paquet demande une version plus récente de Bulle.": [
+  "This deck needs a newer version of Bulle.",
+  "Este mazo necesita una versión más reciente de Bulle."
+ ],
+ "Ce paquet est abîmé ou d'un format inconnu.": [
+  "This deck is damaged or in an unknown format.",
+  "Este mazo está dañado o tiene un formato desconocido."
+ ],
+ "Ce que tu copies apparaîtra ici.": [
+  "What you copy will show up here.",
+  "Lo que copies aparecerá aquí."
+ ],
+ "Centre de contrôle": [
+  "Control centre",
+  "Centro de control"
+ ],
+ "Cette image ne s'ouvre pas.": [
+  "This image won't open.",
+  "Esta imagen no se abre."
+ ],
+ "Cette session Wayland cache à Bulle les fenêtres de certaines apps.": [
+  "This Wayland session hides some apps' windows from Bulle.",
+  "Esta sesión de Wayland oculta a Bulle las ventanas de algunas apps."
+ ],
+ "Chercher": [
+  "Search",
+  "Buscar"
+ ],
+ "Chercher dans les copies": [
+  "Search clips",
+  "Buscar en las copias"
+ ],
+ "Chercher dans mes fichiers": [
+  "Search my files",
+  "Buscar en mis archivos"
+ ],
+ "Chercher les mises à jour chaque jour": [
+  "Check for updates every day",
+  "Buscar actualizaciones cada día"
+ ],
+ "Chercher les réseaux": [
+  "Look for networks",
+  "Buscar redes"
+ ],
+ "Chercher maintenant": [
+  "Check now",
+  "Buscar ahora"
+ ],
+ "Chercher une fiche": [
+  "Search cards",
+  "Buscar una tarjeta"
+ ],
+ "Chercher « {} » sur {}": [
+  "Search “{}” on {}",
+  "Buscar «{}» en {}"
+ ],
+ "Choisir": [
+  "Choose",
+  "Elegir"
+ ],
+ "Commande": [
+  "Command",
+  "Orden"
+ ],
+ "Compte à rebours": [
+  "Countdown",
+  "Cuenta atrás"
+ ],
+ "Connecter": [
+  "Connect",
+  "Conectar"
+ ],
+ "Connexion à {} impossible.": [
+  "Couldn't connect to {}.",
+  "No se pudo conectar a {}."
+ ],
+ "Connexion à {}…": [
+  "Connecting to {}…",
+  "Conectando a {}…"
+ ],
+ "Copie": [
+  "Clip",
+  "Copia"
+ ],
+ "Copier la note": [
+  "Copy note",
+  "Copiar la nota"
+ ],
+ "Copies": [
+  "Clips",
+  "Copias"
+ ],
+ "Copié": [
+  "Copied",
+  "Copiado"
+ ],
+ "Corbeille": [
+  "Trash",
+  "Papelera"
+ ],
+ "Corbeille ({})": [
+  "Trash ({})",
+  "Papelera ({})"
+ ],
+ "Corbeille vidée": [
+  "Trash emptied",
+  "Papelera vaciada"
+ ],
+ "Coucher de soleil": [
+  "Sunset",
+  "Atardecer"
+ ],
+ "Couleur des repères": [
+  "Marker colour",
+  "Color de las marcas"
+ ],
+ "Couper ou remettre le Wi-Fi": [
+  "Turn Wi-Fi on or off",
+  "Activar o apagar el Wi-Fi"
+ ],
+ "Couper ou remettre le son": [
+  "Mute or unmute",
+  "Silenciar o activar el sonido"
+ ],
+ "Crée une note avec le bouton +.": [
+  "Create a note with the + button.",
+  "Crea una nota con el botón +."
+ ],
+ "Ctrl + Alt + Espace": [
+  "Ctrl + Alt + Space",
+  "Ctrl + Alt + Espacio"
+ ],
+ "Difficile": [
+  "Hard",
+  "Difícil"
+ ],
+ "Disque": [
+  "Disk",
+  "Disco"
+ ],
+ "Documents": [
+  "Documents",
+  "Documentos"
+ ],
+ "Dossier personnel": [
+  "Home folder",
+  "Carpeta personal"
+ ],
+ "Dossiers": [
+  "Folders",
+  "Carpetas"
+ ],
+ "Durée": [
+  "Length",
+  "Duración"
+ ],
+ "Débit": [
+  "Network speed",
+  "Velocidad de red"
+ ],
+ "Début": [
+  "Start",
+  "Inicio"
+ ],
+ "Déconnecter": [
+  "Disconnect",
+  "Desconectar"
+ ],
+ "Dégradé": [
+  "Gradient",
+  "Degradado"
+ ],
+ "Effacer les copies non épinglées": [
+  "Clear unpinned clips",
+  "Borrar las copias no fijadas"
+ ],
+ "En pause : ce que tu copies n'est pas gardé.": [
+  "Paused: what you copy is not kept.",
+  "En pausa: lo que copias no se guarda."
+ ],
+ "Encre": [
+  "Ink",
+  "Tinta"
+ ],
+ "Enlever": [
+  "Remove",
+  "Quitar"
+ ],
+ "Enlever les séances à venir": [
+  "Remove upcoming sessions",
+  "Quitar las próximas sesiones"
+ ],
+ "Enregistre ton travail avant de continuer.": [
+  "Save your work before you go on.",
+  "Guarda tu trabajo antes de continuar."
+ ],
+ "Enregistrer": [
+  "Save",
+  "Guardar"
+ ],
+ "Enregistrer pour Anki…": [
+  "Save for Anki…",
+  "Guardar para Anki…"
+ ],
+ "Entrée pour copier": [
+  "Enter to copy",
+  "Intro para copiar"
+ ],
+ "Euro en dollar": [
+  "Euro to dollar",
+  "Euro en dólares"
+ ],
+ "Facile": [
+  "Easy",
+  "Fácil"
+ ],
+ "Fenêtre ouverte": [
+  "Open window",
+  "Ventana abierta"
+ ],
+ "Fermer": [
+  "Close",
+  "Cerrar"
+ ],
+ "Fermer la fenêtre": [
+  "Close window",
+  "Cerrar la ventana"
+ ],
+ "Fermer la recherche": [
+  "Close search",
+  "Cerrar la búsqueda"
+ ],
+ "Fermer la session": [
+  "Log out",
+  "Cerrar sesión"
+ ],
+ "Fermer la session ?": [
+  "Log out?",
+  "¿Cerrar sesión?"
+ ],
+ "Fermer la session…": [
+  "Log out…",
+  "Cerrar sesión…"
+ ],
+ "Fermer toutes les fenêtres": [
+  "Close all windows",
+  "Cerrar todas las ventanas"
+ ],
+ "Fiche supprimée.": [
+  "Card deleted.",
+  "Tarjeta eliminada."
+ ],
+ "Fiches": [
+  "Flashcards",
+  "Tarjetas"
+ ],
+ "Fond d'écran flouté sous le dock": [
+  "Blurred wallpaper under the dock",
+  "Fondo difuminado bajo el dock"
+ ],
+ "Forêt": [
+  "Forest",
+  "Bosque"
+ ],
+ "Garder ce que je copie": [
+  "Keep what I copy",
+  "Guardar lo que copio"
+ ],
+ "Garder ces séances": [
+  "Keep these sessions",
+  "Guardar estas sesiones"
+ ],
+ "Garder dans le dock": [
+  "Keep in dock",
+  "Mantener en el dock"
+ ],
+ "Garder devant les fenêtres": [
+  "Keep in front of windows",
+  "Mantener delante de las ventanas"
+ ],
+ "Garder la place du dock": [
+  "Reserve space for the dock",
+  "Reservar el espacio del dock"
+ ],
+ "Garder les copies": [
+  "Keep clips",
+  "Guardar las copias"
+ ],
+ "GitHub ne répond pas. Réessaie plus tard.": [
+  "GitHub is not responding. Try again later.",
+  "GitHub no responde. Inténtalo más tarde."
+ ],
+ "Givre": [
+  "Frost",
+  "Escarcha"
+ ],
+ "Haute": [
+  "High",
+  "Alta"
+ ],
+ "Heures de travail": [
+  "Working hours",
+  "Horas de trabajo"
+ ],
+ "Heures par jour dans le Gantt": [
+  "Hours per day in the Gantt chart",
+  "Horas por día en el Gantt"
+ ],
+ "Il revient quand la souris touche le bas de l'écran.": [
+  "It comes back when the mouse touches the bottom of the screen.",
+  "Vuelve cuando el ratón toca el borde inferior de la pantalla."
+ ],
+ "Image": [
+  "Image",
+  "Imagen"
+ ],
+ "Image introuvable": [
+  "Image not found",
+  "Imagen no encontrada"
+ ],
+ "Images": [
+  "Pictures",
+  "Imágenes"
+ ],
+ "Importance": [
+  "Priority",
+  "Importancia"
+ ],
+ "Importer un paquet Anki": [
+  "Import an Anki deck",
+  "Importar un mazo de Anki"
+ ],
+ "Installation…": [
+  "Installing…",
+  "Instalando…"
+ ],
+ "Installer": [
+  "Install",
+  "Instalar"
+ ],
+ "Je ne comprends pas cette date.": [
+  "I don't understand this date.",
+  "No entiendo esta fecha."
+ ],
+ "Je regarde sur GitHub…": [
+  "Checking GitHub…",
+  "Consultando GitHub…"
+ ],
+ "Journée": [
+  "My day",
+  "Mi día"
+ ],
+ "L'installation n'a pas abouti. Bulle n'a pas changé.": [
+  "The install did not finish. Bulle has not changed.",
+  "La instalación no terminó. Bulle no ha cambiado."
+ ],
+ "L'installation n'a pas démarré.": [
+  "The install did not start.",
+  "La instalación no empezó."
+ ],
+ "La corbeille n'a pas pu être vidée.": [
+  "The trash could not be emptied.",
+  "No se pudo vaciar la papelera."
+ ],
+ "Lagon": [
+  "Lagoon",
+  "Laguna"
+ ],
+ "Laisser derrière les fenêtres": [
+  "Leave behind windows",
+  "Dejar detrás de las ventanas"
+ ],
+ "Lancer": [
+  "Start",
+  "Iniciar"
+ ],
+ "Lancer un minuteur de {}": [
+  "Start a {} timer",
+  "Iniciar un temporizador de {}"
+ ],
+ "Langue": [
+  "Language",
+  "Idioma"
+ ],
+ "Le démarrage automatique n'a pas pu changer.": [
+  "Automatic start could not be changed.",
+  "No se pudo cambiar el inicio automático."
+ ],
+ "Le fichier reçu n'est pas celui publié. Rien n'a été installé.": [
+  "The file received is not the published one. Nothing was installed.",
+  "El archivo recibido no es el publicado. No se instaló nada."
+ ],
+ "Le téléchargement s'est arrêté. Réessaie.": [
+  "The download stopped. Try again.",
+  "La descarga se detuvo. Inténtalo de nuevo."
+ ],
+ "Lecture": [
+  "Play",
+  "Reproducir"
+ ],
+ "Lecture du paquet…": [
+  "Reading the deck…",
+  "Leyendo el mazo…"
+ ],
+ "Les fenêtres agrandies s'arrêtent au-dessus.": [
+  "Maximised windows stop above it.",
+  "Las ventanas maximizadas se detienen encima."
+ ],
+ "Liste": [
+  "List",
+  "Lista"
+ ],
+ "Loupe au passage de la souris": [
+  "Magnify under the mouse",
+  "Lupa al pasar el ratón"
+ ],
+ "Luminosité": [
+  "Brightness",
+  "Brillo"
+ ],
+ "Masquer le dock tout seul": [
+  "Hide the dock automatically",
+  "Ocultar el dock automáticamente"
+ ],
+ "Mettre en veille": [
+  "Sleep",
+  "Suspender"
+ ],
+ "Mettre en veille ?": [
+  "Sleep now?",
+  "¿Suspender?"
+ ],
+ "Minimal": [
+  "Minimal",
+  "Mínimo"
+ ],
+ "Minuit": [
+  "Midnight",
+  "Medianoche"
+ ],
+ "Minuteur de {}": [
+  "{} timer",
+  "Temporizador de {}"
+ ],
+ "Minuteurs": [
+  "Timers",
+  "Temporizadores"
+ ],
+ "Mise à jour": [
+  "Update",
+  "Actualización"
+ ],
+ "Mode clair": [
+  "Light mode",
+  "Modo claro"
+ ],
+ "Modifier la fiche": [
+  "Edit card",
+  "Editar la tarjeta"
+ ],
+ "Mois précédent": [
+  "Previous month",
+  "Mes anterior"
+ ],
+ "Mois suivant": [
+  "Next month",
+  "Mes siguiente"
+ ],
+ "Montrer les apps ouvertes": [
+  "Show open apps",
+  "Mostrar las apps abiertas"
+ ],
+ "Moteur pour le web": [
+  "Web search engine",
+  "Buscador web"
+ ],
+ "Musique": [
+  "Music",
+  "Música"
+ ],
+ "Mémoire": [
+  "Memory",
+  "Memoria"
+ ],
+ "Ne plus garder les copies": [
+  "Stop keeping clips",
+  "No guardar más copias"
+ ],
+ "Nom (facultatif)": [
+  "Name (optional)",
+  "Nombre (opcional)"
+ ],
+ "Nom au passage de la souris": [
+  "Name under the mouse",
+  "Nombre al pasar el ratón"
+ ],
+ "Nombre de copies gardées": [
+  "Number of clips kept",
+  "Número de copias guardadas"
+ ],
+ "Non connecté": [
+  "Not connected",
+  "Sin conexión"
+ ],
+ "Normale": [
+  "Normal",
+  "Normal"
+ ],
+ "Note supprimée.": [
+  "Note deleted.",
+  "Nota eliminada."
+ ],
+ "Note vide": [
+  "Empty note",
+  "Nota vacía"
+ ],
+ "Notes": [
+  "Notes",
+  "Notas"
+ ],
+ "Nouvelle fenêtre": [
+  "New window",
+  "Ventana nueva"
+ ],
+ "Nouvelle fiche": [
+  "New card",
+  "Tarjeta nueva"
+ ],
+ "Nouvelle note": [
+  "New note",
+  "Nota nueva"
+ ],
+ "Néon": [
+  "Neon",
+  "Neón"
+ ],
+ "Ombre": [
+  "Shadow",
+  "Sombra"
+ ],
+ "Opacité du verre": [
+  "Glass opacity",
+  "Opacidad del cristal"
+ ],
+ "Oublié": [
+  "Forgot",
+  "Olvidada"
+ ],
+ "Ouvrir": [
+  "Open",
+  "Abrir"
+ ],
+ "Ouvrir Bulle au démarrage du PC": [
+  "Open Bulle when the PC starts",
+  "Abrir Bulle al iniciar el PC"
+ ],
+ "Ouvrir la corbeille": [
+  "Open the trash",
+  "Abrir la papelera"
+ ],
+ "Ouvrir le dossier": [
+  "Open folder",
+  "Abrir la carpeta"
+ ],
+ "Ouvrir un widget partagé…": [
+  "Open a shared widget…",
+  "Abrir un widget compartido…"
+ ],
+ "Ouvrir {}": [
+  "Open {}",
+  "Abrir {}"
+ ],
+ "Papier": [
+  "Paper",
+  "Papel"
+ ],
+ "Paquet": [
+  "Deck",
+  "Mazo"
+ ],
+ "Paquets": [
+  "Decks",
+  "Mazos"
+ ],
+ "Passer cette version": [
+  "Skip this version",
+  "Omitir esta versión"
+ ],
+ "Passer en clair ou en sombre": [
+  "Switch light or dark",
+  "Cambiar entre claro y oscuro"
+ ],
+ "Pause": [
+  "Pause",
+  "Pausa"
+ ],
+ "Pause entre deux séances": [
+  "Break between sessions",
+  "Descanso entre sesiones"
+ ],
+ "Placer": [
+  "Schedule",
+  "Planificar"
+ ],
+ "Placer des séances le week-end": [
+  "Plan sessions on weekends",
+  "Planificar sesiones en fin de semana"
+ ],
+ "Plus tard": [
+  "Later",
+  "Más tarde"
+ ],
+ "Pourcentage de la batterie": [
+  "Battery percentage",
+  "Porcentaje de batería"
+ ],
+ "Processeur": [
+  "Processor",
+  "Procesador"
+ ],
+ "Projet": [
+  "Project",
+  "Proyecto"
+ ],
+ "Proposer des séances": [
+  "Suggest sessions",
+  "Proponer sesiones"
+ ],
+ "Précédent": [
+  "Previous",
+  "Anterior"
+ ],
+ "Prêts à poser": [
+  "Ready to use",
+  "Listos para usar"
+ ],
+ "Question": [
+  "Question",
+  "Pregunta"
+ ],
+ "Quitter Bulle": [
+  "Quit Bulle",
+  "Salir de Bulle"
+ ],
+ "Raccourcis": [
+  "Shortcuts",
+  "Atajos"
+ ],
+ "Rapport vendredi 17h pendant 2h !! #Stage": [
+  "Report Friday 5pm for 2h !! #Work",
+  "Informe viernes 17h durante 2h !! #Trabajo"
+ ],
+ "Recherche": [
+  "Search",
+  "Búsqueda"
+ ],
+ "Recherche des réseaux…": [
+  "Looking for networks…",
+  "Buscando redes…"
+ ],
+ "Redémarrer": [
+  "Restart",
+  "Reiniciar"
+ ],
+ "Redémarrer le PC ?": [
+  "Restart the PC?",
+  "¿Reiniciar el PC?"
+ ],
+ "Redémarrer…": [
+  "Restart…",
+  "Reiniciar…"
+ ],
+ "Relire mes dossiers": [
+  "Read my folders again",
+  "Volver a leer mis carpetas"
+ ],
+ "Reprendre": [
+  "Resume",
+  "Reanudar"
+ ],
+ "Retirer": [
+  "Remove",
+  "Quitar"
+ ],
+ "Retirer du dock": [
+  "Remove from dock",
+  "Quitar del dock"
+ ],
+ "Reçu": [
+  "Received",
+  "Recibido"
+ ],
+ "Rien de prévu": [
+  "Nothing planned",
+  "Nada previsto"
+ ],
+ "Rien de prévu ce jour-là.": [
+  "Nothing planned that day.",
+  "Nada previsto ese día."
+ ],
+ "Rien en lecture": [
+  "Nothing playing",
+  "Nada en reproducción"
+ ],
+ "Rien à faire. Écris une tâche au-dessus.": [
+  "Nothing to do. Write a task above.",
+  "Nada que hacer. Escribe una tarea arriba."
+ ],
+ "Réglages": [
+  "Settings",
+  "Ajustes"
+ ],
+ "Réglages Bluetooth": [
+  "Bluetooth settings",
+  "Ajustes de Bluetooth"
+ ],
+ "Réglages de Bulle…": [
+  "Bulle settings…",
+  "Ajustes de Bulle…"
+ ],
+ "Réponse": [
+  "Answer",
+  "Respuesta"
+ ],
+ "Rétro": [
+  "Retro",
+  "Retro"
+ ],
+ "Réviser": [
+  "Study",
+  "Repasar"
+ ],
+ "Réviser ({})": [
+  "Study ({})",
+  "Repasar ({})"
+ ],
+ "Révisions": [
+  "Reviews",
+  "Repasos"
+ ],
+ "Sans paquet": [
+  "No deck",
+  "Sin mazo"
+ ],
+ "Sans projet": [
+  "No project",
+  "Sin proyecto"
+ ],
+ "Secondes dans l'horloge": [
+  "Seconds in the clock",
+  "Segundos en el reloj"
+ ],
+ "Si une touche est déjà prise par ton système, choisis un raccourci chez lui et donne-lui cette commande :": [
+  "If your system already uses a key, choose a shortcut in its settings and give it this command:",
+  "Si tu sistema ya usa una tecla, elige un atajo en sus ajustes y dale esta orden:"
+ ],
+ "Son : {} %": [
+  "Sound: {}%",
+  "Sonido: {} %"
+ ],
+ "Son coupé": [
+  "Muted",
+  "Silenciado"
+ ],
+ "Suivant": [
+  "Next",
+  "Siguiente"
+ ],
+ "Supprimer": [
+  "Delete",
+  "Eliminar"
+ ],
+ "Supprimer la note": [
+  "Delete note",
+  "Eliminar la nota"
+ ],
+ "Supprimer la tâche": [
+  "Delete task",
+  "Eliminar la tarea"
+ ],
+ "Sur le bureau": [
+  "On the desktop",
+  "En el escritorio"
+ ],
+ "Système": [
+  "System",
+  "Sistema"
+ ],
+ "Séance la plus longue": [
+  "Longest session",
+  "Sesión más larga"
+ ],
+ "Taille des icônes": [
+  "Icon size",
+  "Tamaño de los iconos"
+ ],
+ "Teinte du dock": [
+  "Dock tint",
+  "Tono del dock"
+ ],
+ "Terminer": [
+  "Finish",
+  "Terminar"
+ ],
+ "Terminer {}": [
+  "Finish {}",
+  "Terminar {}"
+ ],
+ "Tes données restent dans ce dossier :": [
+  "Your data stays in this folder:",
+  "Tus datos se quedan en esta carpeta:"
+ ],
+ "Thèmes": [
+  "Themes",
+  "Temas"
+ ],
+ "Titre": [
+  "Title",
+  "Título"
+ ],
+ "Tout": [
+  "All",
+  "Todo"
+ ],
+ "Tout reste sur ce PC. Les mots de passe signalés par ton gestionnaire ne sont jamais gardés.": [
+  "Everything stays on this PC. Passwords flagged by your password manager are never kept.",
+  "Todo se queda en este PC. Las contraseñas marcadas por tu gestor nunca se guardan."
+ ],
+ "Toutes les fiches": [
+  "All cards",
+  "Todas las tarjetas"
+ ],
+ "Tu as la version {}. Téléchargement : {} Mo.": [
+  "You have version {}. Download: {} MB.",
+  "Tienes la versión {}. Descarga: {} MB."
+ ],
+ "Tâche": [
+  "Task",
+  "Tarea"
+ ],
+ "Tâche ajoutée : {}": [
+  "Task added: {}",
+  "Tarea añadida: {}"
+ ],
+ "Tâches": [
+  "Tasks",
+  "Tareas"
+ ],
+ "Tâches et projets": [
+  "Tasks and projects",
+  "Tareas y proyectos"
+ ],
+ "Téléchargements": [
+  "Downloads",
+  "Descargas"
+ ],
+ "Téléchargement…": [
+  "Downloading…",
+  "Descargando…"
+ ],
+ "Un clic droit sur un dossier du dock montre ce qu'il contient. Tu peux aussi y glisser un dossier.": [
+  "Right-click a folder in the dock to see what's inside. You can also drag a folder onto it.",
+  "Haz clic derecho en una carpeta del dock para ver su contenido. También puedes arrastrar una carpeta."
+ ],
+ "Urgente": [
+  "Urgent",
+  "Urgente"
+ ],
+ "Verrouiller": [
+  "Lock",
+  "Bloquear"
+ ],
+ "Verrouiller ?": [
+  "Lock now?",
+  "¿Bloquear?"
+ ],
+ "Version": [
+  "Version",
+  "Versión"
+ ],
+ "Version installée : {}": [
+  "Installed version: {}",
+  "Versión instalada: {}"
+ ],
+ "Vider": [
+  "Empty",
+  "Vaciar"
+ ],
+ "Vider la corbeille ?": [
+  "Empty the trash?",
+  "¿Vaciar la papelera?"
+ ],
+ "Vider la corbeille…": [
+  "Empty the trash…",
+  "Vaciar la papelera…"
+ ],
+ "Vidéos": [
+  "Videos",
+  "Vídeos"
+ ],
+ "Voir la réponse": [
+  "Show answer",
+  "Ver la respuesta"
+ ],
+ "Voir les tâches finies ({})": [
+  "Show finished tasks ({})",
+  "Ver las tareas terminadas ({})"
+ ],
+ "Voir sur GitHub": [
+  "View on GitHub",
+  "Ver en GitHub"
+ ],
+ "Volume": [
+  "Volume",
+  "Volumen"
+ ],
+ "Wi-Fi coupé": [
+  "Wi-Fi off",
+  "Wi-Fi apagado"
+ ],
+ "Widget posé sur le bureau": [
+  "Widget placed on the desktop",
+  "Widget colocado en el escritorio"
+ ],
+ "attend une autre tâche": [
+  "waiting for another task",
+  "espera otra tarea"
+ ],
+ "aujourd'hui à {}": [
+  "today at {}",
+  "hoy a las {}"
+ ],
+ "avant 2028": [
+  "until 2028",
+  "para 2028"
+ ],
+ "demain à {}": [
+  "tomorrow at {}",
+  "mañana a las {}"
+ ],
+ "fiches à revoir": [
+  "cards to review",
+  "tarjetas por repasar"
+ ],
+ "hier à {}": [
+  "yesterday at {}",
+  "ayer a las {}"
+ ],
+ "il y a {} h": [
+  "{} h ago",
+  "hace {} h"
+ ],
+ "il y a {} min": [
+  "{} min ago",
+  "hace {} min"
+ ],
+ "indisponible": [
+  "unavailable",
+  "no disponible"
+ ],
+ "lundi": [
+  "Monday",
+  "lunes"
+ ],
+ "vendredi 17h": [
+  "Friday 5pm",
+  "viernes 17h"
+ ],
+ "{} : c'est fini": [
+  "{}: time's up",
+  "{}: se acabó el tiempo"
+ ],
+ "{} : c'est parti": [
+  "{}: started",
+  "{}: en marcha"
+ ],
+ "{} fiches ajoutées, {} mises à jour": [
+  "{} cards added, {} updated",
+  "{} tarjetas añadidas, {} actualizadas"
+ ],
+ "{} fiches enregistrées": [
+  "{} cards saved",
+  "{} tarjetas guardadas"
+ ],
+ "{} finira après son échéance.": [
+  "{} will finish after its due date.",
+  "{} terminará después de su plazo."
+ ],
+ "{} jour": [
+  "{} day",
+  "{} día"
+ ],
+ "{} jours": [
+  "{} days",
+  "{} días"
+ ],
+ "{} mot": [
+  "{} word",
+  "{} palabra"
+ ],
+ "{} mots": [
+  "{} words",
+  "{} palabras"
+ ],
+ "{} ne répond pas.": [
+  "{} is not responding.",
+  "{} no responde."
+ ],
+ "{} ne s'est pas ouverte.": [
+  "{} did not open.",
+  "{} no se abrió."
+ ],
+ "{} ne tient pas dans ces deux semaines.": [
+  "{} doesn't fit in these two weeks.",
+  "{} no cabe en estas dos semanas."
+ ],
+ "{} séances placées": [
+  "{} sessions planned",
+  "{} sesiones planificadas"
+ ],
+ "{} éléments seront effacés pour de bon.": [
+  "{} items will be erased for good.",
+  "Se borrarán {} elementos para siempre."
+ ],
+ "« {} » supprimée.": [
+  "“{}” deleted.",
+  "«{}» eliminada."
+ ],
+ "À faire après": [
+  "Do after",
+  "Hacer después de"
+ ],
+ "À propos": [
+  "About",
+  "Acerca de"
+ ],
+ "Écart entre les icônes": [
+  "Space between icons",
+  "Espacio entre iconos"
+ ],
+ "Échap": [
+  "Esc",
+  "Esc"
+ ],
+ "Échéance": [
+  "Due",
+  "Plazo"
+ ],
+ "Écris ici…": [
+  "Write here…",
+  "Escribe aquí…"
+ ],
+ "Écris une fiche ou importe un paquet Anki.": [
+  "Write a card or import an Anki deck.",
+  "Escribe una tarjeta o importa un mazo de Anki."
+ ],
+ "Épingler": [
+  "Pin",
+  "Fijar"
+ ],
+ "État du PC": [
+  "PC status",
+  "Estado del PC"
+ ],
+ "Éteindre": [
+  "Shut down",
+  "Apagar"
+ ],
+ "Éteindre le PC ?": [
+  "Shut down the PC?",
+  "¿Apagar el PC?"
+ ],
+ "Éteindre…": [
+  "Shut down…",
+  "Apagar…"
+ ],
+ "à l'instant": [
+  "just now",
+  "ahora mismo"
+ ]
+}

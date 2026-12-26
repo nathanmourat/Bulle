@@ -1,0 +1,84 @@
+Accept
+Anki
+Anki 2.1
+App
+April
+Arial
+August
+Bluetooth
+Bulle
+Bulle : {e}
+Bulle – dock
+Capture {}.png
+Captures
+Ctrl + Alt + D
+Ctrl + Alt + S
+Ctrl + Alt + V
+December
+Default
+Dock
+DuckDuckGo
+Ecosia
+English
+Español
+February
+Fiches de révision
+Français
+Friday
+GWh
+Gantt
+Gbit
+Gio
+Google
+January
+July
+June
+Kio
+L|l
+MPa
+MWh
+Mac
+March
+May
+Mbit
+Mio
+Monday
+Mtep
+November
+October
+Qwant
+Rapport
+Recto
+Saturday
+September
+Sunday
+TWh
+Thumbs.db
+Thursday
+Tuesday
+Verso
+Wednesday
+Wi-Fi
+Widget
+Widget {}
+Widgets
+Widgets…
+{w} {} de {m}
+{w} {} {m}
+{} h
+{} h {:02}
+{} min
+{} min {:02}
+{} {key}
+{} {name}
+{} · Bulle
+{} · {h}
+INSERT INTO cards VALUES(?,?,?,0,?,-1,?,?,?,?,?,?,0,0,0,0,0,'')
+INSERT INTO col VALUES(1,?,?,?,11,0,0,0,?,?,?,?,'{}')
+INSERT INTO notes VALUES(?,?,?,?,-1,'',?,?,?,0,'')
+SELECT crt FROM col
+SELECT id, config FROM notetypes
+SELECT id, name FROM decks
+SELECT ntid, name FROM fields ORDER BY ntid, ord
+SELECT ntid, ord, config FROM templates
+SELECT {c} FROM col

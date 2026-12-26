@@ -6,6 +6,8 @@ use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime};
 pub struct Found { pub title: String, pub at: NaiveDateTime, pub all_day: bool }
 
 fn hour(w: &str) -> Option<NaiveTime> {
+    // « 5pm », « 11:30am »
+    if let Some((t, add)) = w.strip_suffix("pm").map(|t| (t, 12)).or(w.strip_suffix("am").map(|t| (t, 0))) { let (h, m) = t.split_once(':').unwrap_or((t, "0")); let h = h.parse::<u32>().ok().filter(|h| (1..=12).contains(h))?; return NaiveTime::from_hms_opt(h % 12 + add, m.parse().ok()?, 0) }
     let (h, m) = w.split_once(['h', ':'])?;
     let (h, m) = (h.parse::<u32>().ok()?, if m.is_empty() { 0 } else if m.len() == 2 { m.parse().ok()? } else { return None });
     NaiveTime::from_hms_opt(h, m, 0)
@@ -23,7 +25,7 @@ pub fn parse(raw: &str, now: NaiveDateTime) -> Option<Found> {
             let day = DAYS.iter().find_map(|l| l.iter().position(|d| fold(d) == w));
             let count = next.parse::<i64>().ok().filter(|k| (1..4000).contains(k)); let unit = f.get(i + 2).map(String::as_str).unwrap_or("");
             if ["aujourd'hui", "today", "hoy"].contains(&w) { date = Some(today); n = 1 }
-            else if ["demain", "tomorrow"].contains(&w) { date = Some(today + Duration::days(1)); n = 1 }
+            else if ["demain", "tomorrow", "manana"].contains(&w) { date = Some(today + Duration::days(1)); n = 1 }
             else if ["apres-demain", "overmorrow"].contains(&w) { date = Some(today + Duration::days(2)); n = 1 }
             else if ["ce", "this"].contains(&w) && ["soir", "evening"].contains(&next) { date = Some(today); time = time.or(NaiveTime::from_hms_opt(20, 0, 0)); n = 2 }
             else if let Some(d) = day {
@@ -70,9 +72,9 @@ mod tests {
         let now = NaiveDate::from_ymd_opt(2026, 12, 26).unwrap().and_hms_opt(18, 0, 0).unwrap();      // un samedi
         for (q, title, at, all) in [("Rapport vendredi 17h", "Rapport", "2027-01-01 17:00", false), ("Appeler Paul demain à 9h30", "Appeler Paul", "2026-12-27 09:30", false), ("Dentiste le 12 janvier", "Dentiste", "2027-01-12 00:00", true),
             ("Rendu 3/02", "Rendu", "2027-02-03 00:00", true), ("Relance dans 3 jours", "Relance", "2026-12-29 00:00", true), ("Film ce soir", "Film", "2026-12-26 20:00", false), ("Courses 9h", "Courses", "2026-12-27 09:00", false),
-            ("Noël 25 décembre 2027", "Noël", "2027-12-25 00:00", true), ("Samedi sport", "sport", "2027-01-02 00:00", true), ("Report friday 17:00", "Report", "2027-01-01 17:00", false)] {
+            ("Noël 25 décembre 2027", "Noël", "2027-12-25 00:00", true), ("Samedi sport", "sport", "2027-01-02 00:00", true), ("Report friday 17:00", "Report", "2027-01-01 17:00", false), ("Report friday 5pm", "Report", "2027-01-01 17:00", false), ("Call tomorrow 12:15am", "Call", "2026-12-27 00:15", false), ("Cita mañana", "Cita", "2026-12-27 00:00", true)] {
             let f = parse(q, now).unwrap_or_else(|| panic!("{q}")); assert_eq!((f.title.as_str(), f.at.format("%Y-%m-%d %H:%M").to_string().as_str(), f.all_day), (title, at, all), "{q}");
         }
-        for q in ["Acheter du pain", "Version 2", "31 février", "99h", "chapitre 3/77"] { assert_eq!(parse(q, now), None, "{q}"); }
+        for q in ["Acheter du pain", "Version 2", "31 février", "99h", "chapitre 3/77", "13pm", "spam"] { assert_eq!(parse(q, now), None, "{q}"); }
     }
 }
