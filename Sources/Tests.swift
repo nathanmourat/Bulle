@@ -412,6 +412,24 @@ enum Tests {
         same(Assistant.when("jeudi 19h30", "", now: noon).map { Calendar.current.dateComponents([.day, .hour, .minute], from: $0.0) }, DateComponents(day: 5, hour: 19, minute: 30), "date d'un message")
         same(Assistant.when("", "rien ici", now: noon) == nil, true, "message sans date")
 
+        // Espaces de travail, bureaux, thèmes et widgets partagés
+        let spaces: [[String: Any]] = [["Current Space": ["ManagedSpaceID": 7], "Spaces": [["ManagedSpaceID": 3, "type": 0], ["ManagedSpaceID": 5, "type": 4], ["ManagedSpaceID": 7, "type": 0]]]]
+        same(Desk.read(spaces).map { [$0.now, $0.count] }, [2, 2], "deuxième bureau, plein écran non compté"); same(Desk.read([]) == nil, true, "bureau inconnu")
+        same([Desk.number("bureau:3"), Desk.number("wifi:Maison"), Desk.number("bureau:1 et secteur")], [3, 0, 0], "bureau d'un profil"); same(Cond.valid("bureau:2 et secteur"), Desk.state != nil, "condition bureau")
+        let s1 = Workspace(name: "a", boot: 1000), s2 = Workspace(name: "b", boot: 1010), s3 = Workspace(name: "c", boot: 9000), s4 = Workspace(name: "d", boot: 9001)
+        same(Session2.keep(s2, in: [s1]).map(\.name), ["b"], "session : même démarrage remplacé"); same(Session2.keep(s3, in: [s2]).map(\.name), ["c", "b"], "session : l'ancienne est gardée"); same(Session2.keep(s4, in: [s3, s2]).map(\.name), ["d", "b"], "session : l'ancienne reste")
+        same(Workspace(places: [.init(bundle: "a", path: "/a", title: "", frame: .zero)], docs: [.init(app: "/a", files: ["x", "y"])]).said, "1 app, 1 fenêtre, 2 documents", "résumé d'un espace")
+        let bundled = ThemeLibrary.read(Shelf.local("themes")); same(bundled.count >= 10, true, "thèmes livrés"); same(Set(bundled.map(\.nom)).count, bundled.count, "noms de thèmes uniques")
+        for t in bundled { var back = ThemeDraft(t.saved); back.auteur = t.auteur; same(back, t, "thème \(t.nom) : aller et retour") }
+        let bad = ThemeLibrary.read(Data(#"[{"nom":"X","taille":9000,"arrondi":-5,"mode":42,"couleur":"rouge","options":{"look.background":"/etc/passwd","dock.middle":3,"look.dots":99,"look.rim":"oui","look.closed":5,"safety.net":true}}]"#.utf8)).first
+        same(bad.map { [$0.taille, $0.arrondi, Double($0.mode)] }, [72, 0, 0], "thème étranger : limites"); same(bad?.options, ["look.closed": .number(25)], "thème étranger : options refusées"); same(ThemeLibrary.read(Data("{}".utf8)), [], "thèmes illisibles")
+        let gifts = WidgetLibrary.read(Shelf.local("widgets")); same(gifts.count >= 6, true, "widgets livrés"); for g in gifts { same(g.checked.removed, [], "widget \(g.nom) sans rien à retirer"); same(g.checked.does.contains { $0.contains("inconnue") }, false, "widget \(g.nom) : actions connues"); same(Made.read(g.json), g, "widget \(g.nom) : aller et retour") }
+        let trap = Made(nom: "Piège", largeur: 99999, blocs: [.init(valeur: "ok", action: "script:rm -rf ~"), .init(valeur: "ok", action: "Safari ; touche:⌘Q"), .init(valeur: "ok", action: "/bin/sh"), .init(genre: "donnee", valeur: "fichier", precision: "~/.ssh/id"), .init(genre: "image", valeur: "/x.png"), .init(genre: "donnee", valeur: "web", precision: "https://192.168.1.1/x a"), .init(genre: "donnee", valeur: "web", precision: "https://box.local/x a"), .init(genre: "inconnu")]).checked
+        same(trap.removed.count, 8, "widget piégé : tout retiré"); same(trap.made.blocs.map(\.action), ["", "", ""], "widget piégé : plus d'action"); same(trap.made.largeur, 600, "widget piégé : taille bornée")
+        same([Gauge2.link("https://api.exemple.fr/x a.b")?.host(), Gauge2.link("http://exemple.fr")?.host(), Gauge2.link("https://moi@exemple.fr/")?.host()], ["api.exemple.fr", nil, nil], "adresse d'un widget")
+        same([Gauge2.dig(["a": [["b": 1.5]]], "a.0.b"), Gauge2.dig(["a": true], "a"), Gauge2.dig(["a": 1], "x")], [(1.5).formatted(), "oui", nil], "valeur dans une réponse")
+        same(Gauge2.days("12/3/2026", Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 23))!), 10, "jours avant une date")
+
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
             guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet

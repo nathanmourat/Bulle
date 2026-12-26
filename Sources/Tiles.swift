@@ -44,6 +44,7 @@ struct Tile: Identifiable {
         .init(id: "fichier", name: "Fichier texte", symbol: "doc.text", size: .init(width: 280, height: 220), hint: "Chemin du fichier", help: "Affiché, et relu quand il change.", standard: "~/Documents/liste.txt"),
         .init(id: "github", name: "Dépôt GitHub", symbol: "chevron.left.forwardslash.chevron.right", size: .init(width: 310, height: 210), hint: "Dépôt", help: "propriétaire/nom. Un dépôt privé demande l'outil gh, déjà connecté.", standard: ""),
         .init(id: "progression", name: "Progression du temps", symbol: "chart.bar.fill", size: .init(width: 260, height: 150), hint: "Semestre", help: "Début et fin : 1/9/2026 - 31/1/2027.", standard: ""),
+        .init(id: "compose", name: "Widget à composer", symbol: "plus.square.dashed", size: .init(width: 220, height: 140), standard: ""),
         .init(id: "tableau", name: "Tableau de bord", symbol: "square.grid.2x2", size: .init(width: 460, height: 330), hint: "Tuiles réunies", help: "Noms séparés par des virgules : horloge, agenda, cpu, meteo…", standard: "horloge, meteo, cpu, disque"),
     ]
     static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -295,6 +296,7 @@ struct TileView: View {
         case "fichier": FileTile(path: (text as NSString).expandingTildeInPath)
         case "github": github
         case "progression": progress
+        case "compose": if let m = Made.read(text) { MadeTile(made: m) } else { Text("Modifie ce widget par le clic droit.").font(.caption) }
         case "tableau":
             let k = list(text).filter { Tile.byID[$0] != nil && $0 != "tableau" }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) { ForEach(k, id: \.self) { TileView(kind: $0, text: Tile.byID[$0]!.standard).padding(8).frame(height: 135).frame(maxWidth: .infinity).tile(16) } }
@@ -626,7 +628,7 @@ private struct GalleryView: View {
             ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12)], spacing: 12) {
                 Button { Widgets.shared.choose() } label: { cell("photo.badge.plus", "Image, GIF ou vidéo") }.buttonStyle(PressStyle())
                 ForEach(Tile.all.filter { q.v.isEmpty || LauncherModel.fold($0.name).contains(LauncherModel.fold(q.v)) }) { t in
-                    Button { Widgets.shared.addTile(t.id); Toast.show("plus.circle.fill", "\(t.name) ajouté au bureau", seconds: 2) } label: {
+                    Button { if t.id == "compose" { MakerView.show(nil); return }; Widgets.shared.addTile(t.id); Toast.show("plus.circle.fill", "\(t.name) ajouté au bureau", seconds: 2) } label: {
                         VStack(spacing: 6) {
                             // Aperçu réel pour ce qui se calcule sur place ; les autres ne se connectent qu'une fois ajoutés.
                             if ["horloge", "villes", "lune", "citation", "mot", "formule", "disque", "progression", "eau", "compteur", "habitudes"].contains(t.id) { TileView(kind: t.id, text: t.standard).frame(width: t.size.width, height: t.size.height).scaleEffect(min(170 / t.size.width, 82 / t.size.height)).frame(width: 170, height: 84).allowsHitTesting(false) }

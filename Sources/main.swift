@@ -58,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Rules.shared.start(); ProfileExtras.shared.start(); Leader.register()
         Hooks.everyMinute.append(Rules.shared.minute)
         Hooks.onQuit.append { Leader.caps(false) }
+        Desk.start(); Session2.start(); Hooks.everyMinute.append(Session2.minute)
         Welcome.first()
         Placer.start()
         Hooks.onActivate.append(Recall.note)
@@ -696,7 +697,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 place.submenu = sub
                 menu.addItem(place)
                 if let r = DockModel.shared.instances(app).first, let s = AppMenus.submenu(r) { let i = NSMenuItem(title: "Menus de l'app", action: nil, keyEquivalent: ""); i.submenu = s; menu.addItem(i) }
-                fill(menu) { m in m.add("Documents récents…") { RecentDocs.menu(app) }; if Tabs.handles(app.id) { m.add("Onglets ouverts…") { Tabs.menu(app) } }; PreviewExtras.actions(app).forEach { a in m.add(a.0) { if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) } } } }
+                fill(menu) { m in m.add("Dernier document") { RecentDocs.last(app) }; m.add("Documents récents…") { RecentDocs.menu(app) }; if Tabs.handles(app.id) { m.add("Onglets ouverts…") { Tabs.menu(app) } }; PreviewExtras.actions(app).forEach { a in m.add(a.0) { if let r = DockModel.shared.instances(app).first { AppWindows.activate(r.processIdentifier) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Deed.run(a.1) } } } }
                 menu.addItem(item("Nouvelle fenêtre", #selector(appNewWindow)))
                 menu.addItem(item("Masquer", #selector(appHide)))
                 menu.addItem(item("Quitter", #selector(appQuit)))

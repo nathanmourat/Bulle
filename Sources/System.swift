@@ -110,6 +110,9 @@ enum Private {
     private static let skyLight = "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight"
     private static let connection = symbol(skyLight, "CGSMainConnectionID", as: (@convention(c) () -> Int32).self)
     private static let spaces = symbol(skyLight, "CGSCopySpacesForWindows", as: (@convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?).self)
+    private static let managed = symbol(skyLight, "CGSCopyManagedDisplaySpaces", as: (@convention(c) (Int32) -> Unmanaged<CFArray>?).self)
+    /// Bureaux virtuels de chaque écran.
+    static func displays() -> [[String: Any]] { guard let connection, let managed else { return [] }; return managed(connection())?.takeRetainedValue() as? [[String: Any]] ?? [] }
     private static let front = symbol(skyLight, "_SLPSSetFrontProcessWithOptions", as: (@convention(c) (UnsafeMutableRawPointer, UInt32, UInt32) -> Int32).self)
     private static let psn = symbol(nil, "GetProcessForPID", as: (@convention(c) (pid_t, UnsafeMutableRawPointer) -> Int32).self)
     private static let tcc = "/System/Library/PrivateFrameworks/TCC.framework/Versions/A/TCC"

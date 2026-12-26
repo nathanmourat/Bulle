@@ -65,7 +65,7 @@ struct ImageWidget: Codable, Identifiable, Equatable {
     var link = "", angle = 0.0, mirror = false, zoom = 1.0, cx = 0.0, cy = 0.0
     var shadow = 0.0, rimColor = "FFFFFF", rimWidth = 1.3, polaroid = false, caption = ""
     var filter = 0, tintWall = false, nightFile = "", maskFile = ""
-    var from = 0, to = 0, profile = "", group = "", parallax = false
+    var from = 0, to = 0, profile = "", group = "", parallax = false, desk = 0
     var slides = "", every = 20.0, shuffle = false
     var stick = "", oneSpace = false
     var alt = ""                         // description lue par VoiceOver
@@ -92,6 +92,7 @@ struct ImageWidget: Codable, Identifiable, Equatable {
 
     func active(_ now: Date = Date(), profile current: String) -> Bool {
         if !profile.isEmpty, profile != current { return false }
+        if desk > 0, let d = Desk.state, d.now != desk { return false }
         guard from != to else { return true }
         let h = Calendar.current.component(.hour, from: now)
         return from < to ? (from..<to).contains(h) : h >= from || h < to
@@ -739,11 +740,18 @@ final class Widgets: NSObject, ObservableObject {
             if new { p.orderFrontRegardless() }
         }
         if order != wanted.map(\.id) { order = wanted.map(\.id); wanted.forEach { panels[$0.id]?.orderFrontRegardless() } }
-        Meter.shared.wanted = wanted.contains { ["cpu", "debit", "tableau"].contains($0.kind) }
+        Meter.shared.wanted = wanted.contains { ["cpu", "debit", "tableau"].contains($0.kind) || $0.kind == "compose" && Made.read($0.text)?.blocs.contains { Gauge2.live.contains($0.valeur) } == true }
         stickers()
     }
     private var order: [UUID] = []
     func restyle() { sync() }
+    func deskChanged() { if list.contains(where: { $0.desk > 0 }) { sync() } }
+    func addMade(_ m: Made) {
+        var w = ImageWidget(name: m.nom, file: "", ratio: m.largeur / m.hauteur)
+        w.kind = "compose"; w.width = m.largeur; w.text = m.json; w.radius = 24
+        insert(w); Toast.show("plus.circle.fill", "\(m.nom) ajouté au bureau", seconds: 2)
+    }
+    func changeMade(_ id: UUID, _ m: Made) { change(id) { $0.name = m.nom; $0.text = m.json; $0.ratio = m.largeur / m.hauteur; $0.width = m.largeur } }
     func windows(_ kind: String) -> Bool { list.contains { $0.kind == kind } }
 
     static func isMovie(_ u: URL) -> Bool { UTType(filenameExtension: u.pathExtension)?.conforms(to: .movie) == true }
@@ -1039,6 +1047,7 @@ final class Widgets: NSObject, ObservableObject {
             m.add("Détourer le sujet") { self.cutOut(id) }
             m.add("Retourner en miroir", w.mirror) { self.change(id) { $0.mirror.toggle() } }
             if Widgets.isMovie(w.url) || Picture(w.url)?.delays.isEmpty == false { m.add("Animation en pause", w.paused) { self.change(id) { $0.paused.toggle() } } }
+        } else if w.kind == "compose" { m.add("Modifier ce widget…") { MakerView.show(w) }
         } else if let k = Tile.byID[w.kind], !k.hint.isEmpty {
             m.add("\(k.hint)…") { if let t = Ask.text(k.hint, k.help, w.text) { self.change(id) { $0.text = t } } }
         }
@@ -1247,6 +1256,7 @@ private struct WidgetRow: View {
         }
     }
     @ViewBuilder private var details: some View {
+        if w.kind == "compose" { Button("Modifier ce widget…") { MakerView.show(w) } }
         if w.isImage { image } else if let k = Tile.byID[w.kind], !k.hint.isEmpty {
             TextField(k.hint, text: bind(\.text), axis: .vertical).lineLimit(1...6)
             Text(k.help).font(.caption).foregroundStyle(.secondary)
@@ -1259,6 +1269,7 @@ private struct WidgetRow: View {
         slider("Opacité", bind(\.opacity), 0.15...1, "\(Int((w.opacity * 100).rounded())) %")
         Toggle("Au-dessus des fenêtres", isOn: bind(\.front))
         Toggle("Verrouiller (les clics le traversent)", isOn: bind(\.locked))
+        Picker("Bureau virtuel", selection: bind(\.desk)) { Text("Tous").tag(0); ForEach(1..<max(Desk.state?.count ?? 1, w.desk) + 1, id: \.self) { Text("Bureau \($0)").tag($0) } }
         Toggle("Seulement sur un bureau virtuel", isOn: bind(\.oneSpace)).help("Après un redémarrage, il se pose sur le bureau affiché à ce moment-là.")
         HStack {
             Picker("Visible de", selection: bind(\.from)) { ForEach(0..<24, id: \.self) { Text("\($0) h") } }

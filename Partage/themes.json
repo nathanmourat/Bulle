@@ -1,0 +1,130 @@
+[
+ {
+  "arrondi": 28,
+  "auteur": "Bulle",
+  "mode": 0,
+  "nom": "Minuit",
+  "ombre": 0.4,
+  "options": {
+   "look.rim": true
+  },
+  "verre": 0.55
+ },
+ {
+  "arrondi": 24,
+  "auteur": "Bulle",
+  "mode": 1,
+  "nom": "Givre",
+  "options": {
+   "look.dots": 1,
+   "look.glass": 1
+  },
+  "verre": 0.35
+ },
+ {
+  "arrondi": 32,
+  "auteur": "Bulle",
+  "mode": 0,
+  "nom": "Lagon",
+  "options": {
+   "look.dotColor": "2ED3A2",
+   "look.dotTint": true,
+   "look.gradient": true,
+   "look.gradientA": "1FA2C8",
+   "look.gradientB": "2ED3A2"
+  },
+  "verre": 0.15
+ },
+ {
+  "arrondi": 30,
+  "auteur": "Bulle",
+  "mode": 0,
+  "nom": "Coucher de soleil",
+  "options": {
+   "look.gradient": true,
+   "look.gradientA": "FF7A45",
+   "look.gradientB": "C53E8C",
+   "look.rimColor": "FFB37A",
+   "look.rimTint": true
+  },
+  "verre": 0.12
+ },
+ {
+  "arrondi": 20,
+  "auteur": "Bulle",
+  "mode": 0,
+  "nom": "Néon",
+  "options": {
+   "look.bar": 5,
+   "look.dotColor": "FF4FD8",
+   "look.dotTint": true,
+   "look.dots": 2,
+   "look.rimColor": "35F0FF",
+   "look.rimTint": true
+  },
+  "verre": 0.6
+ },
+ {
+  "arrondi": 12,
+  "auteur": "Bulle",
+  "loupe": 0.3,
+  "mode": 1,
+  "nom": "Papier",
+  "options": {
+   "look.bar": 7,
+   "look.dots": 1,
+   "look.rim": false
+  }
+ },
+ {
+  "arrondi": 0,
+  "auteur": "Bulle",
+  "ecart": 4.0,
+  "loupe": 0.0,
+  "mode": 0,
+  "nom": "Rétro",
+  "options": {
+   "look.bar": 6,
+   "look.dots": 1,
+   "look.iconShape": 2,
+   "look.labelFont": 3
+  }
+ },
+ {
+  "arrondi": 26,
+  "auteur": "Bulle",
+  "couleur": "1F4D36",
+  "mode": 2,
+  "nom": "Forêt",
+  "options": {
+   "look.dotColor": "9BD17A",
+   "look.dotTint": true
+  },
+  "verre": 0.6
+ },
+ {
+  "arrondi": 18,
+  "auteur": "Bulle",
+  "loupe": 0.4,
+  "mode": 0,
+  "nom": "Encre",
+  "options": {
+   "look.closed": 60.0,
+   "look.dots": 1,
+   "look.gray": true
+  },
+  "verre": 0.7
+ },
+ {
+  "auteur": "Bulle",
+  "ecart": 6.0,
+  "loupe": 0.5,
+  "mode": 0,
+  "nom": "Minimal",
+  "options": {
+   "look.bar": 4,
+   "look.dots": 0
+  },
+  "taille": 44.0
+ }
+]

@@ -25,6 +25,7 @@
 "Action" = "Acción";
 "Action : une app, un site, une commande…" = "Acción: una aplicación, un sitio web, un pedido…";
 "Action ; attendre:3 ; action" = "Acción; esperar:3; acción";
+"Action au clic, facultative" = "Acción al clic, opcional";
 "Actions" = "Acciones";
 "Actions d'autres apps sur ce que tu as sélectionné." = "Acciones de otras aplicaciones sobre lo que has seleccionado.";
 "Actions du menu circulaire" = "Acciones del menú circular";
@@ -64,6 +65,7 @@
 "Afficher ou masquer la barre du haut" = "Mostrar o ocultar la barra de arriba";
 "Afficher ou masquer les widgets" = "Mostrar o ocultar los widgets";
 "Afficher un message quand une règle se déclenche" = "Mostrar un mensaje cuando se activa una regla";
+"Afficher, rien d'autre" = "Mostrar, nada más";
 "Affiché, et relu quand il change." = "Mostrado y revisado cuando cambia.";
 "Agenda" = "Agenda";
 "Agenda du jour" = "Agenda del día";
@@ -166,6 +168,7 @@
 "Aperçu de ma caméra" = "Vista previa de mi cámara";
 "Aperçu en direct" = "Vista previa en directo";
 "Aperçu permanent à droite" = "Vista previa permanente a la derecha";
+"Aperçu simplifié. « Essayer » montre le vrai dock." = "Vista simplificada. « Probar » muestra el verdadero muelle.";
 "Aperçus et sélecteur" = "Vistas previas y selector";
 "Aperçus floutés" = "Vistas previas borrosas";
 "Aperçus nets" = "Apariciones nítidas";
@@ -256,6 +259,7 @@
 "Aucun document fermé pour l'instant" = "Ningún documento cerrado por el momento";
 "Aucun document récent" = "Ningún documento reciente";
 "Aucun doublon dans Téléchargements" = "Ningún duplicado en Descargas";
+"Aucun espace enregistré. Ouvre ce dont tu as besoin, puis enregistre." = "Ningún espacio registrado. Abre lo que necesitas, luego guarda.";
 "Aucun fichier de ce nom." = "Ningún archivo de este nombre.";
 "Aucun fichier ne porte le nom d'une app du dock" = "Ningún archivo lleva el nombre de una aplicación del dock";
 "Aucun iPad à proximité" = "Ningún iPad cerca";
@@ -275,6 +279,7 @@
 "Aucun texte lisible." = "Ningún texto legible.";
 "Aucun texte trouvé" = "No se encontró ningún texto";
 "Aucun texte à coller" = "No hay ningún texto para pegar";
+"Aucun thème de Bulle dans la copie" = "Ningún tema de Bulle en la copia";
 "Aucun téléchargement oublié" = "Ninguna descarga olvidada";
 "Aucun voisin en 2,4 GHz : garde le canal automatique." = "Sin vecinos en 2,4 GHz: mantén el canal automático.";
 "Aucun écouteur avec réduction de bruit" = "Ningún audífono con reducción de ruido";
@@ -307,6 +312,7 @@
 "Aucune pastille en attente" = "Ninguna globo pendiente";
 "Aucune sauvegarde" = "Ninguna copia de seguridad";
 "Aucune sauvegarde Time Machine trouvée" = "No se ha encontrado ninguna copia de seguridad de Time Machine";
+"Aucune session gardée d'avant le dernier redémarrage" = "Ninguna sesión guardada antes del último reinicio.";
 "Aucune solution trouvée" = "No se ha encontrado ninguna solución";
 "Aucune tâche ouverte" = "Ninguna tarea abierta";
 "Aucune version précédente gardée" = "No se conserva ninguna versión anterior";
@@ -329,6 +335,7 @@
 "Autorise l'accessibilité pour bloquer le clavier" = "Autoriza la accesibilidad para bloquear el teclado";
 "Autorise l'accessibilité pour les menus" = "Autoriza la accesibilidad para los menús";
 "Autorise l'accessibilité pour lire la place des fenêtres" = "Autoriza la accesibilidad para leer la posición de las ventanas";
+"Autorise l'accessibilité pour lire les fenêtres" = "Autoriza la accesibilidad para leer las ventanas";
 "Autorise l'accessibilité pour lire les menus des apps" = "Autoriza la accesibilidad para leer los menús de las aplicaciones";
 "Autorise l'accessibilité pour placer les fenêtres" = "Autoriza la accesibilidad para colocar las ventanas";
 "Autorise l'enregistrement de l'écran pour capturer" = "Autoriza el registro de la pantalla para capturar";
@@ -364,6 +371,7 @@
 "Axes droits et linéaires." = "Ejes rectos y lineales.";
 "Baisser la luminosité sous" = "Bajar el brillo por debajo de";
 "Balayage à deux doigts sur une icône" = "Deslizado con dos dedos sobre un icono";
+"Barre" = "Barra";
 "Barre de progression du morceau dans le dock" = "Barra de progresión de la canción en el dock";
 "Barre du haut masquée" = "Barra de arriba enmascarada";
 "Barre du haut visible" = "Barra de arriba visible";
@@ -376,6 +384,8 @@
 "Batteries en anneaux" = "Baterías en anillos";
 "Bernoulli" = "Bernoulli";
 "Bibliographie" = "Bibliografía";
+"Bibliothèque de thèmes" = "Biblioteca de temas";
+"Bibliothèque…" = "Biblioteca…";
 "Bienvenue dans Bulle" = "Bienvenido a Bulle";
 "Bilan" = "Balance";
 "Bilan complet sur 30 jours" = "Balance completo durante 30 días";
@@ -396,6 +406,8 @@
 "Bluetooth coupé pour économiser la batterie" = "Bluetooth apagado para ahorrar la batería";
 "Bluetooth et accessoires" = "Bluetooth y accesorios";
 "Bluetooth rallumé" = "Bluetooth encendido";
+"Bonjour" = "Hola";
+"Bouton" = "Botón";
 "Bouton = action. A, B, X, Y, L1, R1, Menu." = "Botón = acción. A, B, X, Y, L1, R1, Menú.";
 "Bouton d'action" = "Botón de acción";
 "Boutons de l'app" = "Botones de la aplicación";
@@ -423,6 +435,7 @@
 "Bulle lit les pages proches…" = "Bulle lee las páginas cercanas…";
 "Bulle n'a pas accès à ce dossier." = "Bulle no tiene acceso a este expediente.";
 "Bulle n'a pas pu demander au Finder de vider la corbeille" = "Bulle no pudo pedirle al Finder que vaciara la cesta";
+"Bulle ne garde pas encore la session" = "Bulle aún no guarda la sesión";
 "Bulle ne lit pas les mots de passe" = "Bulle no lee las contraseñas";
 "Bulle ne peut pas lire la corbeille" = "Bulle no puede leer la bandeja";
 "Bulle ne sait pas lire ce type de fichier" = "Bulle no sabe leer este tipo de archivo";
@@ -438,6 +451,7 @@
 "Bulle se relancera. Exporte d'abord tes réglages actuels si tu veux les garder." = "Bulle se reanudará. Exporta primero tus ajustes actuales si quieres conservarlos.";
 "Bureau" = "Escritorio";
 "Bureau et Dock" = "Oficina y dock";
+"Bureau virtuel" = "Oficina virtual";
 "Bureaux" = "Escritorios";
 "C'est la dernière version." = "Esta es la última versión.";
 "CO2 de l'électricité" = "CO2 de la electricidad";
@@ -489,11 +503,13 @@
 "Ce Mac ne propose pas le modèle d'Apple" = "Este Mac no ofrece el modelo de Apple";
 "Ce PDF ne peut pas être allégé davantage" = "Este PDF no puede reducirse más";
 "Ce clavier n'a pas de lumière réglable" = "Este teclado no tiene luz regulable";
+"Ce dock s'affiche seulement sur ce bureau. Ailleurs, le précédent revient." = "Este dock se muestra solo en este escritorio. En otros lugares, el anterior vuelve.";
 "Ce dossier est vide." = "Este expediente está vacío.";
 "Ce fichier n'est pas un export de Bulle" = "Este archivo no es una exportación de Bulle";
 "Ce fichier n'est pas un export de widgets" = "Este archivo no es una exportación de widgets";
 "Ce fichier n'est pas un profil de Bulle" = "Este archivo no es un perfil de Bulle";
 "Ce fichier n'est pas un thème de Bulle" = "Este archivo no es un tema de Bulle";
+"Ce fichier n'est pas un widget de Bulle" = "Este archivo no es un widget de Bulle";
 "Ce fichier n'est pas une disposition de Bulle" = "Este archivo no es una disposición de Bulle";
 "Ce fichier n'est pas une image lisible" = "Este archivo no es una imagen legible";
 "Ce menu n'existe pas ici" = "Este menú no existe aquí";
@@ -502,6 +518,7 @@
 "Ce n'est pas un lien d'image" = "No es un enlace de imagen";
 "Ce nom s'affiche dans Bulle. Vide : nom d'origine." = "Este nombre aparece en Bulle. Vacío: nombre de origen.";
 "Ce programme n'est pas une app classique. macOS en a peut-être besoin." = "Este programa no es una aplicación clásica. macOS quizás lo necesite.";
+"Ce qu'il peut faire" = "Lo que puede hacer";
 "Ce que j'en retiens" = "Lo que recuerdo de ello";
 "Ce qui n'est pas enregistré sera perdu." = "Lo que no esté registrado se perderá.";
 "Ce qui s'est passé :\n\n\nÉtat de Bulle :\n" = "Lo que ha pasado:\n\nEstado de Bulle:";
@@ -567,6 +584,7 @@
 "Choisir le SVG de la forme…" = "Seleccionar el SVG de la forma…";
 "Choisir un réseau Wi-Fi" = "Seleccionar una red Wi-Fi";
 "Choisir une commande…" = "Seleccionar un pedido…";
+"Choisir…" = "Elegir…";
 "Choisis d'abord la liste dans les réglages" = "Elige primero la lista en la configuración";
 "Choisis d'abord les apps autorisées dans les réglages, page Études" = "Elige primero las aplicaciones autorizadas en la configuración, página Estudios";
 "Choisis d'abord un casque favori (étoile, page Bluetooth)" = "Elige primero unas auriculares favoritos (estrella, página Bluetooth)";
@@ -584,8 +602,10 @@
 "Choisis un raccourci « Concentration » dans les réglages de Bulle" = "Selecciona un atajo «Concentración» en la configuración de la Bulle";
 "Choisis un texte, ou ajoutes-en un." = "Elige un texto, o añade uno.";
 "Choisis un thème de Bulle" = "Elige un tema de Bulle";
+"Choisis un widget de Bulle (.bullewidget)" = "Elige un widget de Bulle (.bullewidget)";
 "Choisis une disposition de Bulle" = "Elige una disposición de Bulle";
 "Choisis une extension (fichier .js)" = "Elige una extensión (archivo .js)";
+"Choisis une image" = "Elige una imagen";
 "Choisis une image, ou une app dont reprendre l'icône. Seul le dock de Bulle change." = "Elige una imagen o una aplicación que retome el icono. Solo cambia el dock de Bulle.";
 "Choisis une image, un GIF ou une vidéo. Bulle en garde une copie." = "Elige una imagen, un GIF o un vídeo. Guarda una copia en la Bulle.";
 "Choisis une note ou crées-en une." = "Elige una nota o crea una.";
@@ -637,6 +657,7 @@
 "Coller la copie précédente" = "Pegar la copia anterior";
 "Coller la suivante de la pile" = "Pegar la siguiente de la pila";
 "Coller sans mise en forme" = "Pegar sin ajuste";
+"Coller un thème" = "Pegar un tema";
 "Coller une image sur le bureau" = "Pegar una imagen en el escritorio";
 "Coller à une fenêtre" = "Pegar a una ventana";
 "Coloré" = "Colorido";
@@ -739,6 +760,7 @@
 "Copier les tours" = "Copiar las rondas";
 "Copier les étapes" = "Copiar los pasos";
 "Copier mes disponibilités" = "Copiar mis disponibilidades";
+"Copier pour partager" = "Copiar para compartir";
 "Copier sans le suivi" = "Copiar sin el seguimiento";
 "Copier un exemple" = "Copiar un ejemplo";
 "Copier vers l'app Notes" = "Copiar a la aplicación Notas";
@@ -760,6 +782,7 @@
 "Couleur du calendrier devant le prochain événement" = "Color del calendario frente al próximo evento";
 "Couleur du contour" = "Color del contorno";
 "Couleur du thème" = "Color del tema";
+"Couleur du verre" = "Color del cristal";
 "Couleurs" = "Colores";
 "Couleurs adaptées au daltonisme" = "Colores adaptados al daltonismo";
 "Couleurs prises" = "Colores tomados";
@@ -776,6 +799,7 @@
 "Couper une app quand une autre a du son" = "Silenciar una app cuando otra suena";
 "Couper une vidéo…" = "Cortar un vídeo…";
 "Coupures" = "Cortes";
+"Courbe" = "Curva";
 "Cours d'une devise" = "Curso de una moneda";
 "Courses" = "Carreras";
 "Courte phrase recopiée mot pour mot de cette page" = "Frase corta copiada palabra por palabra de esta página";
@@ -791,9 +815,12 @@
 "Créer des fiches depuis un document…" = "Crear fichas desde un documento…";
 "Créer des fiches…" = "Crear fichas…";
 "Créer un raccourci clavier…" = "Crear un atajo de teclado…";
+"Créer un widget" = "Crear un widget";
+"Créer un widget…" = "Crear un widget…";
 "Créer un événement" = "Crear un evento";
 "Créer un événement depuis le texte copié" = "Crear un evento desde el texto copiado";
 "Créer une note chaque jour" = "Crear una nota cada día";
+"Current Space" = "Espacio actual";
 "Curseur gardé sur cet écran" = "Cursor guardado en esta pantalla";
 "Curseur libre" = "Cursor libre";
 "Curseur sur l'autre écran" = "Cursor en la otra pantalla";
@@ -815,6 +842,7 @@
 "Dans une heure" = "En una hora";
 "Dark" = "Oscuro";
 "Date" = "Fecha";
+"Date : 12/05/2027" = "Fecha: 12/05/2027.";
 "Date de l'examen" = "Fecha del examen";
 "Date et heure" = "Fecha y hora";
 "Date illisible" = "Fecha ilegible";
@@ -830,6 +858,7 @@
 "Demander à Bulle" = "Preguntar a Bulle";
 "Demander à Bulle…" = "Preguntarle a Bulle…";
 "Dernier croissant" = "Luna menguante";
+"Dernier document" = "Último documento";
 "Dernier endroit connu" = "Último lugar conocido";
 "Dernier quartier" = "Cuarto menguante";
 "Dernier site utilisé" = "Último sitio utilizado";
@@ -880,6 +909,7 @@
 "Disposition «" = "Disposición «";
 "Dispositions enregistrées" = "Disposiciones guardadas";
 "Disque" = "Disco";
+"Disque occupé" = "Disco ocupado";
 "Divers" = "Diversos";
 "Dock" = "Dock";
 "Dock : gestes et contenu" = "Dock: gestos y contenido";
@@ -896,6 +926,7 @@
 "Documents récents…" = "Documentos recientes…";
 "Donner un synonyme…" = "Dar un sinónimo…";
 "Données" = "Datos";
+"Donnée" = "Dato";
 "Données par jour, en Go" = "Datos por día, en GB";
 "Dossier" = "Carpeta";
 "Dossier d'icônes : un fichier par app, nommé comme elle (Safari.png)" = "Carpeta de iconos: un archivo por aplicación, nombrado como ella (Safari.png)";
@@ -928,6 +959,8 @@
 "Débit" = "Caudal";
 "Débit affiché en" = "Velocidad mostrada en";
 "Débit du réseau" = "Depósito de la red";
+"Débit envoyé" = "Debito enviado";
+"Débit reçu" = "Debito recibido";
 "Débloquer maintenant" = "Desbloquear ahora";
 "Début" = "Inicio";
 "Début de ta journée" = "Inicio de tu día";
@@ -1013,9 +1046,11 @@
 "Enregistrement impossible" = "No se pudo guardar";
 "Enregistrements Bulle" = "Grabaciones de Bulle";
 "Enregistrer" = "Guardar";
+"Enregistrer ce qui est ouvert…" = "Guardar lo que está abierto…";
 "Enregistrer dans…" = "Guardar en…";
 "Enregistrer l'apparence actuelle…" = "Guardar la apariencia actual…";
 "Enregistrer l'apparence comme thème…" = "Guardar la apariencia como tema…";
+"Enregistrer l'espace de travail…" = "Guardar el espacio de trabajo…";
 "Enregistrer la composition actuelle…" = "Guardar la composición actual…";
 "Enregistrer la composition de widgets…" = "Guardar la composición de widgets…";
 "Enregistrer la disposition actuelle…" = "Guardar la disposición actual…";
@@ -1053,10 +1088,12 @@
 "Espace entre les lettres" = "Espacio entre las letras";
 "Espace vide" = "Espacio vacío";
 "Espacement" = "Espaciado";
+"Espaces de travail" = "Espacios de trabajo";
 "Espagne : 31/12/2026, 1.234,5" = "España: 31/12/2026, 1.234,5.";
 "Español" = "Español";
 "Essai" = "Prueba";
 "Essayer" = "Intentar";
+"Essentiel" = "Esencial";
 "Et la mettre en pause à son départ." = "Y ponerla en pausa a su partida.";
 "Ethernet" = "Ethernet";
 "Everyone" = "Todos";
@@ -1099,6 +1136,7 @@
 "Fiabilité et vie privée" = "Fiabilidad y privacidad";
 "Fiches de révision" = "Fichas de revisión";
 "Fiches proposées" = "Cuestionarios propuestos";
+"Fiches à revoir" = "Cuestionarios para revisar";
 "Fichier" = "Archivo";
 "Fichier SVG" = "Archivo SVG";
 "Fichier d'ambiance personnel" = "Archivo de sonido ambiente propio";
@@ -1155,6 +1193,8 @@
 "Format de l'heure" = "Formato de la hora";
 "Format de la date" = "Formato de la fecha";
 "Format des dates et des nombres" = "Formato de fechas y números";
+"Format facultatif : EEEE d MMMM" = "Formato opcional: EEEE de MMMM.";
+"Format facultatif : HH:mm" = "Formato opcional: HH:mm";
 "Forme" = "Forma";
 "Forme des icônes" = "Forma de los iconos";
 "Forme du dock" = "Forma del dock";
@@ -1178,6 +1218,7 @@
 "Garde les titres visibles quand tu fais défiler." = "Mantén los títulos visibles cuando deslizas.";
 "Garde une icône du dock enfoncée pour la déplacer." = "Mantén un icono del dock presionada para moverla.";
 "Garder" = "Guardar";
+"Garder aussi les onglets" = "Mantener también los encabezados";
 "Garder ce profil combien de minutes ?" = "¿Cuánto tiempo se debe mantener este perfil?";
 "Garder cette fiche" = "Guardar esta ficha";
 "Garder dans le dock" = "Guardar en el dock";
@@ -1202,6 +1243,7 @@
 "GitHub n'a pas répondu. Réessaie plus tard." = "GitHub no ha respondido. Inténtalo de nuevo más tarde.";
 "Glass" = "Vidrio";
 "Glisse un widget pour le déplacer, tire son coin bas droit pour l'agrandir, clic droit pour le reste. ⌥ + clic, puis les flèches : au point près. ⇧ + glisser : recadrer une image zoomée." = "Desliza un widget para moverlo, tira de su esquina inferior derecha para agrandarlo, haz clic derecho para el resto. ⌥ + clic, luego las flechas: al punto cercano. ⇧ + deslizar: encuadrar una imagen en zoom.";
+"Glisse un élément pour changer l'ordre." = "Desliza un elemento para cambiar el orden.";
 "Glisser" = "Deslizarse";
 "Google Images" = "Imágenes de Google";
 "Google Scholar" = "Google Scholar";
@@ -1224,6 +1266,7 @@
 "HH:mm EEEE" = "HH:mm EEEE";
 "Halo" = "Halo";
 "Haut gauche, haut droite, bas gauche ou bas droite = action." = "Arriba a la izquierda, arriba a la derecha, abajo a la izquierda o abajo a la derecha = acción.";
+"Hauteur" = "Altura";
 "Height" = "Altura";
 "Heure" = "Hora";
 "Heure de cette sauvegarde" = "Hora de esta copia de seguridad";
@@ -1277,6 +1320,7 @@
 "Image de fond du dock" = "Imagen de fondo del dock";
 "Image de nuit…" = "Imagen de noche…";
 "Image inaccessible" = "Imagen inaccesible";
+"Image introuvable" = "Imagen no encontrada";
 "Image réduite, prête à coller" = "Imagen reducida, lista para pegar";
 "Image, GIF ou vidéo" = "Imagen, GIF o vídeo";
 "Images" = "Imágenes";
@@ -1311,7 +1355,9 @@
 "Installer la commande « bulle »" = "Instalar el comando « Bulle »";
 "Installer la commande « bulle » du terminal" = "Instalar el comando « Bulle » del terminal";
 "Installer un fichier…" = "Instalar un archivo…";
+"Installer un widget" = "Instalar un widget";
 "Installer une version de Bulle…" = "Instalar una versión de Bulle…";
+"Installé" = "Instalado";
 "Installée dans ~/.local/bin/bulle.\n\nbulle \"Note du jour\"\nbulle profil:Travail\nbulle --fini make        prévient à la fin d'une longue commande\nbulle --liste\n\nSi le terminal ne la trouve pas, ajoute ce dossier à ton PATH :\nexport PATH=\"$HOME/.local/bin:$PATH\"" = "Instalada en ~/.local/bin/bulle.\n\nbola \"Nota del día\"\n\nburbuja de perfil: Trabajo\n\nburbuja --final make se avisa al final de un largo pedido\n\nburbuja --lista\n\nSi el terminal no la encuentra, añade este archivo a tu PATH:\n\nexport PATH=\"$HOME/.local/bin:$PATH\"";
 "Internet" = "Internet";
 "Internet est coupé" = "Internet está cortado";
@@ -1331,6 +1377,7 @@
 "Journal" = "Registro";
 "Journal en direct" = "Registro en directo";
 "Journée" = "Día";
+"Jours avant une date" = "Días antes de una fecha";
 "Jumelage refusé" = "Emparejamiento rechazado";
 "Jumeler" = "Enlazar";
 "Jumeler un appareil" = "Emparejar un dispositivo";
@@ -1534,6 +1581,7 @@
 "Masquer les appareils pas utilisés depuis 3 mois" = "Ocultar los dispositivos que no han sido utilizados desde hace 3 meses.";
 "Masquer les autres" = "Ocultar los demás";
 "Masquer les autres apps" = "Ocultar las otras aplicaciones";
+"Masquer les autres apps à l'ouverture d'un espace" = "Ocultar las otras aplicaciones al abrir un espacio";
 "Masquer les widgets pendant un partage Zoom" = "Ocultar los widgets durante una sesión de Zoom compartida";
 "Masquer notes et copies pendant un partage d'écran" = "Ocultar notas y copias durante una sesión de compartir pantalla";
 "Masquer quand une fenêtre le recouvre" = "Ocultar cuando una ventana lo cubre";
@@ -1581,6 +1629,7 @@
 "Mettre l'historique en pause une heure" = "Pausar el historial durante una hora";
 "Mettre les GIF en pause quand la batterie est faible" = "Pausar los GIF cuando la batería esté baja";
 "Mettre les captures de l'historique à la corbeille ?" = "¿Guardar las capturas de pantalla del historial en la carpeta de correo?";
+"Mettre à jour avec ce qui est ouvert" = "Actualizar con lo que está abierto";
 "Mettre à jour avec les fenêtres actuelles" = "Actualizar con las ventanas actuales";
 "Mettre à la corbeille" = "Poner en la basura";
 "Mettre à la corbeille…" = "Poner en la papelera…";
@@ -1635,6 +1684,7 @@
 "Moderate" = "Moderado";
 "Modifier" = "Modificar";
 "Modifier avant de coller…" = "Modificar antes de pegar…";
+"Modifier ce widget…" = "Modificar este widget…";
 "Modifier la copie" = "Modificar la copia";
 "Modifier les textes de Bulle" = "Modificar los textos de Bulle";
 "Modifié " = "Modificado";
@@ -1651,6 +1701,8 @@
 "Mon GIF" = "Mi GIF";
 "Mon adresse IP publique" = "Mi dirección IP pública";
 "Mon fichier" = "Mi archivo";
+"Mon thème" = "Mi tema";
+"Mon widget" = "Mi widget";
 "Mondial Relay" = "Mundial Relay";
 "Moniteurs" = "Monitores";
 "Monter" = "Subir";
@@ -1738,6 +1790,7 @@
 "Nom de l'app" = "Nombre de la aplicación";
 "Nom de l'app active près de l'heure" = "Nombre de la app activa junto a la hora";
 "Nom de l'appareil" = "Nombre del dispositivo";
+"Nom de l'espace de travail" = "Nombre del espacio de trabajo";
 "Nom de l'écran = 30 à 72." = "Nombre de la pantalla = 30 a 72.";
 "Nom de l'écran = bas, gauche ou droite." = "Nombre de la pantalla = abajo, izquierda o derecha.";
 "Nom de l'écran = nom de la disposition." = "Nombre de la pantalla = nombre de la disposición.";
@@ -1754,6 +1807,7 @@
 "Nom du nouveau dossier" = "Nombre del nuevo expediente";
 "Nom du profil" = "Nombre del perfil";
 "Nom du profil = nom de la disposition." = "Nombre del perfil = nombre de la disposición.";
+"Nom du symbole, par exemple star.fill" = "Nombre del símbolo, por ejemplo star.fill";
 "Nom du thème" = "Nombre del tema";
 "Nom refusé ou déjà pris" = "Nombre rechazado o ya tomado";
 "Nom toujours affiché sous les icônes" = "Nombre siempre mostrado debajo de los iconos";
@@ -1814,6 +1868,7 @@
 "Numérisation enregistrée" = "Escaneo guardado";
 "Numérisation…" = "Escaneando…";
 "Numériser vers un dossier…" = "Digitalizar hacia un archivo…";
+"Numéro de semaine" = "Número de semana";
 "Numéro du bouton = action. Le bouton du milieu est le 3, les boutons de côté sont le 4 et le 5." = "Número del botón = acción. El botón del medio es el 3, los botones laterales son el 4 y el 5.";
 "Numéros" = "Números";
 "Néon" = "Neón";
@@ -1880,6 +1935,7 @@
 "Ouvrir un fichier…" = "Abrir un archivo…";
 "Ouvrir un profil reçu…" = "Abrir un perfil recibido…";
 "Ouvrir un thème…" = "Abrir un tema…";
+"Ouvrir un widget partagé…" = "Abrir un widget compartido…";
 "Ouvrir…" = "Abrir…";
 "Où déplacer ?" = "¿Dónde moverse?";
 "Où enregistrer l'image ?" = "¿Dónde registrar la imagen?";
@@ -2012,6 +2068,7 @@
 "Pop" = "Pop";
 "Port lent" = "Puerta lenta";
 "Portail de connexion" = "Portal de conexión";
+"Poser sur le bureau" = "Colocar sobre el escritorio";
 "Poser une question" = "Hacer una pregunta";
 "Poser une question à un document…" = "Hacer una pregunta a un documento…";
 "Position" = "Posición";
@@ -2025,6 +2082,7 @@
 "Pour chercher un créneau libre." = "Para buscar un horario libre.";
 "Pour la ville des réglages. Le nom de la ville est envoyé à open-meteo.com." = "Para la ciudad de ajustes. El nombre de la ciudad se envía a open-meteo.com.";
 "Pour les apps qui la partagent avec macOS." = "Para las aplicaciones que la comparten con macOS.";
+"Pour proposer le tien : « Copier pour partager » dans l'éditeur, puis une demande sur la page GitHub de Bulle." = "Para proponer el tuyo: « Copiar para compartir » en el editor, luego una solicitud en la página de GitHub de Bulle.";
 "Pour toi" = "Para ti";
 "Pour tout le Mac" = "Para todo el Mac";
 "Pourcentage dans l'icône" = "Porcentaje en el icono";
@@ -2035,6 +2093,7 @@
 "Premier quartier" = "Cuarto creciente";
 "Première alerte de batterie" = "Primera alerta de batería";
 "Première couleur" = "Primer color";
+"Première ligne d'un fichier" = "Primera línea de un archivo";
 "Prendre une couleur" = "Tomar un color";
 "Presse-papiers" = "Portapapeles";
 "Principal" = "Principal";
@@ -2224,6 +2283,7 @@
 "Relis et retire ce que tu ne veux pas partager. Rien ne part tout seul." = "Relee y retira lo que no quieres compartir. Nada sale solo.";
 "Relié par câble" = "Conectado por cable";
 "Relâche pour retirer" = "Relaja para retirar";
+"Relève les fenêtres et documents ouverts toutes les cinq minutes, sur ce Mac seulement. Après un redémarrage, Bulle propose de les rouvrir." = "Revisa las ventanas y documentos abiertos cada cinco minutos, solo en este Mac. Después de un reinicio, Bulle te propone volver a abrirlos.";
 "Remarque" = "Nota";
 "Remerciements" = "Agradecimientos";
 "Remettre l'icône d'origine" = "Restablecer el icono original";
@@ -2250,6 +2310,8 @@
 "Reprendre" = "Repetir";
 "Reprendre cette version ?" = "¿Volver a tomar esta versión?";
 "Reprendre la musique au retour du casque" = "Reanudar la música al volver los auriculares";
+"Reprendre la session d'avant" = "Repetir la sesión anterior";
+"Reprendre la session d'avant le redémarrage" = "Reanudar la sesión antes del reinicio";
 "Reprendre les apps du Dock macOS…" = "Recuperar las aplicaciones del Dock macOS…";
 "Reprendre un fichier" = "Recuperar un archivo";
 "Reprendre un fichier dans la corbeille…" = "Recuperar un archivo en la bandeja de entrada…";
@@ -2269,6 +2331,7 @@
 "Retirer le suivi des adresses copiées" = "Eliminar el seguimiento de las direcciones copiadas";
 "Retirer le verrou" = "Retirar el candado";
 "Retirer les retours à la ligne" = "Retirar las devoluciones a la línea";
+"Retiré par Bulle" = "Retirado por Bulle";
 "Retour" = "Volver";
 "Retour haptique du trackpad" = "Retroalimentación háptica del trackpad";
 "Retourner en miroir" = "Volver al espejo";
@@ -2276,6 +2339,7 @@
 "Retrouver les fenêtres hors écran" = "Encontrar las ventanas fuera de la pantalla";
 "Revenir aux raccourcis d'origine" = "Volver a los abreviados originales";
 "Revenir à" = "Volver a";
+"Revenir à avant" = "Volver a antes";
 "Revenir à l'apparence d'origine" = "Volver a la apariencia original";
 "Revenir à l'origine" = "Volver al origen";
 "Revenir à la version précédente ?" = "¿Volver a la versión anterior?";
@@ -2310,6 +2374,7 @@
 "Routine du matin" = "Rutina de la mañana";
 "Routine du soir" = "Rutina de la noche";
 "Rouvrir" = "Reabrir";
+"Rouvrir son dernier document" = "Reabrir su último documento";
 "Royaume-Uni : 31/12/2026, 1,234.5" = "Reino Unido: 31/12/2026, 1,234.5";
 "Règle" = "Regla";
 "Règle active" = "Regla activa";
@@ -2361,6 +2426,8 @@
 "Réseau" = "Red";
 "Réseau connu" = "Red conocida";
 "Réseau d'établissement : à configurer dans macOS" = "Red de establecimiento: a configurar en macOS";
+"Réseau de Bulle coupé : thèmes livrés avec Bulle" = "Red de Bulle cortada: temas entregados con Bulle";
+"Réseau de Bulle coupé : widgets livrés avec Bulle" = "Red de Bulle cortada: widgets entregados con Bulle";
 "Réseau gardé" = "Red protegida";
 "Réseaux" = "Redes";
 "Réseaux de confiance" = "Redes de confianza";
@@ -2401,6 +2468,7 @@
 "S'il n'apparaît pas au-dessus, macOS le propose dans ses réglages" = "Si no aparece arriba, macOS lo ofrece en sus ajustes";
 "Sa liste d'apps et de dossiers sera perdue. Les apps et les fichiers ne sont pas touchés." = "Su lista de aplicaciones y carpetas se perderá. Las aplicaciones y los archivos no se ven afectados.";
 "Safari = Fenêtre privée > touche:⇧⌘N\nGoogle Chrome = Navigation privée > touche:⇧⌘N" = "Safari = Ventana privada > tecla:⇧⌘N\n\nGoogle Chrome = Navegación privada > tecla:⇧⌘N.";
+"Safari, Chrome et ses cousins. macOS demande une autorisation par navigateur. Les fenêtres privées de Chrome sont ignorées ; Safari ne permet pas de les reconnaître." = "Safari, Chrome y sus primos. macOS requiere una autorización por navegador. Las ventanas privadas de Chrome se ignoran; Safari no las reconoce.";
 "Salle du prochain cours près de l'heure" = "Aula de la próxima clase junto a la hora";
 "Sans elle : " = "Sin ella:";
 "Sans fond" = "Sin fondo";
@@ -2421,6 +2489,7 @@
 "Script" = "Script";
 "Se connecter" = "Conectar";
 "Se lancera au prochain démarrage" = "Se lanzará en el próximo arranque";
+"Se souvenir de la session" = "Recordar la sesión";
 "Se souvenir des documents fermés" = "Recordar los documentos cerrados";
 "Selon l'horaire" = "Según el horario";
 "Selon l'usage" = "Según el uso";
@@ -2436,6 +2505,7 @@
 "Service injoignable" = "Servicio imposible de localizar";
 "Services" = "Servicios";
 "Ses notes seront effacées de Bulle. Ses fichiers ne bougent pas." = "Sus notas serán borradas de Bulle. Sus archivos no se mueven.";
+"Session d'avant" = "Sesión previa";
 "Seuil peu carboné" = "Umbral de bajas emisiones";
 "Seule l'app Musique donne sa liste aux autres apps" = "Solo la aplicación Música da su lista a otras aplicaciones";
 "Seulement en mémoire, pour les rouvrir. Demande l'accessibilité." = "Solo como recuerdo, para volver a abrirlos. Solicita la accesibilidad.";
@@ -2497,6 +2567,7 @@
 "Sous la forme propriétaire/nom." = "En la forma de propietario/nombre.";
 "Sous le curseur" = "Debajo del cursor";
 "Sous-marin" = "Submarino";
+"Spaces" = "Espacios";
 "Sport, Lecture, Révisions" = "Deporte, Lectura, Revisiones";
 "Spotify" = "Spotify";
 "Spotify ne laisse pas les autres apps aimer un morceau" = "Spotify no permite que otras aplicaciones likeen una canción";
@@ -2579,6 +2650,7 @@
 "Taper ce mot dans la recherche le trouvera." = "Escribe esta palabra en la búsqueda y la encontrarás.";
 "Teinte" = "Tono";
 "Teinte chaude le soir" = "Tono cálido por la noche";
+"Teinter les icônes" = "Teñir las íconas";
 "Teinter selon le fond d'écran" = "Teñir según el fondo de pantalla";
 "Temperature" = "Temperatura";
 "Temps" = "Tiempo";
@@ -2619,8 +2691,10 @@
 "The Night Ferry" = "El transbordador nocturno";
 "Theta" = "Theta";
 "Thème" = "Tema";
+"Thème copié en texte" = "Tema copiado en texto";
 "Thème enregistré" = "Tema guardado";
 "Thèmes enregistrés" = "Temas registrados";
+"Thèmes livrés avec Bulle" = "Temas entregados con Bulle";
 "Thé = 4\nPâtes = 9\nSieste = 20" = "Té = 4\n\nPasta = 9\n\nSiesta = 20";
 "Time Machine" = "Máquina del tiempo";
 "Time Machine n'est pas réglée sur ce Mac" = "Time Machine no está configurada en este Mac";
@@ -2743,6 +2817,7 @@
 "Un chemin par ligne, affichés en haut du panneau." = "Un camino por línea, mostrados en la parte superior del cartel.";
 "Un dock pour les cours, un autre pour la maison. Ils changent seuls si tu veux." = "Un dock para las clases, otro para la casa. Se cambian solos si quieres.";
 "Un dossier par ligne." = "Un expediente por línea.";
+"Un espace garde tes apps, documents, onglets et la place des fenêtres. Un clic rouvre tout." = "Un espacio guarda tus aplicaciones, documentos, pestañas y el espacio de las ventanas. Un clic lo vuelve a abrir todo.";
 "Un fichier abîmé a été mis de côté. Tes sauvegardes sont dans les réglages." = "Se ha guardado un archivo dañado. Tus copias de seguridad están en la configuración.";
 "Un fichier arrive dans un dossier" = "Un archivo llega a una carpeta";
 "Un fichier dans iCloud Drive. Bulle demande avant de reprendre ceux d'un autre Mac." = "Un archivo en iCloud Drive. La Bulle solicita antes de retomar los de otro Mac.";
@@ -2809,6 +2884,7 @@
 "VPN à allumer hors de ces réseaux" = "VPN que activar fuera de estas redes";
 "Vagues" = "Olas";
 "Valeur d'origine" = "Valor de origen";
+"Valeur d'un site (JSON)" = "Valor de un sitio (JSON)";
 "Veille" = "Reposo";
 "Veille auto" = "Reposo automático";
 "Veille normale" = "Reposo normal";
@@ -2862,11 +2938,13 @@
 "Visite guidée de Bulle" = "Visita guiada de Bulle";
 "Visualiseur dans le dock" = "Visualizador en el dock";
 "Vitesse" = "Velocidad";
+"Vitesse des animations" = "Velocidad de las animaciones";
 "Vitesse du pointeur de la souris" = "Velocidad del puntero del ratón";
 "Vitesse du pointeur du trackpad" = "Velocidad del puntero del trackpad";
 "Voir" = "Ver";
 "Voir dans Plans" = "Ver en Planes";
 "Voir en grand la miniature survolée" = "Ampliar la miniatura bajo el cursor";
+"Voir et installer…" = "Ver y instalar…";
 "Voir ma caméra" = "Ver mi cámara";
 "Voiture" = "Coche";
 "Voix plus claires" = "Voz más clara";
@@ -2896,11 +2974,15 @@
 "Wi-Fi et Bluetooth" = "Wi-Fi y Bluetooth";
 "Wi-Fi ou câble" = "Wi-Fi o cable";
 "Wi-Fi, Bluetooth, son, batterie, écrans, agenda et notes." = "Wi-Fi, Bluetooth, sonido, batería, pantallas, agenda y notas.";
+"Widget" = "Widget";
 "Widget allégé" = "Widget ligero";
 "Widget retiré. « Annuler » est dans le menu des widgets" = "Widget retirado. « Cancelar » está en el menú de widgets.";
 "Widget verrouillé. Pour le libérer : Réglages > Widgets" = "Widget bloqueado. Para liberarlo: Configuración > Widgets";
+"Widget à composer" = "Widget para componer";
 "Widgets" = "Widgets";
 "Widgets de Bulle.bullewidgets" = "Widgets de Bulle.bullewidgets";
+"Widgets livrés avec Bulle" = "Widgets entregados con Bulle";
+"Widgets partagés" = "Widgets compartidos";
 "Width" = "Ancho";
 "Wikipédia" = "Wikipedia";
 "Word = PDF Expert. Ouvrir la première ouvre aussi la seconde, côte à côte." = "Word = PDF Expert. Abrir el primero también abre el segundo, lado a lado.";
@@ -2943,6 +3025,7 @@
 "À revoir" = "Para ver de nuevo";
 "À suivre" = "A seguir";
 "À une heure" = "A una hora";
+"Écart" = "Distancia";
 "Échanger les deux dernières fenêtres" = "Intercambiar las dos últimas ventanas";
 "Échec" = "Error";
 "Écoute des voisins…" = "Escucha a los vecinos…";
@@ -2966,6 +3049,8 @@
 "Écrit par le modèle d'Apple : vérifie dans le document." = "Escrito por el modelo de Apple: verifica en el documento.";
 "Écriture des grands nombres" = "Escritura de los números grandes";
 "Écriture…" = "Escritura…";
+"Éditeur de thème" = "Editor de temas";
+"Éditeur…" = "Editor…";
 "Édition" = "Edición";
 "Égaliseur" = "Igualador";
 "Éjecter" = "Ejectar";

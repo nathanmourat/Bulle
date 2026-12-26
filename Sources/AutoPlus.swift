@@ -34,7 +34,7 @@ struct Cond {
         }
         let r = or(); return i == t.count ? r : nil
     }
-    static let help = "wifi:Nom, app:Nom (devant), ouverte:Nom, jour:lundi,mardi, heure:8h-18h, batterie<30, secteur, profil:Nom, ecran:Nom, appareil:Nom, evenement:mot, reunion. À combiner avec « et », « ou », « non » et des parenthèses."
+    static let help = "wifi:Nom, app:Nom (devant), ouverte:Nom, jour:lundi,mardi, heure:8h-18h, batterie<30, secteur, profil:Nom, ecran:Nom, bureau:2, appareil:Nom, evenement:mot, reunion. À combiner avec « et », « ou », « non » et des parenthèses."
     /// L'état réel du Mac.
     static func now(_ s: String) -> Bool? {
         let q = LauncherModel.fold(s)
@@ -44,6 +44,7 @@ struct Cond {
         func like(_ x: String?) -> Bool { x.map { LauncherModel.fold($0).contains(v) } ?? false }
         switch k {
         case "wifi": return like(Net.shared.ssid); case "app": return like(NSWorkspace.shared.frontmostApplication?.localizedName); case "ouverte": return NSWorkspace.shared.runningApplications.contains { $0.activationPolicy == .regular && like($0.localizedName) }
+        case "bureau": return Desk.state.map { "\($0.now)" == v }
         case "heure": return Hours.now([v], Date()); case "profil": return like(Profiles.shared.list[Profiles.shared.index(nil)].name); case "ecran": return NSScreen.screens.contains { like($0.localizedName) }
         case "appareil": return Bluetooth.shared.devices.contains { $0.connected && like($0.name) }; case "evenement": return Meeting.list().contains { like($0) }
         case "jour": let d = v.split(whereSeparator: { ", ".contains($0) }).compactMap { Phrase.days[String($0)] }; return d.isEmpty ? nil : d.contains(Calendar.current.component(.weekday, from: Date()))
@@ -181,6 +182,7 @@ struct ProfileExtraRows: View {
     @ObservedObject private var x = ProfileExtras.shared
     private func b<T>(_ k: WritableKeyPath<ProfileExtra, T>) -> Binding<T> { Binding(get: { x[id][keyPath: k] }, set: { x[id][keyPath: k] = $0 }) }
     var body: some View { DisclosureGroup("Plus de réglages") {
+        Picker("Bureau virtuel", selection: Binding(get: { Desk.number(x[id].when) }, set: { x[id].when = $0 == 0 ? "" : "bureau:\($0)"; AutoProfile.evaluate() })) { Text("Tous").tag(0); ForEach(1..<max(Desk.state?.count ?? 1, Desk.number(x[id].when)) + 1, id: \.self) { Text("Bureau \($0)").tag($0) } }.help("Ce dock s'affiche seulement sur ce bureau. Ailleurs, le précédent revient.")
         TextField("L'activer quand", text: b(\.when), prompt: Text("ecran:LG ou evenement:cours")).foregroundStyle(Cond.valid(x[id].when) ? Color.primary : .bad)
         LabeledContent("Raccourci") { KeyRecorder(value: Shortcut(key: x[id].key, mods: x[id].mods)) { s in x[id].key = s.key; x[id].mods = s.mods; x.register() } }
         Picker("Symbole", selection: b(\.symbol)) { Text("Aucun").tag(""); ForEach(["house", "briefcase", "graduationcap", "book", "gamecontroller", "moon", "paintbrush", "hammer", "music.note", "leaf"], id: \.self) { Label($0, systemImage: $0).labelStyle(.iconOnly).tag($0) } }

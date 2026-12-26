@@ -226,7 +226,7 @@ enum Clicks {
             let value = (v as? String) ?? (v as? NSNumber).map { "\($0)" } ?? ""
             if depth == 0 { origin = CGPoint(x: at.x, y: at.y + size.height) }
             out.append(Node(role: role, label: names.compactMap { $0 }.first { !$0.isEmpty } ?? "", value: value, frame: CGRect(x: at.x - origin.x, y: origin.y - at.y - size.height, width: size.width, height: size.height), element: e))
-            if role == "AXScrollBar" { return }
+            if ["AXScrollBar", "AXIncrementor"].contains(role) { return }
             for c in get(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] { walk(c, depth + 1) }
         }
         let app = AXUIElementCreateApplication(getpid())

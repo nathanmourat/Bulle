@@ -9,7 +9,7 @@ enum Album {
     private static var shots: [(name: String, image: NSImage)] = []
 
     /// Commandes dont la fenêtre peut s'ouvrir sans matériel ni autorisation.
-    static var tools: [String] = ["Fiches de révision", "Formulaire", "Mes études", "Tableau périodique", "Constantes physiques", "Transformées de Laplace", "Diagramme de Bode", "Bilan thermique d'une pièce", "Circuit de chauffage", "Tableau de mesures", "Historique des calculs", "Mes textes et modèles", "Captures récentes", "Bilan de la batterie", "Notes", "Chronomètre", "Écrans", "Couleurs prises", "Égaliseur", "Mode d'emploi de Bulle", "Accueil et autorisations", "Vérifier Bulle", "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées", "Bilan du réseau"]
+    static var tools: [String] = ["Fiches de révision", "Formulaire", "Mes études", "Tableau périodique", "Constantes physiques", "Transformées de Laplace", "Diagramme de Bode", "Bilan thermique d'une pièce", "Circuit de chauffage", "Tableau de mesures", "Historique des calculs", "Mes textes et modèles", "Captures récentes", "Bilan de la batterie", "Notes", "Chronomètre", "Écrans", "Couleurs prises", "Égaliseur", "Mode d'emploi de Bulle", "Accueil et autorisations", "Vérifier Bulle", "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées", "Bilan du réseau", "Espaces de travail", "Éditeur de thème", "Bibliothèque de thèmes", "Créer un widget…", "Widgets partagés"]
 
     static func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
     /// Reçoit les fenêtres à la place du dessin, pour les mesurer.
@@ -83,6 +83,10 @@ enum Album {
                 let n = shots.count; c.run(); if shots.count == n { print("Sans fenêtre : \(d)") }
             }
             sheet("outils.png", columns: 5, cell: CGSize(width: 330, height: 290))
+        }
+        if only.hasPrefix("outils:") {          // « outils:Nom 1|Nom 2 » : seulement celles-là, en grand
+            for d in only.dropFirst(7).split(separator: "|") { Deed.find(String(d))?.run() }
+            sheet("choix.png", columns: 2, cell: CGSize(width: 860, height: 640))
         }
         if only == "maj" {
             Upgrade.shared.sample(nil); UpgradeView.show(); Upgrade.shared.sample("- La mise à jour s'installe depuis Bulle, en un clic\n- Les réglages restent en place\n- **Son** : sorties inutilisables masquées"); UpgradeView.show()

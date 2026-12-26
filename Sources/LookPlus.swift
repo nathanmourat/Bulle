@@ -248,7 +248,7 @@ struct ThemesSection: View {
     var body: some View {
         Section("Thèmes enregistrés") {
             ForEach(t.list) { x in HStack { Text(x.name); Spacer(); Button("Utiliser") { t.apply(x) }; Button("Partager…") { t.share(x) }; Button { t.list.removeAll { $0.id == x.id } } label: { Image(systemName: "minus.circle") }.buttonStyle(.plain).accessibilityLabel("Retirer") } }
-            HStack { Button("Enregistrer l'apparence actuelle…") { t.saveAsk() }; Button("Ouvrir un thème…") { t.open() }; Button("Paquet d'icônes…") { Themes.importIcons() } }
+            HStack { Button("Enregistrer l'apparence actuelle…") { t.saveAsk() }; Button("Ouvrir un thème…") { t.open() }; Button("Éditeur…") { ThemeEditor.show() }; Button("Bibliothèque…") { ThemeLibrary.show() }; Button("Paquet d'icônes…") { Themes.importIcons() } }
         }
     }
 }

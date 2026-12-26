@@ -1,0 +1,170 @@
+[
+ {
+  "auteur": "Bulle",
+  "blocs": [
+   {
+    "genre": "donnee",
+    "taille": 38,
+    "valeur": "heure"
+   },
+   {
+    "genre": "donnee",
+    "taille": 14,
+    "valeur": "date"
+   },
+   {
+    "genre": "ligne",
+    "taille": 16,
+    "valeur": ""
+   },
+   {
+    "action": "Afficher le bureau",
+    "genre": "donnee",
+    "taille": 13,
+    "valeur": "evenement"
+   }
+  ],
+  "centre": false,
+  "hauteur": 150,
+  "largeur": 240,
+  "nom": "Journée"
+ },
+ {
+  "auteur": "Bulle",
+  "blocs": [
+   {
+    "genre": "texte",
+    "taille": 12,
+    "valeur": "Processeur"
+   },
+   {
+    "genre": "courbe",
+    "taille": 16,
+    "valeur": "cpu"
+   },
+   {
+    "genre": "texte",
+    "taille": 12,
+    "valeur": "Mémoire"
+   },
+   {
+    "genre": "barre",
+    "taille": 16,
+    "valeur": "memoire"
+   },
+   {
+    "genre": "texte",
+    "taille": 12,
+    "valeur": "Disque"
+   },
+   {
+    "genre": "barre",
+    "taille": 16,
+    "valeur": "disque"
+   }
+  ],
+  "hauteur": 190,
+  "largeur": 230,
+  "nom": "État du Mac"
+ },
+ {
+  "auteur": "Bulle",
+  "blocs": [
+   {
+    "couleur": "7CC8FF",
+    "genre": "donnee",
+    "taille": 44,
+    "valeur": "fiches"
+   },
+   {
+    "genre": "texte",
+    "taille": 13,
+    "valeur": "fiches à revoir"
+   },
+   {
+    "action": "Fiches de révision",
+    "genre": "bouton",
+    "taille": 13,
+    "valeur": "Réviser"
+   }
+  ],
+  "centre": true,
+  "hauteur": 150,
+  "largeur": 190,
+  "nom": "Révisions"
+ },
+ {
+  "auteur": "Bulle",
+  "blocs": [
+   {
+    "genre": "texte",
+    "taille": 12,
+    "valeur": "1 € en dollars"
+   },
+   {
+    "genre": "donnee",
+    "precision": "https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD rates.USD",
+    "taille": 32,
+    "valeur": "web"
+   }
+  ],
+  "centre": true,
+  "hauteur": 110,
+  "largeur": 190,
+  "nom": "Euro en dollar"
+ },
+ {
+  "auteur": "Bulle",
+  "blocs": [
+   {
+    "genre": "symbole",
+    "taille": 22,
+    "valeur": "hourglass"
+   },
+   {
+    "genre": "donnee",
+    "precision": "1/1/2028",
+    "taille": 26,
+    "valeur": "rebours"
+   },
+   {
+    "genre": "texte",
+    "taille": 12,
+    "valeur": "avant 2028"
+   }
+  ],
+  "centre": true,
+  "hauteur": 110,
+  "largeur": 210,
+  "nom": "Compte à rebours"
+ },
+ {
+  "auteur": "Bulle",
+  "blocs": [
+   {
+    "genre": "texte",
+    "taille": 12,
+    "valeur": "Reçu"
+   },
+   {
+    "couleur": "7BE0A5",
+    "genre": "donnee",
+    "taille": 22,
+    "valeur": "descente"
+   },
+   {
+    "genre": "courbe",
+    "taille": 14,
+    "valeur": "descente"
+   },
+   {
+    "genre": "donnee",
+    "taille": 13,
+    "valeur": "montee"
+   }
+  ],
+  "hauteur": 150,
+  "largeur": 230,
+  "nom": "Débit"
+ }
+]

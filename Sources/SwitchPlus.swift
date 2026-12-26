@@ -112,6 +112,9 @@ enum RecentDocs {
             }
         }
     }
+    static func last(_ a: DockApp) {
+        find(URL(fileURLWithPath: a.path), 1) { l in if let u = l.first { DockModel.shared.openFiles([u], with: a); Toast.show("doc", u.lastPathComponent, seconds: 2) } else { Toast.show("doc", "Aucun document récent pour \(a.name)") } }
+    }
     static func menu(_ a: DockApp) {
         find(URL(fileURLWithPath: a.path), 12) { l in
             let m = Pop()
@@ -128,20 +131,33 @@ enum Tabs {
     static let chrome: Set<String> = ["com.google.Chrome", "com.brave.Browser", "com.microsoft.edgemac", "com.vivaldi.Vivaldi", "org.chromium.Chromium", "company.thebrowser.Browser"]
     static func handles(_ id: String) -> Bool { id == "com.apple.Safari" || chrome.contains(id) }
     private static func script(_ s: String, _ then: @escaping (String?) -> Void) { Shell.run("/usr/bin/osascript", ["-e", s], timeout: 60) { then($0.map { String(decoding: $0, as: UTF8.self) }) } }
-    static func list(_ id: String, then: @escaping ([Tab]) -> Void) {
+    /// Ouvre des adresses dans une nouvelle fenêtre du navigateur, en onglets.
+    static func open(_ id: String, _ urls: [String]) {
+        let l = urls.filter { ["http", "https"].contains(URL(string: $0)?.scheme ?? "") }.map { $0.replacingOccurrences(of: "\\", with: "%5C").replacingOccurrences(of: "\"", with: "%22") }
+        guard handles(id), let first = l.first else { return }
+        let rest = l.dropFirst()
+        let lines = id == "com.apple.Safari"
+            ? ["make new document with properties {URL:\"\(first)\"}"] + rest.map { "tell window 1 to make new tab with properties {URL:\"\($0)\"}" }
+            : ["make new window", "set URL of active tab of window 1 to \"\(first)\""] + rest.map { "tell window 1 to make new tab with properties {URL:\"\($0)\"}" }
+        script("tell application id \"\(id)\"\n\(lines.joined(separator: "\n"))\nend tell") { _ in }
+    }
+    /// `privately` à faux saute les fenêtres de navigation privée de Chrome.
+    static func list(_ id: String, privately: Bool = true, then: @escaping ([Tab]) -> Void) {
         guard handles(id) else { then([]); return }
         let title = id == "com.apple.Safari" ? "name" : "title"
         script("""
         set o to ""
         tell application id "\(id)"
         repeat with w from 1 to count of windows
+        \(privately || id == "com.apple.Safari" || id == "company.thebrowser.Browser" ? "if true then" : "if mode of window w is not \"incognito\" then")
         repeat with t from 1 to count of tabs of window w
         set o to o & w & tab & t & tab & (\(title) of tab t of window w) & tab & (URL of tab t of window w) & linefeed
         end repeat
+        end if
         end repeat
         end tell
         return o
-        """) { then(parse($0 ?? "")) }
+        """) { r in if r?.isEmpty == false { UserDefaults.standard.set(true, forKey: "ongletsAutorises") }; then(parse(r ?? "")) }
     }
     static func parse(_ s: String) -> [Tab] { s.split(separator: "\n").compactMap { l in let p = l.split(separator: "\t", omittingEmptySubsequences: false).map(String.init); return p.count >= 4 ? Int(p[0]).flatMap { w in Int(p[1]).map { Tab(window: w, index: $0, title: p[2], url: p[3]) } } : nil } }
     static func select(_ id: String, _ t: Tab) {

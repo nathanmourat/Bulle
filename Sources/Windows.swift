@@ -180,7 +180,7 @@ enum NewWindow {
 // MARK: - Dispositions enregistrées
 
 struct WindowLayout: Codable, Identifiable {
-    struct Place: Codable { var bundle: String; var path: String; var title: String; var frame: CGRect }
+    struct Place: Codable, Equatable { var bundle: String; var path: String; var title: String; var frame: CGRect }
     var id = UUID()
     var name: String
     var places: [Place]

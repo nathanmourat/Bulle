@@ -30,7 +30,7 @@ let dockOptions = OptGroup(name: "Dock : gestes et contenu", symbol: "dock.recta
 
 /// Actions au choix sur une icône.
 enum DockAct {
-    static let names = ["Rien", "Nouvelle fenêtre", "Masquer", "Quitter", "Afficher dans le Finder", "Liste des fenêtres", "Masquer les autres apps"]
+    static let names = ["Rien", "Nouvelle fenêtre", "Masquer", "Quitter", "Afficher dans le Finder", "Liste des fenêtres", "Masquer les autres apps", "Rouvrir son dernier document"]
     static func run(_ i: Int, _ a: DockApp, _ m: DockModel) {
         let apps = m.instances(a)
         switch i {
@@ -40,6 +40,7 @@ enum DockAct {
         case 4: if a.path.hasPrefix("/") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: a.path)]) }
         case 5: windows(a, m)
         case 6: m.open(a.path); let ids = Set(apps.map(\.processIdentifier)); NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !ids.contains($0.processIdentifier) }.forEach { $0.hide() }
+        case 7: RecentDocs.last(a)
         default: break
         }
     }
