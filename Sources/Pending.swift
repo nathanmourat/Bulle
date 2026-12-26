@@ -1,7 +1,5 @@
 import Foundation
 // Groupes de réglages encore vides : chacun part d'ici quand son thème est écrit.
-let searchOptions = OptGroup(name: "Recherche", symbol: "magnifyingglass", list: [])
-let clipOptions = OptGroup(name: "Presse-papiers", symbol: "doc.on.clipboard", list: [])
 let controlOptions = OptGroup(name: "Centre de contrôle", symbol: "switch.2", list: [])
 let powerOptions = OptGroup(name: "Batterie", symbol: "battery.75percent", list: [])
 let netOptions = OptGroup(name: "Réseau", symbol: "wifi", list: [])

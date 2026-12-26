@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import CryptoKit
 
 /// Bulle --tests : vérifie la logique sans ouvrir l'interface ni toucher aux réglages.
 enum Tests {
@@ -145,6 +146,47 @@ enum Tests {
         sk.reset(); felt = false; for i in 0..<8 { felt = sk.feel(CGPoint(x: i * 40, y: 0), Date(timeIntervalSince1970: Double(i) * 0.1)) }; same(felt, false, "glisser droit")
         same(SmartFolder.parts("smart:PDF|a == 'b|c'")?.query, "a == 'b|c'", "dossier intelligent")
         same(Set(StatusPieces.order).count, StatusPieces.standard.count, "éléments près de l'heure")
+
+        // Placement, sélecteur, menus
+        let area = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        same(Zones.mosaic(1, area).count, 1, "mosaïque : 1"); same(Zones.mosaic(5, area).count, 5, "mosaïque : 5"); same(Zones.cascade(3, area).count, 3, "cascade")
+        same(Zones.size("1280x720"), CGSize(width: 1280, height: 720), "taille lue"); same(Zones.size("grand") == nil, true, "taille refusée"); same(Zones.atEdge(CGPoint(x: 500, y: 400), area) == nil, true, "milieu : pas de zone")
+        same(Placer.moved(CGRect(x: 0, y: 0, width: 500, height: 800), from: area, to: CGRect(x: 1000, y: 0, width: 2000, height: 1600)).minX, 1000, "changer d'écran")
+        same(Keystroke.parse("⇧⌘S")?.key, Shortcut.key("S"), "raccourci écrit"); same(Keystroke.parse("⌘zz") == nil, true, "raccourci refusé")
+        same(Tabs.parse("1\t2\tTitre\thttps://a.fr\nabc").map(\.title), ["Titre"], "onglets lus")
+        same(ButtonSets.parse("bold Gras touche:⌘G | plus Nouvel_onglet touche:⌘T").map(\.name), ["Gras", "Nouvel onglet"], "boutons d'app"); same(MenuTree.signs(3), "⌥⇧⌘", "signes de raccourci")
+
+        // Recherche
+        func d(_ a: String, _ b: String) -> Int { Match.distance(Array(a), Array(b), max: 2) }
+        same([d("chat", "chat"), d("chat", "chta"), d("chat", "chats"), d("chat", "poisson")], [0, 1, 1, 3], "distance entre mots")
+        same(Match.initials("Visual Studio Code"), "vsc", "initiales"); same(Match.initials("GarageBand"), "gb", "initiales collées")
+        same([Match.rank("saf", "safari", "Safari", typos: true), Match.rank("vsc", "visual studio code", "Visual Studio Code", typos: true), Match.rank("safrai", "safari", "Safari", typos: true), Match.rank("safrai", "safari", "Safari", typos: false)], [0, 1, 3, nil], "classement des apps")
+        same(FileFilter.query("a\"b c", [.pdf], content: false), "kMDItemFSName == \"*ab*\"cd && kMDItemFSName == \"*c*\"cd && kMDItemContentTypeTree == 'com.adobe.pdf'", "requête sans guillemet")
+        same(FileFilter.excluded("/a/node/b", ["node"]), true, "dossier ignoré"); same(FileFilter.excluded("/a/nodes/b", ["node"]), false, "dossier voisin gardé")
+        same(Colors.find("rgb(255, 0, 0)").map { Opts.hex($0.rgb) }, "FF0000", "couleur rgb"); same(Colors.find("rgb(300,0,0)") == nil, true, "couleur impossible"); same(Emoji.matching("chat").isEmpty, false, "émojis en français"); same(Symbols.matching("omega").isEmpty, false, "caractères")
+        func verb(_ v: String, _ t: Int) -> String { Verbs.table(v)?.tenses[t].1.joined(separator: " ") ?? "rien" }
+        same(verb("manger", 0), "mange manges mange mangeons mangez mangent", "manger"); same(verb("manger", 1), "mangeais mangeais mangeait mangions mangiez mangeaient", "manger, imparfait"); same(verb("commencer", 0), "commence commences commence commençons commencez commencent", "commencer")
+        same(verb("appeler", 2), "appellerai appelleras appellera appellerons appellerez appelleront", "appeler, futur"); same(verb("céder", 2), "céderai céderas cédera céderons céderez céderont", "céder, futur"); same(verb("acheter", 0), "achète achètes achète achetons achetez achètent", "acheter")
+        same(verb("finir", 4), "finisse finisses finisse finissions finissiez finissent", "finir, subjonctif"); same(verb("prendre", 4), "prenne prennes prenne prenions preniez prennent", "prendre, subjonctif"); same(verb("venir", 5), "suis venu es venu est venu sommes venus êtes venus sont venus", "venir, passé composé")
+        same(verb("prédire", 0), "prédis prédis prédit prédisons prédisez prédisent", "prédire"); same(verb("envoyer", 2), "enverrai enverras enverra enverrons enverrez enverront", "envoyer"); same(Verbs.table("table") == nil, true, "pas un verbe")
+        same(NSSpellChecker.shared.checkSpelling(of: "mangeeez", startingAt: 0, language: "fr", wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).length > 0, true, "correcteur français actif")
+        for v in ["aller", "faire", "voir", "pouvoir", "devoir", "savoir", "vouloir", "connaître", "naître", "écrire", "lire", "boire", "croire", "vivre", "suivre", "courir", "ouvrir", "offrir", "partir", "dormir", "conduire", "peindre", "craindre", "joindre", "attendre", "répondre", "perdre", "résoudre", "vaincre", "conclure", "rire", "plaire", "recevoir", "tenir", "mettre", "battre", "rompre", "placer", "nager", "jeter", "lever", "espérer", "employer", "essuyer", "choisir", "étudier", "mesurer", "mourir", "valoir", "cueillir", "construire", "traduire", "apparaître", "prévoir"] {
+            for (n, l) in Verbs.table(v)?.tenses.dropLast() ?? [] { for f in l where NSSpellChecker.shared.checkSpelling(of: f, startingAt: 0, language: "fr", wrap: false, inSpellDocumentWithTag: 0, wordCount: nil).length > 0 { same("\(v) \(n) : \(f)", "", "orthographe") } }
+        }
+
+        // Calculs
+        same(Latex.of("3*x^2/(1+x)"), "\\frac{3 \\times x^{2}}{1 + x}", "LaTeX : fraction"); same(Latex.of("sqrt(a+b)"), "\\sqrt{a + b}", "LaTeX : racine"); same(Latex.of("1,5E3"), "1{,}5 \\times 10^{3}", "LaTeX : puissance de dix"); same(Latex.of("3*(") == nil, true, "LaTeX refusé")
+        same(MathML.of("\\frac{a}{b}").contains("<mfrac><mrow><mi>a</mi></mrow><mrow><mi>b</mi></mrow></mfrac>"), true, "formule dessinée"); same(MathML.of("x^").hasSuffix("</math>"), true, "formule incomplète"); same(MathML.of("a<b").contains("&lt;"), true, "signe protégé")
+        same(Plot.parse("tracer sin(x) de 0 à 10")?.2, 10, "courbe"); same(Plot.points({ $0 * $0 }, -1, 1, 100).count, 101, "points"); same(Set(Plot.points({ 1 / $0 }, -1, 1, 101).map(\.run)).count > 1, true, "asymptote coupée")
+        same(Solar.parse("solaire 3 kWc à Marseille")?.0, 3, "solaire"); same(Solar.parse("solaire 3 kWc à Marseille")?.1, "Marseille", "solaire : ville")
+
+        // Presse-papiers
+        same([ClipKind.of("https://a.fr/x"), ClipKind.of("#FF8800"), ClipKind.of("a\tb\nc\td"), ClipKind.of("\\frac{1}{2}"), ClipKind.of("Bonjour à tous"), ClipKind.of("def f(x):\n    return x\n")], [.link, .color, .table, .latex, .text, .code], "genre d'une copie")
+        same(TextTools.csv([["a", "b;c"], ["1", "2\"3"]]), "a;\"b;c\"\n1;\"2\"\"3\"", "CSV"); same(TextTools.unwrap("Une phrase cou-\npée en deux\nlignes.\n\nAutre"), "Une phrase coupée en deux lignes.\n\nAutre", "texte de PDF")
+        same(TextTools.untrack("https://a.fr/p?id=3&utm_source=x&fbclid=1"), "https://a.fr/p?id=3", "suivi retiré"); same(TextTools.untrack("https://a.fr/p?si=3"), "https://a.fr/p?si=3", "paramètre utile gardé"); same(TextTools.title("le chat de la voisine"), "Le Chat de la Voisine", "casse de titre")
+        same(TextTools.diff("a\nb\nc", "a\nx\nc").map { String($0.0) + $0.1 }, [" a", "-b", "+x", " c"], "comparer"); same(Snippets.filled("Bonjour {nom}, {nom}", ask: { _ in "Léa" }), "Bonjour Léa, Léa", "modèle rempli"); same(Snippets.filled("{x}", ask: { _ in nil }) == nil, true, "modèle annulé")
+        let vk = SymmetricKey(size: .bits256), sealed = ClipVault.seal(Data("secret".utf8), vk)!; same(ClipVault.open(sealed, vk), Data("secret".utf8), "coffre relu"); same(ClipVault.open(sealed, SymmetricKey(size: .bits256)) == nil, true, "mauvaise clé"); same(sealed.range(of: Data("secret".utf8)) == nil, true, "coffre illisible")
+        same(QR.image("https://a.fr").flatMap { $0.cgImage(forProposedRect: nil, context: nil, hints: nil) }.map(QR.read), ["https://a.fr"], "code QR écrit puis lu")
 
         print("\(total - failed)/\(total) tests réussis")
         exit(failed == 0 ? 0 : 1)

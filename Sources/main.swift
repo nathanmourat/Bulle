@@ -302,13 +302,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             m.clips = false
             m.selection = 0
             m.loadRecents()
-            launcher.setFrameOrigin(d.corner(launcher.frame.size, end: false))
+            let z = LauncherFrame.size
+            launcher.setContentSize(CGSize(width: z.width + 40, height: z.height + 40))
+            launcher.isMovableByWindowBackground = opt("search.move")
+            launcher.setFrameOrigin(LauncherFrame.origin ?? d.corner(launcher.frame.size, end: false))
             launcher.makeKeyAndOrderFront(nil)
             m.openCount += 1
         }
         withAnimation(Motion.spring(on ? 0.35 : 0.18, on ? 0.22 : 0)) { m.shown = on }
         Popups.shared.open = on
-        if !on { QuickLook.hide(); orderOutLater(launcher) { m.shown } }
+        if !on, opt("search.move") { LauncherFrame.origin = launcher.frame.origin }
+        if !on { m.marked = []; m.filters = []; m.kind = nil; QuickLook.hide(); orderOutLater(launcher) { m.shown } }
     }
 
     private func setControl(_ on: Bool) {

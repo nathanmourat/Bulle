@@ -32,6 +32,8 @@
 	<string>Pour activer le Bluetooth et connecter tes appareils depuis le centre de contrôle.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Pour afficher ton prochain événement à côté de l'heure.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Bulle cherche tes contacts dans sa recherche, si tu actives cette option.</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
 	<key>NSDocumentsFolderUsageDescription</key>

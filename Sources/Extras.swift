@@ -107,11 +107,18 @@ final class Currency {
 // MARK: - Texte d'une zone de l'écran
 
 enum ScreenText {
-    static func copy() {
+    static func copy() { grab(read) }
+    /// Zone choisie à la souris. Rien si on annule.
+    static func grab(_ then: @escaping (CGImage) -> Void) {
         let file = FileManager.default.temporaryDirectory.appending(path: "bulle-\(UUID().uuidString).png")
         Shell.run("/usr/sbin/screencapture", ["-i", "-x", file.path], timeout: 120) { _ in
             guard let image = NSImage(contentsOf: file)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }      // sélection annulée
             try? FileManager.default.removeItem(at: file)
+            then(image)
+        }
+    }
+    static func read(_ image: CGImage) {
+        do {
             // La toute première lecture peut prendre une demi-minute : macOS prépare ses modèles.
             let wait = DispatchWorkItem { Toast.show("text.viewfinder", "Lecture du texte…", seconds: 60) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: wait)
@@ -174,7 +181,7 @@ struct Command {
 
     static var settings: () -> Void = {}
     /// Commandes ajoutées par chaque thème.
-    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }]
+    static let more: [() -> [Command]] = [{ widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands }, { clipCommands }]
     static var all: [Command] {
         var list: [Command] = [
             Command(name: "Mettre en veille", symbol: "moon.fill", words: "veille dormir sleep") { Run.process("/usr/bin/pmset", ["sleepnow"]) },

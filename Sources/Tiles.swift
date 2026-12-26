@@ -199,9 +199,9 @@ enum Forecast {
 }
 
 enum Rss {
+    static func clean(_ s: Substring) -> String { String(s).replacingOccurrences(of: "<![CDATA[", with: "").replacingOccurrences(of: "]]>", with: "").replacing(/<[^>]+>/, with: "").replacingOccurrences(of: "&amp;", with: "&").replacingOccurrences(of: "&#39;", with: "'").replacingOccurrences(of: "&quot;", with: "\"").trimmingCharacters(in: .whitespacesAndNewlines) }
     static func titles(_ url: String) async -> [(title: String, link: String)]? {
         guard let u = URL(string: url), let t = await Web.text(u, "flux RSS") else { return nil }
-        func clean(_ s: Substring) -> String { String(s).replacingOccurrences(of: "<![CDATA[", with: "").replacingOccurrences(of: "]]>", with: "").replacing(/<[^>]+>/, with: "").replacingOccurrences(of: "&amp;", with: "&").replacingOccurrences(of: "&#39;", with: "'").replacingOccurrences(of: "&quot;", with: "\"").trimmingCharacters(in: .whitespacesAndNewlines) }
         return t.matches(of: /(?s)<(?:item|entry)[\s>].*?<\/(?:item|entry)>/).prefix(12).compactMap { m in
             guard let a = m.0.firstMatch(of: /(?s)<title[^>]*>(.*?)<\/title>/) else { return nil }
             let l = m.0.firstMatch(of: /(?s)<link[^>]*>(\s*http.*?)<\/link>/).map { clean($0.1) } ?? m.0.firstMatch(of: /<link[^>]*href="([^"]+)"/).map { String($0.1) } ?? ""

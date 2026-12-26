@@ -31,7 +31,13 @@ final class LauncherModel: ObservableObject {
     private var process: Process?
     private var debounce: DispatchWorkItem?
 
-    var grid: Bool { query.isEmpty && !clips }
+    @Published var filters: Set<FileFilter> = [] { didSet { search() } }
+    @Published var kind: ClipKind? { didSet { selection = 0; search() } }
+    @Published var marked: Set<String> = []                                  // choisis avec ⌘ + clic
+    private var base: [Entry] = [], tail: [Entry] = [], files: [Entry] = [], late: [String: [Entry]] = [:]
+    private func compose() { results = base + files + SearchMore.order.flatMap { late[$0] ?? [] } + tail }
+
+    var grid: Bool { query.isEmpty && !clips && filters.isEmpty }
     var visible: [Entry] { grid ? apps : results }
 
     private static let cache = Store.folder.appending(path: "apps.json")
@@ -118,9 +124,11 @@ final class LauncherModel: ObservableObject {
         let raw = query.trimmingCharacters(in: .whitespaces), q = Self.fold(raw), board = Clipboard.shared
         if clips {
             let pinned = Set(board.pins.compactMap(\.text))
-            results = (board.pins + board.items.filter { !($0.text.map(pinned.contains) ?? false) }).filter { q.isEmpty || Self.fold($0.text ?? $0.title).contains(q) }.map(Self.clip)
+            results = (board.pins + board.items.filter { !($0.text.map(pinned.contains) ?? false) }).filter { c in (kind == nil || ClipKind.of(c) == kind) && (q.isEmpty || Self.fold((c.text ?? c.title) + " " + (c.title2 ?? "") + " " + c.app).contains(q)) }.map(Self.clip)
             return
         }
+        base = []; tail = []; files = []; late = [:]
+        guard filters.isEmpty else { results = []; if !raw.isEmpty || !filters.subtracting([.content]).isEmpty { later(raw) }; return }
         guard !raw.isEmpty else { results = []; return }
         let calc = Calc.answer(raw).map { [Entry(id: "calcul", name: $0.text, kind: .calc, symbol: "equal", detail: "Entrée pour copier le résultat", value: $0.copy)] } ?? []
         let science = Science.answers(raw).enumerated().map { i, f in Entry(id: "science:\(i)", name: f.name, kind: .command, symbol: f.symbol, detail: f.detail, run: { if let r = f.run { r() } else if !f.copy.isEmpty { Clipboard.shared.copy(f.copy); Toast.show("doc.on.doc", "Résultat copié", seconds: 2) } }) }
@@ -128,36 +136,39 @@ final class LauncherModel: ObservableObject {
         let formulas = Formulas.shared.matching(raw).prefix(2).map { f in Entry(id: "formule:" + f.name, name: f.formula, kind: .command, symbol: "function", detail: f.name + " · " + f.note) { Clipboard.shared.copy(f.formula) } }
         let copied = raw.count < 2 ? [] : (board.pins + board.items).filter { Self.fold($0.text ?? $0.title).contains(q) }.prefix(2).map(Self.clip)
         let commands = Command.matching(q).prefix(4).map { c in Entry(id: "cmd:" + c.name, name: c.name, kind: .command, symbol: c.symbol, detail: "Commande", run: c.run) }
-        let ranked = apps.compactMap { a -> (Int, Entry)? in
-            let n = Self.fold(a.name)
-            if n.hasPrefix(q) { return (0, a) }
-            if n.split(whereSeparator: { " -".contains($0) }).contains(where: { $0.hasPrefix(q) }) { return (1, a) }
-            return n.contains(q) ? (2, a) : nil
-        }
+        let typos = opt("search.typos"), habits = opt("search.habits"), chosen = habits ? Habits.chosen(q) : nil
+        let ranked = apps.compactMap { a -> (Double, Entry)? in Match.rank(q, Self.fold(a.name), a.name, typos: typos).map { (a.id == chosen ? -10 : Double($0) - (habits ? min(Habits.score(a.id), 9) / 10 : 0), a) } }
         let matches = special(raw) + (science.isEmpty ? calc : science) + ranked.sorted { $0.0 < $1.0 }.prefix(5).map(\.1) + commands + panes + formulas
         let web = Entry(id: "web", name: "Rechercher « \(raw) » sur le web", kind: .web)
-        results = matches + copied + [web]
+        base = SearchMore.instant(raw, q) + matches
+        tail = copied + [SearchMore.last(raw)].compactMap { $0 } + [web]
+        compose()
         guard raw.count >= 2 else { return }
+        later(raw)
+    }
+
+    private func later(_ raw: String) {
+        let q = Self.fold(raw), current = { [weak self] in self.map { !$0.clips && $0.query.trimmingCharacters(in: .whitespaces) == raw } ?? false }
         let work = DispatchWorkItem { [weak self] in
-            self?.findFiles(raw) { files in
-                guard let self, !self.clips, self.query.trimmingCharacters(in: .whitespaces) == raw else { return }
-                self.results = matches + files + copied + [web]
-            }
+            guard let self else { return }
+            self.findFiles(raw) { l in if current() { self.files = l; self.compose() } }
+            if self.filters.isEmpty { SearchMore.later(raw, q) { k, l in if current() { self.late[k] = k == "onglets" ? (self.late[k] ?? []) + l : l; self.compose() } } }
         }
         debounce = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: work)
     }
 
     private static func clip(_ c: Clip) -> Entry {
-        Entry(id: (c.pinned ? "epingle:" : "copie:") + c.id.uuidString, name: c.title, kind: .clip, icon: c.icon(), symbol: c.pinned ? "pin.fill" : "doc.on.clipboard",
-              detail: Prefs.shared.pasteDirect && AXIsProcessTrusted() ? "Entrée pour coller" : "Entrée pour copier à nouveau", clip: c)
+        Entry(id: (c.pinned ? "epingle:" : "copie:") + c.id.uuidString, name: c.title2 ?? c.title, kind: .clip, icon: c.icon(), symbol: c.pinned ? "pin.fill" : "doc.on.clipboard",
+              detail: [c.app, Prefs.shared.pasteDirect && AXIsProcessTrusted() ? "Entrée pour coller" : "Entrée pour copier à nouveau"].filter { !$0.isEmpty }.joined(separator: " · "), clip: c)
     }
 
     /// Fichiers via l'index Spotlight.
     private func findFiles(_ q: String, then: @escaping ([Entry]) -> Void) {
         let p = Process(), pipe = Pipe()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
-        p.arguments = ["-onlyin", NSHomeDirectory(), "-name", q]
+        let many = !filters.isEmpty, habits = opt("search.habits"), away = optL("search.exclude"), folders = filters.contains(.folder)
+        p.arguments = ["-onlyin", FileFilter.root, FileFilter.query(q, filters, content: opt("search.content") || filters.contains(.content))]
         p.standardOutput = pipe
         p.standardError = FileHandle.nullDevice
         guard (try? p.run()) != nil else { return }
@@ -171,9 +182,10 @@ final class LauncherModel: ObservableObject {
             }
             p.terminate()
             let paths = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
-                .filter(Self.personal)
-                .sorted { ($0 as NSString).lastPathComponent.count < ($1 as NSString).lastPathComponent.count }
-                .prefix(4)
+                .filter { (folders ? !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") : Self.personal($0)) && !FileFilter.excluded($0, away) }
+                .map { ($0, (habits ? -8 * min(Habits.score($0), 9) : 0) + Double(($0 as NSString).lastPathComponent.count)) }
+                .sorted { $0.1 < $1.1 }.map(\.0)
+                .prefix(many ? 40 : 4)
             let entries = paths.filter { FileManager.default.fileExists(atPath: $0) }.map(Self.file)
             DispatchQueue.main.async { then(entries) }
         }
@@ -187,13 +199,18 @@ final class LauncherModel: ObservableObject {
 
     func open(_ e: Entry) {
         if e.kind == .calc, e.value.isEmpty { return }            // taux de change en cours de lecture
+        if NSEvent.modifierFlags.contains(.command), e.kind == .file || e.kind == .app, !NSEvent.modifierFlags.contains(.shift) { close(); NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: e.id)]); return }
+        let q = Self.fold(query.trimmingCharacters(in: .whitespaces))
+        if e.kind == .app || e.kind == .file { Habits.note(e.id, q) }
+        if e.kind != .clip { SearchHistory.shared.note(query) }
+        if let s = Self.sites.first(where: { e.id == "site" && query.lowercased().hasPrefix($0.key + " ") }) { UserDefaults.standard.set([s.name, s.url], forKey: "dernierSite") }
         close()
         switch e.kind {
         case .app: DockModel.shared.open(e.id)
         case .file: NSWorkspace.shared.open(URL(fileURLWithPath: e.id))
         case .calc:
             if let n = Calc.answer(query)?.variable { Calc.vars[n] = Calc.pending }
-            Calc.last = Calc.pending; Clipboard.shared.copy(e.value)
+            Calc.last = Calc.pending; Clipboard.shared.copy(e.value); CalcHistory.shared.note(query, e.name)
         case .clip: if let c = e.clip { Clipboard.shared.paste(c.content) }
         case .command: DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { e.run?() }
         case .word: if !e.value.isEmpty, let w = e.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics), let u = URL(string: "dict://" + w) { NSWorkspace.shared.open(u) }
@@ -256,11 +273,15 @@ struct LauncherView: View {
                     .onKeyPress(.upArrow) { model.move(model.grid ? -5 : -1); return .handled }
                     .onKeyPress(.rightArrow) { guard model.grid else { return .ignored }; model.move(1); return .handled }
                     .onKeyPress(.space) { model.moved && model.quickLook() ? .handled : .ignored }
+                    .onKeyPress(characters: ["k"], phases: .down) { k in guard k.modifiers == .command, let e = model.visible[safe: model.selection] else { return .ignored }; EntryActions.popUp(e); return .handled }
+                    .onKeyPress(characters: .decimalDigits, phases: .down) { k in guard k.modifiers == .command, model.clips, let n = Int(String(k.key.character)), n > 0, let e = model.results[safe: n - 1] else { return .ignored }; model.open(e); return .handled }
                     .onKeyPress(characters: ["y"], phases: .down) { $0.modifiers == .command && model.quickLook() ? .handled : .ignored }
                     .onKeyPress(.leftArrow) { guard model.grid else { return .ignored }; model.move(-1); return .handled }
             }
             .padding(.horizontal, 16).frame(height: 44).tile(22)
 
+            if !model.query.isEmpty || !model.filters.isEmpty || model.clips { chips }
+            HStack(spacing: 12) {
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     if model.grid { grid } else if model.clips && model.results.isEmpty { noClips } else { list }
@@ -268,6 +289,8 @@ struct LauncherView: View {
                 .onChange(of: model.selection) { _, i in
                     if model.visible.indices.contains(i) { proxy.scrollTo(model.visible[i].id) }
                 }
+            }
+            if opt("search.preview") { EntryPreview(entry: model.visible[safe: model.selection]) }
             }
 
             HStack(spacing: 10) {
@@ -286,7 +309,7 @@ struct LauncherView: View {
             }
         }
         .padding(18)
-        .frame(width: 540, height: 580)
+        .frame(width: LauncherFrame.size.width, height: LauncherFrame.size.height)
         .bulleGlass(shape, tint: Look.panel)
         .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomLeading)
         .opacity(model.shown ? 1 : 0)
@@ -294,8 +317,23 @@ struct LauncherView: View {
         .onChange(of: model.openCount) { focused = true }
     }
 
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) {
+            if model.clips { ForEach(ClipKind.chips) { k in chip(k.rawValue, model.kind == k) { model.kind = model.kind == k ? nil : k } } }
+            else { ForEach(FileFilter.allCases) { f in chip(f.rawValue, model.filters.contains(f)) { if model.filters.contains(f) { model.filters.remove(f) } else { model.filters.insert(f) } } } }
+        } }
+    }
+    private func chip(_ t: String, _ on: Bool, _ act: @escaping () -> Void) -> some View { Button(t, action: act).buttonStyle(PressStyle()).font(.system(size: 11.5, weight: .medium)).padding(.horizontal, 10).frame(height: 24).tile(12, active: on) }
+
     private var grid: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if !SearchHistory.shared.list.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) {
+                    Image(systemName: "clock").font(.system(size: 11)).opacity(0.7)
+                    ForEach(SearchHistory.shared.list.prefix(8), id: \.self) { t in chip(t, false) { model.query = t } }
+                    chip("Effacer", false) { SearchHistory.shared.clear(); model.openCount += 1 }
+                } }
+            }
             if !model.recents.isEmpty {
                 HStack(spacing: 8) {
                     ForEach(model.recents) { f in
@@ -326,7 +364,8 @@ struct LauncherView: View {
                     .background(Look.ink.opacity(i == model.selection ? 0.18 : 0), in: .rect(cornerRadius: 16))
                 }
                 .buttonStyle(PressStyle())
-                .contextMenu { Button("Garder dans le dock") { DockModel.shared.setPinned(app.id, true) } }
+                .overlay(AltClick { EntryActions.popUp(app) })
+                .onDrag { ClipActions.provider(app) }
             }
         }
     }
@@ -349,7 +388,7 @@ struct LauncherView: View {
     private var list: some View {
         VStack(spacing: 4) {
             ForEach(Array(model.results.enumerated()), id: \.element.id) { i, e in
-                Button { model.open(e) } label: {
+                Button { if NSEvent.modifierFlags.contains(.command), e.kind == .file || e.kind == .clip { if model.marked.contains(e.id) { model.marked.remove(e.id) } else { model.marked.insert(e.id) } } else { model.open(e) } } label: {
                     HStack(spacing: 13) {
                         if let icon = e.icon {
                             Image(nsImage: icon).resizable().frame(width: 38, height: 38)
@@ -363,6 +402,8 @@ struct LauncherView: View {
                             }
                         }
                         Spacer(minLength: 0)
+                        if model.marked.contains(e.id) { Image(systemName: "checkmark.circle.fill") }
+                        if model.clips, i < 9 { Text("⌘\(i + 1)").font(.system(size: 11)).opacity(0.55) }
                         if model.clips, let c = e.clip, c.text != nil {
                             Button { clipboard.togglePin(c); model.search() } label: { Image(systemName: clipboard.isPinned(c) ? "pin.slash.fill" : "pin").font(.system(size: 13)).frame(width: 28, height: 28) }
                                 .buttonStyle(PressStyle()).help(clipboard.isPinned(c) ? "Ne plus garder" : "Garder, même après fermeture").accessibilityLabel(clipboard.isPinned(c) ? "Ne plus garder" : "Garder")
@@ -372,6 +413,8 @@ struct LauncherView: View {
                     .background(Look.ink.opacity(i == model.selection ? 0.2 : 0), in: .rect(cornerRadius: 18, style: .continuous))
                 }
                 .buttonStyle(PressStyle())
+                .overlay(AltClick { model.selection = i; EntryActions.popUp(e) })
+                .onDrag { ClipActions.provider(e) }
             }
         }
     }

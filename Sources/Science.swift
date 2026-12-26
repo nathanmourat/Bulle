@@ -21,7 +21,7 @@ enum Science {
         let s = raw.trimmingCharacters(in: .whitespaces)
         guard s.count > 1, s.count < 300 else { return [] }
         for r in rules { if let f = r(s) { return [f] } }
-        return []
+        return tools(s)
     }
 
     static func low(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")) }
