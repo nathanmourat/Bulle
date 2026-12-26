@@ -8,8 +8,14 @@ enum Album {
     static var folder: URL?
     private static var shots: [(name: String, image: NSImage)] = []
 
+    /// Commandes dont la fenêtre peut s'ouvrir sans matériel ni autorisation.
+    static var tools: [String] = ["Fiches de révision", "Formulaire", "Mes études", "Tableau périodique", "Constantes physiques", "Transformées de Laplace", "Diagramme de Bode", "Bilan thermique d'une pièce", "Circuit de chauffage", "Tableau de mesures", "Historique des calculs", "Mes textes et modèles", "Captures récentes", "Bilan de la batterie", "Notes", "Chronomètre", "Écrans", "Couleurs prises", "Égaliseur", "Mode d'emploi de Bulle", "Accueil et autorisations", "Vérifier Bulle", "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées", "Bilan du réseau"]
+
     static func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
+    /// Reçoit les fenêtres à la place du dessin, pour les mesurer.
+    static var probe: ((String, CGSize, AnyView) -> Void)?
     static func add(_ name: String, _ size: CGSize, _ v: some View, seconds: Double = 0.25) {
+        if let probe { probe(name, size, AnyView(v)); return }
         let h = NSHostingView(rootView: ZStack { LinearGradient(colors: [Color(red: 0.16, green: 0.2, blue: 0.27), Color(red: 0.1, green: 0.12, blue: 0.17)], startPoint: .top, endPoint: .bottom); v }.frame(width: size.width, height: size.height))
         let w = NSWindow(contentRect: NSRect(x: -30000, y: -30000, width: size.width, height: size.height), styleMask: .borderless, backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false; h.sizingOptions = []; w.contentView = h
@@ -72,7 +78,7 @@ enum Album {
             sheet("reglages.png", columns: 5, cell: CGSize(width: 400, height: 294))
         }
         if all || only == "outils" {
-            for d in ["Fiches de révision", "Formulaire", "Mes études", "Tableau périodique", "Constantes physiques", "Transformées de Laplace", "Diagramme de Bode", "Bilan thermique d'une pièce", "Circuit de chauffage", "Tableau de mesures", "Historique des calculs", "Mes textes et modèles", "Captures récentes", "Bilan de la batterie", "Notes", "Chronomètre", "Écrans", "Couleurs prises", "Égaliseur", "Mode d'emploi de Bulle", "Accueil et autorisations", "Vérifier Bulle", "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées", "Bilan du réseau"] {
+            for d in tools {
                 guard let c = Deed.find(d) else { print("Commande inconnue : \(d)"); continue }
                 let n = shots.count; c.run(); if shots.count == n { print("Sans fenêtre : \(d)") }
             }

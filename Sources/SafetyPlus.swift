@@ -93,7 +93,7 @@ enum Versions {
     }
     /// Pourquoi refuser cette copie, ou nil si elle est bonne : même certificat, même app, et la version annoncée.
     static func refusal(_ u: URL, wanted: String? = nil) -> String? {
-        guard let a = certificate(u), let b = certificate(), SecCertificateCopyData(a) as Data == SecCertificateCopyData(b) as Data, Bundle(url: u)?.bundleIdentifier == Bundle.main.bundleIdentifier else { return "Refusé : cette app n'a pas la même signature que ta Bulle" }
+        guard let a = certificate(u), let b = certificate(), KeyChange.accepts(SecCertificateCopyData(a) as Data, current: SecCertificateCopyData(b) as Data, announced: KeyChange.announced), Bundle(url: u)?.bundleIdentifier == Bundle.main.bundleIdentifier else { return "Refusé : cette app n'a pas la même signature que ta Bulle" }
         guard let wanted else { return nil }
         let v = version(u); return v == wanted && newer(v, than: now) ? nil : "Refusé : le fichier contient Bulle \(v), pas la \(wanted) annoncée"
     }
@@ -109,7 +109,8 @@ enum Versions {
             _ = try fm.replaceItemAt(me, withItemAt: fresh)
         } catch { try? fm.removeItem(at: fresh); try? fm.removeItem(at: kept); return "Installation impossible : \(error.localizedDescription)" }
         try? fm.removeItem(at: old); try? fm.moveItem(at: kept, to: old)
-        then(); Relaunch.quietly {}
+        UserDefaults.standard.set(version(me), forKey: "versionEssayee")
+        then(); Relaunch.quietly({}, open: !Trial.watch(old: old))
         return nil
     }
     static func install(_ u: URL, _ question: String) {

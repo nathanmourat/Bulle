@@ -100,7 +100,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         registerHotKeys()
         SwitcherModel.shared.setPanel = { [weak self] on in self?.setSwitcher(on) }
         MediaKeys.shared.update()
+        Trial.start()
         Watchdog.start()
+        Hooks.everyMinute.append(Health.shared.minute)
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             self?.buildDocks()
@@ -876,6 +878,7 @@ if CommandLine.arguments.contains("--extension") { Extensions.child() }
 #if DEBUG
 if CommandLine.arguments.contains("--catalogue") { print(Catalogue.text); exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--album"), let to = CommandLine.arguments[safe: i + 1] { Album.run(to) }
+if let i = CommandLine.arguments.firstIndex(of: "--mesures") { Bench.run(Array(CommandLine.arguments.dropFirst(i + 1))) }
 if CommandLine.arguments.contains("--evasion") { Extensions.tryOut() }
 if CommandLine.arguments.contains("--tests") { Tests.run() }
 #endif

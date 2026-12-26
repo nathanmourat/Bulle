@@ -367,6 +367,34 @@ enum Tests {
         same((try? JSONDecoder().decode(Profile.self, from: Data(#"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Cours","apps":["/Applications/Safari.app"],"folders":[]}"#.utf8)))?.name, "Cours", "profil de la version 2")
         same(Loose.one(Data(#"{"deed":"Semaine","key":3,"mods":4096}"#.utf8), like: CustomKey()).profile, "", "raccourci de la version 3.2"); same(Loose.one(Data("abîmé".utf8), like: Rule()).event, "heure", "fichier abîmé")
 
+        // Clé de signature : une clé annoncée est acceptée, une inconnue jamais.
+        let k1 = Data("ancienne".utf8), k2 = Data("nouvelle".utf8), k3 = Data("autre".utf8)
+        same(KeyChange.accepts(k1, current: k1, announced: []), true, "même clé"); same(KeyChange.accepts(k2, current: k1, announced: []), false, "clé inconnue")
+        same(KeyChange.accepts(k2, current: k1, announced: [KeyChange.print(k2).uppercased()]), true, "clé annoncée"); same(KeyChange.accepts(k3, current: k1, announced: [KeyChange.print(k2)]), false, "clé non annoncée")
+        // Copie chiffrée de la clé, avec de faux fichiers.
+        let safe = FileManager.default.temporaryDirectory.appending(path: "bulle-cle-essai"), copy = safe.appending(path: "copie.dmg"), fake = safe.appending(path: "signature")
+        try? FileManager.default.removeItem(at: safe); try? FileManager.default.createDirectory(at: fake, withIntermediateDirectories: true)
+        try? Data("contenu secret d'essai".utf8).write(to: fake.appending(path: "a")); try? Data([1, 2, 3]).write(to: fake.appending(path: "b"))
+        same(KeyBackup.make(fake, to: copy, "motdepasse-essai"), nil, "copie de la clé")
+        same((try? Data(contentsOf: copy))?.range(of: Data("contenu secret".utf8)) == nil, true, "copie illisible sans mot de passe"); try? FileManager.default.removeItem(at: safe)
+        // Mémoire suivie sur plusieurs heures.
+        func day(_ slope: Double, _ hours: Int) -> [HealthPoint] { (0..<hours * 6).map { HealthPoint(t: Double($0) * 600, memory: 100 + slope * Double($0) / 144 + Double($0 % 3), cpu: 1) } }
+        same(Health.growth(day(0, 3)) == nil, true, "mémoire : trop court pour conclure"); same(abs(Health.growth(day(0, 24)) ?? 99) < 3, true, "mémoire stable"); same(abs((Health.growth(day(240, 24)) ?? 0) - 240) < 5, true, "mémoire qui monte")
+
+        // Images rangées pour la puce graphique : mêmes couleurs, même sens, transparence gardée.
+        func patch(_ clear: Bool) -> CGImage {
+            let info = (clear ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast).rawValue
+            let c = CGContext(data: nil, width: 128, height: 96, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: info)!
+            if !clear { c.setFillColor(CGColor(srgbRed: 0.2, green: 0.6, blue: 0.9, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: 128, height: 96)) }
+            c.setFillColor(CGColor(srgbRed: 0.9, green: 0.1, blue: 0.2, alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+            return c.makeImage()!
+        }
+        same(Compact.opaque(patch(false)), true, "image pleine"); same(Compact.opaque(patch(true)), false, "image transparente")
+        for (n, i, w) in [("compacte", patch(false), 40_000_000), ("transparente", patch(true), 40_000_000), ("petite", patch(false), 1000)] {
+            let g = Bench.compactGap(i, weight: w)
+            same(g < 0.012, true, "image \(n) dessinée pareil : écart \(Int(g * 1000)) pour mille")
+        }
+
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
             guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet

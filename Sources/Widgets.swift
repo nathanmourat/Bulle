@@ -167,12 +167,13 @@ struct Picture {
     func ordered(_ o: [Int]) -> Picture { var p = self; p.delays = o.map { delays[$0] }; p.order = o; return p }
 
     /// Toute l'animation, chaque image du fichier lue une seule fois.
-    func frames(_ pixels: Int, _ effect: ((CGImage) -> CGImage)?) -> [CGImage] {
-        var done: [Int: CGImage] = [:]
+    func frames(_ pixels: Int, _ effect: ((CGImage) -> CGImage)?) -> [(Any, Double)] {
+        var done: [Int: (Any, Double)] = [:]
+        let box = Compact(weight: weight(pixels))
         return delays.indices.compactMap { i in
             let k = order?[i] ?? i
             if let d = done[k] { return d }
-            let f = frame(i, pixels).map { effect?($0) ?? $0 }
+            let f = autoreleasepool { frame(i, pixels).map { effect?($0) ?? $0 }.map { (box.pack($0), Flashing.light($0)) } }
             done[k] = f
             return f
         }
@@ -198,6 +199,9 @@ final class PictureView: NSView {
     private var token = 0                // change à chaque nouvelle image : les lectures en cours s'arrêtent
     private var streaming = false
     private(set) var playing = true
+    #if DEBUG
+    var kind: String { movie != nil ? "vidéo" : streaming ? "lue au fil de l'eau" : "images en mémoire" }
+    #endif
     private static let queue = DispatchQueue(label: "bulle.widgets", qos: .utility, attributes: .concurrent)
 
     override init(frame: NSRect) {
@@ -277,7 +281,7 @@ final class PictureView: NSView {
             if let small {
                 let set = Shared.frames(effect == nil ? file.flatMap(Shared.stamp).map { "\($0) \(small) \(p.signature)" } : nil) { p.frames(small, fx) }, frames = set.list
                 guard frames.count == p.delays.count else { return }
-                if opt("access.flashing"), Flashing.risky(frames.map(Flashing.light), p.delays) { DispatchQueue.main.async { if mine == self.token { Toast.show("eye.trianglebadge.exclamationmark", "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité.", seconds: 8) } }; return }
+                if opt("access.flashing"), Flashing.risky(set.light, p.delays) { DispatchQueue.main.async { if mine == self.token { Toast.show("eye.trianglebadge.exclamationmark", "Image animée arrêtée : elle clignote trop. Réglable dans Accessibilité.", seconds: 8) } }; return }
                 DispatchQueue.main.async { if mine == self.token { self.shared = set; self.animate(frames, p.delays) } }
             } else {
                 DispatchQueue.main.async { if mine == self.token { self.streaming = true; self.stream(0, mine) } }
@@ -292,7 +296,7 @@ final class PictureView: NSView {
         CATransaction.commit()
     }
 
-    private func animate(_ frames: [CGImage], _ delays: [Double]) {
+    private func animate(_ frames: [Any], _ delays: [Double]) {
         let a = CAKeyframeAnimation(keyPath: "contents"), total = delays.reduce(0, +)
         var t = 0.0
         a.values = frames

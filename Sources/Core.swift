@@ -192,7 +192,7 @@ enum Watchdog {
     private static var watched = false
 
     static func start() {
-        guard Prefs.shared.relaunch, Bundle.main.bundlePath.hasSuffix(".app"), !CommandLine.arguments.contains("--donnees") else { return }
+        guard Prefs.shared.relaunch, Bundle.main.bundlePath.hasSuffix(".app"), !CommandLine.arguments.contains("--donnees"), !watched, !Trial.running else { return }
         let d = UserDefaults.standard, now = Date().timeIntervalSince1970
         let recent = (d.array(forKey: "relances") as? [Double] ?? []).filter { now - $0 < 600 }
         d.set(recent, forKey: "relances")

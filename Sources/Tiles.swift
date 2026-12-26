@@ -117,10 +117,11 @@ struct Curve: View {
     var values: [Double]
     var top: Double?
     var color: Color = .blue
+    var slots = 59                       // nombre de points sur toute la largeur
     var body: some View {
         Canvas { c, s in
             guard values.count > 1 else { return }
-            let m = max(top ?? (values.max() ?? 1), 1e-9), step = s.width / 59, x0 = s.width - step * Double(values.count - 1)
+            let m = max(top ?? (values.max() ?? 1), 1e-9), step = s.width / Double(slots), x0 = s.width - step * Double(values.count - 1)
             var p = Path()
             for (i, v) in values.enumerated() { let q = CGPoint(x: x0 + Double(i) * step, y: s.height - v / m * (s.height - 2) - 1); if i == 0 { p.move(to: q) } else { p.addLine(to: q) } }
             c.stroke(p, with: .color(color), lineWidth: 1.8)

@@ -169,6 +169,12 @@ final class ToolWindow: NSPanel, NSWindowDelegate {
     private static var open: [String: ToolWindow] = [:]
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { close() }
+    #if DEBUG
+    /// Pendant les essais de clics, les fenêtres restent hors de l'écran et ne prennent pas le clavier.
+    static var testing = false
+    override var isKeyWindow: Bool { Self.testing || super.isKeyWindow }
+    override func constrainFrameRect(_ r: NSRect, to screen: NSScreen?) -> NSRect { Self.testing ? r : super.constrainFrameRect(r, to: screen) }
+    #endif
     private var ended: (() -> Void)?
 
     @discardableResult static func show<V: View>(_ title: String, _ size: CGSize = CGSize(width: 460, height: 520), onClose: (() -> Void)? = nil, @ViewBuilder _ content: () -> V) -> ToolWindow {
@@ -189,12 +195,15 @@ final class ToolWindow: NSPanel, NSWindowDelegate {
         w.ended = onClose
         w.delegate = w
         if opt("safety.hideCapture") { w.sharingType = .none }
-        let host = NSHostingView(rootView: ZStack { ToolBack(); content().padding(16).padding(.top, 14) }.foregroundStyle(Look.ink).environment(\.colorScheme, Look.light ? .light : .dark).ignoresSafeArea())
+        let host = FirstMouseHostingView(rootView: ZStack { ToolBack(); content().padding(16).padding(.top, 14) }.foregroundStyle(Look.ink).environment(\.colorScheme, Look.light ? .light : .dark).ignoresSafeArea())
         host.sizingOptions = []
         w.contentView = host
         w.setContentSize(size)
         w.center()
         open[title] = w
+        #if DEBUG
+        if testing { w.alphaValue = 0; w.setFrameOrigin(CGPoint(x: -30_000, y: -30_000)); w.orderBack(nil); return w }
+        #endif
         w.makeKeyAndOrderFront(nil)
         return w
     }

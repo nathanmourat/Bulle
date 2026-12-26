@@ -3,6 +3,7 @@ import AVFoundation
 import CryptoKit
 import JavaScriptCore
 import SwiftUI
+import VideoToolbox
 
 let labOptions = OptGroup(name: "Mesures et essais", symbol: "gauge", list: [
     tog("lab.movie", "Alléger les longues images animées", "Elles sont converties une fois en vidéo, que la puce graphique lit presque sans mémoire.", true, then: { Widgets.shared.reload() }),
@@ -80,17 +81,62 @@ enum Pressure {
 }
 /// Deux widgets qui montrent le même fichier à la même taille partagent les mêmes images en mémoire.
 final class Shared {
-    final class Frames { let list: [CGImage]; init(_ l: [CGImage]) { list = l } }
+    /// Les images, et la clarté de chacune pour repérer un clignotement.
+    final class Frames { let list: [Any], light: [Double]; init(_ l: [(Any, Double)]) { list = l.map(\.0); light = l.map(\.1) } }
     private struct Weak { weak var f: Frames? }
     private static let lock = NSLock()
     private static var table: [String: Weak] = [:]
-    static func frames(_ key: String?, _ make: () -> [CGImage]) -> Frames {
+    static func frames(_ key: String?, _ make: () -> [(Any, Double)]) -> Frames {
         guard let key else { return Frames(make()) }; lock.lock(); if let f = table[key]?.f { lock.unlock(); return f }; lock.unlock()
         let f = Frames(make()); lock.lock(); table[key] = Weak(f: f); lock.unlock(); return f
     }
     static func trim() { lock.lock(); table = table.filter { $0.value.f != nil }; lock.unlock() }
     /// Le contenu compte, pas le nom : une image ajoutée deux fois a deux fichiers.
     static func stamp(_ u: URL) -> String? { guard let d = try? Data(contentsOf: u, options: .mappedIfSafe) else { return nil }; return Insecure.MD5.hash(data: d).map { String(format: "%02x", $0) }.joined() }
+}
+
+/// Images d'une animation dans la mémoire de la puce graphique : une seule copie, et 1,5 octet par point au lieu de 4 si rien n'est transparent.
+final class Compact {
+    private var session: VTPixelTransferSession?
+    private var clear: Bool?
+    private let small: Bool             // une petite animation garde toutes ses couleurs
+    private static let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    init(weight: Int) { small = weight < 12_000_000; VTPixelTransferSessionCreate(allocator: nil, pixelTransferSessionOut: &session) }
+
+    private static func buffer(_ w: Int, _ h: Int, _ format: OSType) -> CVPixelBuffer? {
+        var b: CVPixelBuffer?
+        CVPixelBufferCreate(nil, w, h, format, [kCVPixelBufferIOSurfacePropertiesKey as String: [:]] as CFDictionary, &b)
+        return b
+    }
+    private static func surface(_ b: CVPixelBuffer) -> Any? { CVPixelBufferGetIOSurface(b).map { unsafeBitCast($0.takeUnretainedValue(), to: IOSurface.self) } }
+    /// Vrai si aucun point de l'image n'est transparent.
+    static func opaque(_ i: CGImage) -> Bool {
+        if [.none, .noneSkipLast, .noneSkipFirst].contains(i.alphaInfo) { return true }
+        var a = [UInt8](repeating: 0, count: i.width * i.height)
+        a.withUnsafeMutableBytes { p in
+            let c = CGContext(data: p.baseAddress, width: i.width, height: i.height, bitsPerComponent: 8, bytesPerRow: i.width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue)
+            c?.draw(i, in: CGRect(x: 0, y: 0, width: i.width, height: i.height))
+        }
+        return a.allSatisfy { $0 > 250 }
+    }
+    /// L'image rangée pour la puce graphique, ou l'image elle-même si ce n'est pas possible.
+    func pack(_ i: CGImage) -> Any {
+        let w = i.width & ~1, h = i.height & ~1
+        guard w > 0, h > 0, let a = Self.buffer(w, h, kCVPixelFormatType_32BGRA) else { return i }
+        CVPixelBufferLockBaseAddress(a, [])
+        let info = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        let c = CGContext(data: CVPixelBufferGetBaseAddress(a), width: w, height: h, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(a), space: Self.space, bitmapInfo: info)
+        c?.clear(CGRect(x: 0, y: 0, width: w, height: h))
+        c?.draw(i, in: CGRect(x: 0, y: 0, width: w, height: h))
+        CVPixelBufferUnlockBaseAddress(a, [])
+        CVBufferSetAttachment(a, kCVImageBufferCGColorSpaceKey, Self.space, .shouldPropagate)
+        if clear != true, !small { clear = !Self.opaque(i) }
+        guard clear == false, !small, let session, let b = Self.buffer(w, h, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange) else { return Self.surface(a) ?? i }
+        CVBufferSetAttachment(b, kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2, .shouldPropagate)
+        CVBufferSetAttachment(b, kCVImageBufferColorPrimariesKey, kCVImageBufferColorPrimaries_ITU_R_709_2, .shouldPropagate)
+        CVBufferSetAttachment(b, kCVImageBufferTransferFunctionKey, kCVImageBufferTransferFunction_sRGB, .shouldPropagate)
+        return VTPixelTransferSessionTransferImage(session, from: a, to: b) == noErr ? Self.surface(b) ?? i : Self.surface(a) ?? i
+    }
 }
 
 /// Longue image animée → petite vidéo HEVC avec transparence, gardée dans les caches de macOS.
@@ -201,7 +247,8 @@ enum Lab {
         var body: some View { VStack { HStack { TextField("Filtrer", text: $q.v); Button("Copier") { Clipboard.shared.copy(Journal.text) } }; List(j.lines.filter { q.v.isEmpty || LauncherModel.fold($0.who + " " + $0.what).contains(LauncherModel.fold(q.v)) }) { l in HStack(alignment: .top) { Text(l.at.formatted(date: .omitted, time: .standard)).foregroundStyle(.secondary); Text(l.who).bold(); Text(l.what).textSelection(.enabled) }.font(.system(size: 11, design: .monospaced)) } }.padding() } }
 }
 var labCommands: [Command] {
-    [cmd("Coût de chaque fonction", "gauge", "mesure memoire processeur performance") { Lab.costs() }, cmd("Journal en direct", "list.bullet.rectangle", "developpeur log") { Lab.live() }, cmd("Libérer la mémoire de Bulle", "memorychip", "ram vider") { Pressure.free(); Toast.show("memorychip", "Bulle utilise \(Fmt.bytes(Cost.usage.memory))", seconds: 3) }, cmd("Ajouter une extension…", "puzzlepiece", "plugin module") { Extensions.add() }]
+    [cmd("Santé de Bulle", "heart.text.square", "memoire fuite sante semaine") { Health.show() }, cmd("Coût de chaque fonction", "gauge", "mesure memoire processeur performance") { Lab.costs() }, cmd("Journal en direct", "list.bullet.rectangle", "developpeur log") { Lab.live() }, cmd("Libérer la mémoire de Bulle", "memorychip", "ram vider") { Pressure.free(); Toast.show("memorychip", "Bulle utilise \(Fmt.bytes(Cost.usage.memory))", seconds: 3) }, cmd("Ajouter une extension…", "puzzlepiece", "plugin module") { Extensions.add() }]
+    + (KeyBackup.present ? [cmd("Copier la clé de signature…", "key", "sauvegarde cle signature mise a jour usb") { KeyBackup.ask() }] : [])
     + Extensions.shared.list.flatMap { x in x.offers.map { o in cmd(o.nom, NSImage(systemSymbolName: o.symbole, accessibilityDescription: nil) == nil ? "puzzlepiece" : o.symbole, o.mots + " extension") { Extensions.shared.run(x.file, o) } } }
 }
 
