@@ -703,7 +703,7 @@ final class Widgets: NSObject, ObservableObject {
     func sync() {
         sharing = opt("widget.hideCall") && NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == "us.zoom.CptHost" || $0.localizedName == "CptHost" }
         let current = Profiles.shared.list.isEmpty ? "" : Profiles.shared.current.uuidString
-        let wanted = Prefs.shared.showWidgets && !sharing ? list.filter { $0.active(profile: current) } : []
+        let wanted = Prefs.shared.showWidgets && !sharing && !Stage.on ? list.filter { $0.active(profile: current) } : []
         for (id, p) in panels where !wanted.contains(where: { $0.id == id }) { p.orderOut(nil); panels[id] = nil }
         for w in wanted {
             let new = panels[w.id] == nil, p = panels[w.id] ?? WidgetPanel(w)

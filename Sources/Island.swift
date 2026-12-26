@@ -31,7 +31,7 @@ struct IslandView: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            if model.dragging || !model.files.isEmpty { shelf.transition(.scale(scale: 0.6).combined(with: .opacity)) }
+            if model.dragging || !model.files.isEmpty || opt("scr.notchDrop") { shelf.transition(.scale(scale: 0.6).combined(with: .opacity)) }
             if let t = toast.item { message(t).transition(.scale(scale: 0.6).combined(with: .opacity)) }
             if !countdown.items.isEmpty || countdown.finished != nil { timer.transition(.scale(scale: 0.6).combined(with: .opacity)) }
             if media.flash { player.transition(.scale(scale: 0.6).combined(with: .opacity)) }
@@ -66,7 +66,7 @@ struct IslandView: View {
                 .padding(12).frame(width: 380)
             } else {
                 HStack(spacing: 9) {
-                    Image(nsImage: NSWorkspace.shared.icon(forFile: model.files.last?.path ?? "/")).resizable().frame(width: 28, height: 28)
+                    Image(nsImage: model.files.last.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage(systemSymbolName: "tray", accessibilityDescription: "Étagère vide")!).resizable().frame(width: 28, height: 28)
                     Text("\(model.files.count)").font(.system(size: 17, weight: .bold)).monospacedDigit().contentTransition(.numericText())
                 }
                 .padding(.horizontal, 20).frame(height: 48)

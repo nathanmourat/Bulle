@@ -57,6 +57,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Hooks.everyMinute.append(Energy.shared.minute)
         Hooks.everyMinute.append(NetWatch.shared.minute)
         Accessories.start()
+        ScreenHooks.start()
+        NotificationCenter.default.addObserver(forName: .init("bulle.visibilite"), object: nil, queue: .main) { [weak self] _ in self?.updateVisibility() }
         SoundRules.start()
         Hooks.onActivate.append(Freeze.activated)
         Hooks.onQuit += [Freeze.all, Energy.shared.save, CleanKeys.stop, Awake.shared.stop]
@@ -276,7 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         docks.forEach { d in
             d.allowed = optI("dock.screens") != 2 || d.screen.frame.contains(mouse) || docks.count == 1
             let f = d.screen.frame, flipped = CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height)
-            d.covered = rects.contains { $0.contains(flipped.insetBy(dx: 1, dy: 1)) }
+            d.covered = Stage.on || rects.contains { $0.contains(flipped.insetBy(dx: 1, dy: 1)) }
         }
         docks.forEach { $0.updateVisibility(mode: Prefs.shared.hideMode, windows: rects) }
         guard Prefs.shared.windowDots else { return }
@@ -533,7 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // MARK: Souris
 
     private func watchMouse() {
-        let handler: (NSEvent) -> Void = { [weak self] event in self?.mouse(event) }
+        let handler: (NSEvent) -> Void = { [weak self] event in if Corners.wanted, event.type == .mouseMoved || event.type == .leftMouseDragged { Corners.moved(event) }; self?.mouse(event) }
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseDown, .leftMouseUp, .rightMouseDown], handler: handler) {
             monitors.append(m)
         }

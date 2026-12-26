@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 
 /// Tout se calcule le long du dock ; sur un côté de l'écran, la vue entière est tournée.
 final class DockHover: ObservableObject {
+    var size: Double?                          // taille propre à cet écran
     @Published var mouse: CGFloat = 0        // position le long du dock au repos
     @Published var amp: CGFloat = 0          // 0 = repos, 1 = loupe active
     @Published var visible = true
@@ -40,7 +41,7 @@ struct DockLayout {
         amp = hover.amp
         // La loupe élargit la barre d'environ 1,6 icône de chaque côté : on garde cette place jusqu'aux bords.
         let room = hover.length - 2 * Self.padH - status - 24 - CGFloat(units.count) * gap
-        icon = min(min(max(p.iconSize, 30), 72), max(22, room / (units.reduce(0, +) + style.room * boost)))
+        icon = min(min(max(hover.size ?? p.iconSize, 30), 72), max(22, room / (units.reduce(0, +) + style.room * boost)))
         var x = Self.padH + lead, all = [x]
         for u in units { x += u * icon + gap; all.append(x) }
         starts = all
@@ -666,7 +667,8 @@ final class DockController: NSObject {
     init(screen: NSScreen, second: UUID? = nil, onLauncher: @escaping (DockController) -> Void, onStatus: @escaping (DockController, ControlModel.Page) -> Void,
          onFolder: @escaping (DockController, Int) -> Void, onMenu: @escaping (DockController, DockTarget, NSEvent) -> Void) {
         self.screen = screen
-        edge = Prefs.shared.edge
+        edge = optPairs("scr.edges").first { LauncherModel.fold($0.0) == LauncherModel.fold(screen.localizedName) }.map { p in let v = LauncherModel.fold(p.1); return v.contains("gauche") ? .left : v.contains("droit") ? .right : .bottom } ?? Prefs.shared.edge
+        hover.size = optPairs("scr.sizes").first { LauncherModel.fold($0.0) == LauncherModel.fold(screen.localizedName) }.flatMap { Double(fr: $0.1) }
         let own = Prefs.shared.screenProfiles[screen.localizedName].flatMap { id in Profiles.shared.list.contains { $0.id == id } ? id : nil }
         model = (second ?? own).map { DockModel(fixed: $0) } ?? .shared
         super.init()

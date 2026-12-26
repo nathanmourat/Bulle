@@ -1,6 +1,5 @@
 import Foundation
 // Groupes de réglages encore vides : chacun part d'ici quand son thème est écrit.
-let screenOptions = OptGroup(name: "Écrans", symbol: "display", list: [])
 let studyOptions = OptGroup(name: "Études", symbol: "graduationcap", list: [])
 let planOptions = OptGroup(name: "Agenda et notes", symbol: "calendar", list: [])
 let safetyOptions = OptGroup(name: "Fiabilité et vie privée", symbol: "lock.shield", list: [])
