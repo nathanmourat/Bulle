@@ -39,7 +39,7 @@ impl Bulle {
         settings::fonts(ctx); settings::style(ctx, &set); ui::install(ctx, Pal::of(&set)); let (tx, rx) = channel(); let link = Link { tx, ctx: ctx.clone() }; let recording = Arc::new(AtomicBool::new(set.clips));
         let mut b = Bulle { link, rx, kept: set.clone(), set, apps: vec![], icons: HashMap::new(), asked: HashSet::new(), st: Status::default(), nets: None, devices: None, files: vec![], open: vec![], toasts: vec![], dock: Default::default(), search: Default::default(), clips: Default::default(), timers: vec![], notes: vec![], tools: Default::default(),
             todos: Default::default(), plan: Default::default(), cards: Default::default(), study: Default::default(), widgets: Default::default(), update: Default::default(), wall: None, ask: None, fake, near: Default::default(), zone: Default::default(), recording, focus: None };
-        if fake { b.apps = sys::apps(); b.st = sys::status(&b.st, true); b.nets = Some(sys::networks()); b.devices = sys::devices(); return b }
+        if fake { use sys::faux; b.apps = faux::apps(); b.st = faux::status(&b.st, true); b.nets = Some(faux::networks()); b.devices = faux::devices(); return b }
         b.clips = Clips::load(); b.timers = store::load("minuteurs"); b.notes = store::load("notes"); b.todos = Todos::load(); b.cards = Cards::load(); b.widgets = Widgets::load(); b.background(); b
     }
     pub fn job(&self, f: impl FnOnce(Link) + Send + 'static) { if self.fake { return } let l = self.link.clone(); std::thread::spawn(move || f(l)); }

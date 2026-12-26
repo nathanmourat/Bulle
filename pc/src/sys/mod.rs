@@ -5,8 +5,9 @@ use std::{path::PathBuf, process::{Command, Stdio}, time::{Duration, Instant}, i
 #[cfg(target_os = "linux")] pub use linux::*;
 #[cfg(windows)] mod win;
 #[cfg(windows)] pub use win::*;
-#[cfg(target_os = "macos")] mod mac;
-#[cfg(target_os = "macos")] #[allow(unused_imports)] pub use mac::*;
+/// Données inventées, pour les essais et pour le Mac.
+#[allow(dead_code)] pub mod faux;
+#[cfg(target_os = "macos")] #[allow(unused_imports)] pub use faux::*;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct App { pub id: String, pub name: String, pub words: String, pub run: String, pub icon: String, pub keys: Vec<String>, pub terminal: bool }

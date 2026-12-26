@@ -1,4 +1,4 @@
-//! macOS a déjà sa Bulle : cette version ne sert qu'à dessiner et essayer l'interface, avec des données inventées.
+//! Un PC inventé : il sert aux essais, aux dessins et au Mac, qui a déjà sa propre Bulle.
 use super::*;
 use std::{path::Path, sync::mpsc::Sender};
 pub fn cursor() -> Option<(f32, f32)> { None }
