@@ -37,7 +37,8 @@ pub fn switch(ui: &mut Ui, on: &mut bool, name: &str) -> Response {
 /// Choix côte à côte.
 pub fn tabs<T: PartialEq + Copy>(ui: &mut Ui, v: &mut T, l: &[(T, &str)]) -> bool {
     let p = pal(ui.ctx()); let mut hit = false;
-    Frame::new().fill(p.faint).corner_radius(9).inner_margin(2).show(ui, |ui| ui.allocate_ui_with_layout(vec2(0.0, 28.0), Layout::left_to_right(Align::Center), |ui| { ui.spacing_mut().item_spacing.x = 2.0; for (k, n) in l { let on = v == k; if ui.add(Button::new(RichText::new(*n).size(13.0)).fill(if on { p.line } else { Color32::TRANSPARENT }).selected(false)).clicked() && !on { *v = *k; hit = true } } })); hit
+    let w = l.iter().map(|(_, n)| ui.painter().layout_no_wrap(n.to_string(), FontId::proportional(13.0), p.text).size().x + ui.spacing().button_padding.x * 2.0 + 2.0).sum::<f32>();
+    Frame::new().fill(p.faint).corner_radius(9).inner_margin(2).show(ui, |ui| ui.allocate_ui_with_layout(vec2(w, 28.0), Layout::left_to_right(Align::Center), |ui| { ui.spacing_mut().item_spacing.x = 2.0; for (k, n) in l { let on = v == k; if ui.add(Button::new(RichText::new(*n).size(13.0)).fill(if on { p.line } else { Color32::TRANSPARENT }).selected(false)).clicked() && !on { *v = *k; hit = true } } })); hit
 }
 /// Grande réglette du centre de contrôle. Rend la nouvelle valeur pendant le geste.
 pub fn slide(ui: &mut Ui, n: &str, name: &str, v: f32) -> Option<f32> {

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Fabrique le .deb, le .rpm, l'AppImage et l'archive : linux.sh <programme> <version> <dossier de sortie>
 set -euo pipefail
-cd "$(dirname "$0")"; B=$(realpath "$1"); V=$2; mkdir -p "$3"; O=$(realpath "$3"); T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+B=$(realpath "$1"); V=$2; mkdir -p "$3"; O=$(realpath "$3"); cd "$(dirname "$0")"; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 R=$T/racine; install -Dm755 "$B" "$R/usr/bin/bulle"; install -Dm644 bulle.desktop "$R/usr/share/applications/bulle.desktop"; install -Dm644 bulle.png "$R/usr/share/icons/hicolor/256x256/apps/bulle.png"; install -Dm644 ../logo.svg "$R/usr/share/icons/hicolor/scalable/apps/bulle.svg"
 
 D=$T/deb; cp -r "$R" "$D"; mkdir "$D/DEBIAN"

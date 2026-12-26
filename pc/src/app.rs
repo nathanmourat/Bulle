@@ -112,7 +112,7 @@ impl Bulle {
         let screen = c.input(|i| i.viewport().monitor_size).unwrap_or(vec2(1280.0, 800.0));
         for (p, since) in self.open.clone() {
             let (name, _, [w, h]) = p.about(); let id = ViewportId::from_hash_of(("page", p)); let mut v = ViewportBuilder::default().with_title(format!("{} · Bulle", tr(name))).with_app_id("bulle").with_inner_size([w, h.min(screen.y - 90.0)]);
-            v = if p.bare() { let at = if p == Page::Search { pos2((screen.x - w) / 2.0, screen.y * 0.2) } else { pos2((self.dock.right - w).clamp(8.0, screen.x - w - 8.0), (self.dock.top - h - 10.0).max(8.0)) }; v.with_decorations(false).with_transparent(true).with_taskbar(false).with_always_on_top().with_resizable(false).with_position(at).with_window_type(X11WindowType::Utility) } else { v.with_min_inner_size([w * 0.6, h * 0.6]) };
+            v = if p.bare() { let at = if p == Page::Search { pos2((screen.x - w) / 2.0, screen.y * 0.2) } else { pos2((self.dock.right - w).clamp(8.0, screen.x - w - 8.0), (self.dock.top - h - 10.0).max(8.0)) }; v.with_decorations(false).with_transparent(true).with_taskbar(false).with_always_on_top().with_resizable(false).with_position(at).with_window_type(X11WindowType::Utility) } else { v.with_min_inner_size([w * 0.8, h * 0.6]) };
             let mut gone = false; let focus = self.focus == Some(p);
             c.show_viewport_immediate(id, v, |ui, _| {
                 self.page(ui, p); let c = ui.ctx().clone(); if focus { c.send_viewport_cmd_to(id, ViewportCommand::Focus) }
@@ -139,5 +139,5 @@ impl Bulle {
 impl eframe::App for Bulle {
     fn clear_color(&self, _: &Visuals) -> [f32; 4] { [0.0; 4] }
     fn persist_egui_memory(&self) -> bool { false }
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) { self.tick(); crate::dock::ui(self, ui); let c = ui.ctx().clone(); self.pages(&c); crate::widgets::windows(self, &c); self.toast_window(&c); }
+    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) { self.tick(); crate::dock::ui(self, ui); let c = ui.ctx().clone(); self.pages(&c); crate::widgets::windows(self, &c); self.toast_window(&c); sys::bare() }
 }

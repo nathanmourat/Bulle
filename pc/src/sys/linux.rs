@@ -174,7 +174,7 @@ pub fn wallpaper() -> Option<PathBuf> {
     }
     let k = fs::read_to_string(dirs::config_dir()?.join("plasma-org.kde.plasma.desktop-appletsrc")).ok()?; k.lines().filter_map(|l| l.strip_prefix("Image=")).map(|p| PathBuf::from(p.trim_start_matches("file://"))).find(|p| p.is_file())
 }
-pub fn floor() -> Option<f32> { let x = x()?; let v = x.u32s(x.root, x.a._NET_WORKAREA); Some((v.get(1)? + v.get(3)?) as f32) }
+pub fn bare() {} pub fn floor() -> Option<f32> { let x = x()?; let v = x.u32s(x.root, x.a._NET_WORKAREA); Some((v.get(1)? + v.get(3)?) as f32) }
 pub fn autostart(on: bool) -> bool {
     let Some(d) = dirs::config_dir().map(|d| d.join("autostart")) else { return false }; let f = d.join("bulle.desktop"); if !on { return fs::remove_file(f).is_ok() }
     // Une AppImage se déplie ailleurs à chaque lancement : c'est elle qu'il faut relancer.

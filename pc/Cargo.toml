@@ -7,7 +7,7 @@ repository = "https://github.com/nathanmourat/Bulle"
 publish = false
 
 [dependencies]
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "wayland", "x11"] }
 image = { version = "0.25", default-features = false, features = ["png", "gif", "jpeg", "webp", "ico"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 ruzstd = "0.8"
