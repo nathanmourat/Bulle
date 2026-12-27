@@ -1,61 +1,1074 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-mode="dark" data-anim="off">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bulle, un dock en verre pour Mac</title>
-<meta name="description" content="Un deuxième dock pour Mac, en verre : apps, recherche, widgets, fenêtres, cours et automatisation. Gratuit, sans compte.">
-<meta property="og:title" content="Bulle, un dock en verre pour Mac"><meta property="og:type" content="website"><meta property="og:image" content="images/film.jpg">
-<style>
-:root{--fond:#f3f5f7;--texte:#16202b;--doux:#5a6775;--trait:#d5dbe1;--plat:#fff;--accent:#0b63ce}
-@media(prefers-color-scheme:dark){:root{--fond:#10151b;--texte:#e8edf2;--doux:#9aa7b4;--trait:#28323d;--plat:#18202a;--accent:#6db1ff}}
-*{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.55 -apple-system,system-ui,sans-serif}
-main{max-width:980px;margin:auto;padding:72px 24px 96px}h1{font-size:clamp(44px,9vw,84px);line-height:1;letter-spacing:-.03em;margin:0 0 16px}
-header p{font-size:21px;max-width:34em;margin:0;color:var(--doux)}h2{font-size:28px;margin:72px 0 12px;letter-spacing:-.01em;text-wrap:balance}
-.go{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:28px 0 0}
-.go a:first-child{background:var(--accent);color:var(--fond);font-weight:600;text-decoration:none;padding:12px 22px;border-radius:12px}
-.go a:first-child:hover{filter:brightness(1.08)}a:focus-visible,video:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.go small{color:var(--doux);font-size:15px}
-video,img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--trait)}video{margin:44px 0 0;background:#171c26}
-section{display:grid;grid-template-columns:2fr 3fr;gap:16px 40px;align-items:center;margin:72px 0 0}section h2{margin:0 0 8px}section p{margin:0;color:var(--doux)}
-dl{display:grid;grid-template-columns:minmax(9em,1fr) 3fr;gap:0;margin:0;border-top:1px solid var(--trait)}
-dt,dd{margin:0;padding:14px 0;border-bottom:1px solid var(--trait)}dt{font-weight:600;padding-right:20px}dd{color:var(--doux)}
-ol{padding-left:1.3em}li{margin:6px 0}
-pre{background:var(--plat);border:1px solid var(--trait);border-radius:8px;padding:16px;overflow:auto;font:14px/1.5 ui-monospace,Menlo,monospace}a{color:var(--accent)}
-footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--trait);color:var(--doux);font-size:15px}
-@media(max-width:720px){section{grid-template-columns:1fr}}
-@media(max-width:560px){main{padding-top:48px}dl{grid-template-columns:1fr}dt{border:0;padding-bottom:0}}
-</style>
+<meta name="description" content="Bulle ajoute un deuxième dock en verre à ton Mac : loupe liquide, recherche qui calcule avec les unités, centre de contrôle, widgets, fenêtres, cours et automatisation. Gratuit, sans compte.">
+<link rel="canonical" href="https://nathanmourat.github.io/Bulle/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bulle">
+<meta property="og:title" content="Bulle, un dock en verre pour Mac">
+<meta property="og:description" content="Loupe liquide, recherche qui calcule, centre de contrôle, widgets, fenêtres et outils de cours. Gratuit, sans compte.">
+<meta property="og:url" content="https://nathanmourat.github.io/Bulle/">
+<meta property="og:image" content="https://nathanmourat.github.io/Bulle/images/film.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="Le dock de Bulle, en verre, en bas d'un écran de Mac">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0b12">
+<link rel="icon" href="./images/logo.svg" type="image/svg+xml">
+<link rel="icon" href="./images/app-icon.png" type="image/png" sizes="256x256">
+<link rel="apple-touch-icon" href="./images/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<script>
+// Avant le premier affichage : langue, apparence et animations déjà choisies.
+(function (d, l) {
+  var lis = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var m = lis('bulle.mode'); if (['clair', 'sombre', 'bulle'].indexOf(m) === -1) m = matchMedia('(prefers-color-scheme: light)').matches ? 'clair' : 'sombre';
+  d.dataset.apparence = m; d.dataset.mode = m === 'clair' ? 'light' : 'dark';
+  var a = lis('bulle.anim'); d.dataset.anim = a ? a : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on';
+  if (lis('bulle.langue') === 'en') d.lang = 'en';
+  // Filet de sécurité : si la bibliothèque d'animation tarde plus de trois secondes, tout s'affiche tel quel.
+  if (d.dataset.anim === 'on') { d.classList.add('attend'); setTimeout(function () { d.classList.remove('attend'); }, 3000); }
+  window.gsapPret = d.dataset.anim === 'on' ? new Promise(function (ok, non) {
+    var g = function (nom, cle, suite) {
+      var s = d.ownerDocument.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/' + nom; s.integrity = cle; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer';
+      s.onload = suite; s.onerror = non; d.ownerDocument.head.appendChild(s);
+    };
+    setTimeout(non, 3000);
+    g('gsap.min.js', 'sha512-VMHB/Dy1/3d+djJPdMhxbplbZgbfPNHy+yWCxB1MSrwUEcNE+gnviL/DwlGsh9wwobnRTiQc6ChK2ZoJamshXA==', function () {
+      g('ScrollTrigger.min.js', 'sha512-D5qw2l97FMLBYpI6cEo6DrCnswh1uRJUPWZnFz31dip5SubdDrsNB/crWM38QEvZbRDobtyvxFRPx9o0ksViMg==', ok);
+    });
+  }) : Promise.reject();
+  window.gsapPret.catch(function () {});
+})(document.documentElement);
+</script>
+<link rel="stylesheet" href="./css/base.css">
+<link rel="stylesheet" href="./css/page.css">
+<link rel="stylesheet" href="./css/recherche.css">
+<link rel="stylesheet" href="./css/fonctions.css">
+<link rel="stylesheet" href="./css/legerete.css">
+<link rel="stylesheet" href="./css/confiance.css">
+<link rel="stylesheet" href="./css/telecharger.css">
+<script type="module" src="./js/app.js"></script>
+<link rel="modulepreload" href="./js/calcul.js">
+<link rel="modulepreload" href="./js/centre.js">
+<link rel="modulepreload" href="./js/confiance.js">
+<link rel="modulepreload" href="./js/dock.js">
+<link rel="modulepreload" href="./js/donnees-fonctions.js">
+<link rel="modulepreload" href="./js/fonctions.js">
+<link rel="modulepreload" href="./js/fond.js">
+<link rel="modulepreload" href="./js/geometrie.js">
+<link rel="modulepreload" href="./js/icones.js">
+<link rel="modulepreload" href="./js/langue.js">
+<link rel="modulepreload" href="./js/legerete.js">
+<link rel="modulepreload" href="./js/mouvement.js">
+<link rel="modulepreload" href="./js/outils.js">
+<link rel="modulepreload" href="./js/recherche.js">
+<link rel="modulepreload" href="./js/telechargement.js">
+<link rel="modulepreload" href="./js/themes.js">
+<link rel="modulepreload" href="./js/versions.js">
 </head>
-<body><main>
-<header><h1>Bulle</h1><p>Un deuxième dock pour Mac, en verre : tes apps, une recherche, des widgets et les réglages qu'on ouvre dix fois par jour. Le Dock de macOS reste à sa place.</p>
-<div class="go"><a href="https://github.com/nathanmourat/Bulle/releases/latest">Télécharger Bulle</a><a href="https://github.com/nathanmourat/Bulle">Voir le code</a><small>Gratuit. macOS 26 ou plus récent, Mac Apple Silicon.</small></div></header>
-<video controls muted playsinline preload="metadata" poster="images/film.jpg" width="1280" height="720" aria-label="Film de présentation de Bulle, 22 secondes, sans son"><source src="bulle.mp4" type="video/mp4"><img src="images/dock.gif" alt="Le dock de Bulle en bas de l'écran"></video>
+<body>
+<a class="saut" href="#contenu" data-t="nav.saut">Aller au contenu</a>
+<p class="sr" id="annonce" role="status" aria-live="polite"></p>
+<header class="barre-nav verre flotte" id="nav">
+  <a class="marque" href="#accueil" aria-label="Bulle, haut de page" data-ta="aria-label:nav.haut"><img src="./images/logo.svg" width="30" height="30" alt=""><span>Bulle</span></a>
+  <nav id="menu" aria-label="Sections" data-ta="aria-label:nav.sections">
+    <span class="repere-nav" aria-hidden="true"></span>
+    <a href="#journee" data-t="nav.journee">Une journée</a>
+    <a href="#recherche" data-t="nav.recherche">Recherche</a>
+    <a href="#fonctions" data-t="nav.fonctions">Fonctions</a>
+    <a href="#legerete" data-t="nav.legerete">Légèreté</a>
+    <a href="#confiance" data-t="nav.confiance">Vie privée</a>
+  </nav>
+  <div class="reglages-nav">
+    <fieldset class="segment" id="apparence"><legend class="sr" data-t="nav.apparence">Apparence du site</legend>
+      <label title="Clair" data-ta="title:nav.clair"><input type="radio" name="apparence" value="clair"><span><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2.500v2.300M12 19.200v2.300M2.500 12h2.300M19.200 12h2.300M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M5.300 18.700l1.600-1.600M17.100 6.900l1.600-1.600"/></svg><span class="sr" data-t="nav.clair">Clair</span></span></label>
+      <label title="Sombre" data-ta="title:nav.sombre"><input type="radio" name="apparence" value="sombre" checked><span><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z" fill="currentColor"/></svg><span class="sr" data-t="nav.sombre">Sombre</span></span></label>
+      <label title="Bulle : les couleurs du thème choisi pour le dock" data-ta="title:nav.bulle"><input type="radio" name="apparence" value="bulle"><span><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8 10a4.5 4.5 0 0 1 3-3" stroke-linecap="round"/></svg><span class="sr" data-t="nav.bulle.court">Couleurs du thème du dock</span></span></label>
+    </fieldset>
+    <fieldset class="segment texte" id="langue"><legend class="sr" data-t="nav.langue">Langue du site</legend>
+      <label><input type="radio" name="langue" value="fr" checked><span lang="fr" aria-label="Français">FR</span></label>
+      <label><input type="radio" name="langue" value="en"><span lang="en" aria-label="English">EN</span></label>
+    </fieldset>
+  </div>
+  <a class="rond-nav" href="https://github.com/nathanmourat/Bulle" aria-label="Le code sur GitHub" data-ta="aria-label:nav.github"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.100.4-2 1-2.700-.1-.3-.4-1.300.1-2.700 0 0 .8-.3 2.800 1a9.500 9.500 0 0 1 5 0c1.900-1.300 2.700-1 2.700-1 .5 1.400.2 2.400.1 2.700.6.7 1 1.600 1 2.700 0 3.900-2.300 4.700-4.600 5 .4.3.7.9.7 1.900V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a>
+  <a class="bouton fort petit" href="#telecharger" data-t="nav.telecharger">Télécharger</a>
+  <button type="button" class="rond-nav ouvre-menu" aria-expanded="false" aria-controls="menu" aria-label="Menu" data-ta="aria-label:nav.menu"><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="t1" d="M5 9h14"/><path class="t2" d="M5 15h14"/></svg></button>
+</header>
+<main id="contenu">
+<section id="accueil" aria-labelledby="titre">
+  <div class="fond-ecran" aria-hidden="true"><canvas class="lumiere"></canvas><div class="voile"></div><div class="nuit"></div></div>
+  <div class="ouverture">
+    <a class="version" data-h href="https://github.com/nathanmourat/Bulle/releases/latest"><img src="./images/app-icon.png" width="64" height="64" alt=""><span><span data-t="acc.version">Version</span> <span data-tel="version">5.1.1</span><small><span data-tel="date">27 décembre 2026</span></small></span></a>
+    <h1 id="titre" data-t="acc.titre"><span class="masque"><span>Bulle, un dock</span></span> <span class="masque"><span>en verre pour</span></span> <span class="masque"><span>ton Mac</span></span></h1>
+    <p class="chapeau" data-h data-t="acc.chapeau">Tes apps, une recherche qui calcule avec les unités, les réglages qu'on ouvre dix fois par jour et tes outils de cours sont réunis au bord de l'écran. Le Dock de macOS reste à sa place et n'est jamais modifié.</p>
+    <div class="actions" data-h>
+      <a class="bouton fort aimant" data-tel="principal" href="https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.dmg">Télécharger Bulle pour Mac (.dmg)</a>
+      <a class="lien" data-tel="second" href="https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.zip">ou le .zip</a>
+    </div>
+    <p class="note" data-h><span data-tel="note">Version 5.1.1, 8,0 Mo. macOS 26 ou plus récent, Mac Apple Silicon.</span> <a class="lien vers-pc" href="#telecharger" data-t="acc.pc">Windows et Linux (version d'essai)</a></p>
+  </div>
+  <aside class="atelier verre flou" data-h aria-labelledby="atelier-t">
+    <div class="atelier-tete"><h2 id="atelier-t" data-t="acc.themes">Les 10 thèmes fournis</h2><button type="button" class="lien" id="origine" data-t="acc.origine" hidden>Revenir au thème</button></div>
+    <fieldset class="themes"><legend class="sr" data-t="acc.choix">Thème du dock</legend></fieldset>
+    <div class="molettes">
+      <label class="glissiere" for="r-taille"><span data-t="acc.taille">Taille</span><output aria-hidden="true"></output><input type="range" id="r-taille" min="30" max="72" step="1" value="50"></label>
+      <label class="glissiere" for="r-loupe"><span data-t="acc.loupe">Loupe</span><output aria-hidden="true"></output><input type="range" id="r-loupe" min="0" max="100" step="1" value="62"></label>
+      <label class="glissiere" for="r-arrondi"><span data-t="acc.arrondi">Arrondi</span><output aria-hidden="true"></output><input type="range" id="r-arrondi" min="0" max="40" step="1" value="28"></label>
+    </div>
+  </aside>
+  <div class="scene-dock"><div class="dock" id="dock"><noscript><img class="secours" src="./images/dock.gif" width="900" height="170" alt="La loupe du dock de Bulle suit le curseur"></noscript></div>
+    <div class="centre verre flotte" id="centre" role="dialog" aria-label="Centre de contrôle de démonstration"><button type="button" class="ferme rond" aria-label="Fermer"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="contenu"></div></div></div>
+  <p class="note legende-dock" data-t="acc.legende">Passe la souris ou le doigt sur le dock, clique sur l'heure pour ouvrir le centre de contrôle, et essaie les thèmes : la page reprend les calculs de la vraie loupe. Les apps, les fenêtres et les chiffres affichés sont inventés.</p>
+</section>
 
-<section><div><h2>Tout trouver au clavier</h2><p>Apps, fichiers, calculs avec unités, conversions, copies récentes et commandes, dans un seul champ.</p></div><img loading="lazy" src="images/recherche.png" width="1122" height="1200" alt="La recherche de Bulle, qui calcule une puissance"></section>
-<section><div><h2>Le bureau sert à quelque chose</h2><p>Horloge, agenda, notes, météo, habitudes, images et GIF animés. Chaque widget se place où tu veux.</p></div><img loading="lazy" src="images/widgets.png" width="1200" height="626" alt="Neuf widgets : heure, villes, lune, formule, progression, habitudes, eau, minuteur, citation"></section>
-<section><div><h2>Les projets jusqu'au rendu</h2><p>Écris une tâche en une phrase. Bulle en tire l'échéance et la durée, puis propose des séances dans les trous de ton agenda.</p></div><img loading="lazy" src="images/projets.png" alt="Un diagramme de Gantt avec cinq tâches"></section>
-<section><div><h2>Des règles à monter en blocs</h2><p>« Quand le Mac se réveille, seulement sur secteur, affiche ma journée. » Une bibliothèque de règles prêtes aide à démarrer.</p></div><img loading="lazy" src="images/regles.png" alt="L'éditeur de règles, en trois colonnes : Quand, Seulement si, Faire"></section>
+<section id="journee" aria-labelledby="jour-t">
+  <div class="large">
+    <div class="entete"><h2 id="jour-t" data-r data-t="jour.titre">Une journée avec Bulle</h2>
+    <p data-r data-t="jour.intro">Voici d'abord le film de présentation (22 secondes, sans son), puis cinq moments d'une journée où Bulle sert à quelque chose. Toutes les images qui suivent sont dessinées par Bulle elle-même avec des données inventées, et chacune s'agrandit d'un clic.</p></div>
+    <figure class="film verre" data-r>
+      <video id="film" width="1280" height="720" poster="./images/film.jpg" preload="none" controls muted playsinline aria-label="Film de présentation de Bulle, 22 secondes, sans son" data-ta="aria-label:jour.film"><source src="./bulle.mp4" type="video/mp4"></video>
+      <div class="commandes flotte"><button type="button" id="film-lecture" aria-label="Lire le film" data-ta="aria-label:jour.lire"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500Z" fill="currentColor"/></svg></button><button type="button" id="film-debut" aria-label="Revoir depuis le début" data-ta="aria-label:jour.debut"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.200-5.100M17.500 3v4.300h-4.300"/></svg></button><span class="temps" aria-hidden="true"><i></i></span><button type="button" id="film-plein" aria-label="Plein écran" data-ta="aria-label:jour.plein"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/></svg></button></div>
+    </figure>
+  </div>
+  <div class="epingle">
+    <div class="large etapes">
+      <ol class="rail" aria-label="Moments de la journée" data-ta="aria-label:jour.rail"><li class="fil" aria-hidden="true"><i></i></li>
+        <li><button type="button" aria-current="step"><span data-t="jour.r1">Le dock</span></button></li><li><button type="button"><span data-t="jour.r2">Les réglages</span></button></li><li><button type="button"><span data-t="jour.r3">Le bureau</span></button></li><li><button type="button"><span data-t="jour.r4">Les cours</span></button></li><li><button type="button"><span data-t="jour.r5">Les règles</span></button></li></ol>
+      <div class="cadre verre" aria-hidden="true"></div>
 
-<h2>Et aussi</h2>
-<dl>
-<dt>Dock</dt><dd>Loupe, dossiers, pastilles, aperçu des fenêtres, menus de l'app active, une action au choix pour chaque clic.</dd>
-<dt>Fenêtres</dt><dd>Moitiés, tiers, zones, dispositions enregistrées, retour en arrière.</dd>
-<dt>Cours</dt><dd>Emploi du temps, rendus, fiches de révision, paquets Anki, calculs d'électricité, incertitudes.</dd>
-<dt>Son et captures</dt><dd>Volume et égaliseur par app, longues captures, bibliothèque de captures.</dd>
-<dt>Assistant</dt><dd>Il comprend une demande en français et propose la bonne commande. Tout se passe sur le Mac.</dd>
-<dt>Code</dt><dd>État des dépôts Git, serveurs ouverts sur le Mac, liens <code>bulle://</code>, commande de terminal, extensions isolées.</dd>
-</dl>
-<h2>Vie privée</h2>
-<p>Pas de compte, pas de statistiques. Chaque accès au réseau est noté dans un journal que tu peux lire, et un réglage coupe tout.</p>
-<h2>Installer</h2>
-<ol>
-<li>Télécharge le fichier <code>.dmg</code> dans la <a href="https://github.com/nathanmourat/Bulle/releases/latest">dernière version</a>, ouvre-le et glisse Bulle dans Applications.</li>
-<li>À la première ouverture, macOS la bloque, car elle n'est pas vérifiée par Apple : cela demande un compte développeur payant.</li>
-<li>Va dans Réglages Système, Confidentialité et sécurité, puis « Ouvrir quand même ».</li>
-</ol>
-<p>Les versions suivantes s'installent depuis Bulle, en un clic. Tu peux aussi la compiler toi-même, sans Xcode :</p>
-<pre>git clone https://github.com/nathanmourat/Bulle.git
+      <article class="etape"><div class="mots">
+        <h3 data-t="jour.1t">Ouvrir ses apps et ranger ses fenêtres</h3>
+        <p data-t="jour.1p">La loupe suit le curseur au rythme de l'écran, c'est-à-dire jusqu'à 120 images par seconde. Les apps se rangent dans des groupes, et les dossiers montrent leur contenu au-dessus du dock en se mettant à jour tout seuls. Un profil « Cours » peut prendre la place du profil « Perso » selon l'heure, le jour ou le réseau Wi-Fi, et chaque écran peut avoir son propre dock.</p>
+        <dl class="gestes"><div><dt><span class="touches"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>F</kbd></span></dt><dd data-t="jour.1a">ouvre sous le curseur les menus de l'app active (Fichier, Édition, Présentation)</dd></div><div><dt><span class="touches"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>←</kbd></span></dt><dd data-t="jour.1b">place la fenêtre sur la moitié gauche ; les autres flèches, puis U, I, J et K, donnent les autres moitiés et les quarts</dd></div><div><dt><span class="touches"><kbd>⌥</kbd><kbd>⇥</kbd></span></dt><dd data-t="jour.1c">passe d'une fenêtre à l'autre, et une disposition enregistrée remet chacune à sa place</dd></div></dl>
+      </div><div class="vue v1">
+        <button type="button" class="photo large-p" data-p="0"><img src="./images/dock.gif" width="900" height="170" loading="lazy" decoding="async" alt="La loupe du dock suit le curseur et soulève la barre de verre" data-ta="alt:jour.i.dock"></button>
+        <button type="button" class="photo" data-p="26"><img src="./images/reglages.png" width="1200" height="880" loading="lazy" decoding="async" alt="Les réglages de l'apparence du dock : forme, matière du verre, dégradé, arête, icônes" data-ta="alt:jour.i.reglages"></button>
+        <button type="button" class="photo" data-p="38"><img src="./images/themes.jpg" width="1000" height="882" loading="lazy" decoding="async" alt="La bibliothèque de thèmes : Minuit, Givre, Lagon, Coucher de soleil et les autres" data-ta="alt:jour.i.themes"></button>
+        <button type="button" class="photo nue" data-p="-26"><img src="./images/fenetres.png" width="742" height="1158" loading="lazy" decoding="async" alt="La page Fenêtres : dix places possibles avec leur raccourci, et les dispositions enregistrées" data-ta="alt:jour.i.fenetres"></button>
+      </div></article>
+
+      <article class="etape"><div class="mots">
+        <h3 data-t="jour.2t">Régler la batterie, le réseau et le son</h3>
+        <p data-t="jour.2p">Un clic sur l'heure ouvre le centre de contrôle. La page Batterie donne le pourcentage exact, le temps restant, la puissance en watts, le nombre de cycles et la courbe des dernières 24 h. Bulle prévient également à 80 % de charge pour ménager la batterie. La page Wi-Fi connecte d'un clic, avec le débit en direct et les VPN de macOS juste dessous.</p>
+        <dl class="gestes"><div><dt><span class="touches"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>Espace</kbd></span></dt><dd data-t="jour.2a">ouvre le centre de contrôle au clavier</dd></div><div><dt><span class="touches"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>H</kbd></span></dt><dd data-t="jour.2b">connecte le casque favori, celui qui porte une étoile dans la page Bluetooth</dd></div><div><dt data-t="jour.2k">Son</dt><dd data-t="jour.2c">chaque app qui joue a son propre curseur de volume et son propre égaliseur, qui permet par exemple de baisser la musique sans toucher à l'appel en cours</dd></div></dl>
+      </div><div class="vue v2">
+        <button type="button" class="photo nue" data-p="-16"><img src="./images/centre.png" width="742" height="1182" loading="lazy" decoding="async" alt="Le centre de contrôle : Wi-Fi, Bluetooth, musique, minuteurs, luminosité et volume" data-ta="alt:jour.i.centre"></button>
+        <button type="button" class="photo nue" data-p="20"><img src="./images/batterie.png" width="742" height="1158" loading="lazy" decoding="async" alt="La page Batterie : 86 %, courbe sur 24 heures, puissance, capacité et 48 cycles" data-ta="alt:jour.i.batterie"></button>
+        <button type="button" class="photo" data-p="44"><img src="./images/egaliseur.jpg" width="1120" height="760" loading="lazy" decoding="async" alt="L'égaliseur à dix bandes, de 32 Hz à 16 kHz" data-ta="alt:jour.i.egaliseur"></button>
+      </div></article>
+
+      <article class="etape"><div class="mots">
+        <h3 data-t="jour.3t">Garder l'essentiel sur le bureau</h3>
+        <p data-t="jour.3p">Les widgets se posent où tu veux : horloge, agenda avec un bouton qui permet de rejoindre la visio, notes, météo sur cinq jours, mesures du Mac. Un widget peut aussi afficher une image ou un GIF.</p>
+        <dl class="gestes"><div><dt><span class="touches"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>W</kbd></span></dt><dd data-t="jour.3a">affiche ou masque tous les widgets</dd></div><div><dt data-t="jour.3k">Formats</dt><dd data-t="jour.3b">GIF, PNG animé, JPEG, HEIC, WebP, SVG, PDF et TIFF</dd></div><div><dt data-t="jour.3l">Au repos</dt><dd data-t="jour.3c">une animation s'arrête dès qu'une fenêtre la recouvre</dd></div></dl>
+      </div><div class="vue v3">
+        <button type="button" class="photo large-p" data-p="0"><img src="./images/widgets.jpg" width="1200" height="626" loading="lazy" decoding="async" alt="Neuf widgets : heure, villes, lune, formule, progression, habitudes, eau, minuteur et citation" data-ta="alt:jour.i.widgets"></button>
+        <button type="button" class="photo" data-p="36"><img src="./images/galerie.jpg" width="1280" height="1240" loading="lazy" decoding="async" alt="La galerie de widgets : image, horloge, agenda, note, calendrier, météo, compte à rebours, rappels, minuteur, batteries, processeur, débit" data-ta="alt:jour.i.galerie"></button>
+      </div></article>
+
+      <article class="etape"><div class="mots">
+        <h3 data-t="jour.4t">Avancer dans ses projets et ses cours</h3>
+        <p data-t="jour.4p">Une tâche s'écrit en une phrase, et Bulle en tire l'échéance, la durée, la priorité et le projet. Ensuite, elle propose des séances dans les trous de l'agenda, et rien n'est écrit sans ton accord. Pour réviser, les fiches se lisent au clavier au-dessus du dock, avec les paquets Anki (<code>.apkg</code>) en lecture comme en création.</p>
+        <dl class="gestes"><div><dt><span class="touches"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></span></dt><dd data-t="jour.4a">copie le texte d'une zone de l'écran, même dans une vidéo ou un PDF scanné ; une autre commande envoie un tableau affiché vers Excel</dd></div><div><dt data-t="jour.4k">Sciences</dt><dd data-t="jour.4b">diagramme de Bode, circuit de chauffage, puissance en triphasé, section de câble, incertitudes, tableau périodique</dd></div></dl>
+      </div><div class="vue v4">
+        <button type="button" class="photo large-p" data-p="0"><img src="./images/projets.jpg" width="1720" height="1240" loading="lazy" decoding="async" alt="Un diagramme de Gantt avec cinq tâches de décembre à janvier" data-ta="alt:jour.i.projets"></button>
+        <button type="button" class="photo" data-p="24"><img src="./images/bode.jpg" width="1200" height="1050" loading="lazy" decoding="async" alt="Un diagramme de Bode, gain et phase d'un système du second ordre" data-ta="alt:jour.i.bode"></button>
+        <button type="button" class="photo" data-p="40"><img src="./images/chauffage.jpg" width="1200" height="1091" loading="lazy" decoding="async" alt="Le calcul d'un circuit de chauffage : débit de 0,873 mètre cube par heure et vitesse selon le diamètre" data-ta="alt:jour.i.chauffage"></button>
+        <button type="button" class="photo" data-p="56"><img src="./images/elements.jpg" width="1200" height="746" loading="lazy" decoding="async" alt="Le tableau périodique des éléments" data-ta="alt:jour.i.elements"></button>
+      </div></article>
+
+      <article class="etape"><div class="mots">
+        <h3 data-t="jour.5t">Laisser Bulle faire à ta place, sans écrire de code</h3>
+        <p data-t="jour.5p">Une règle se monte avec des blocs dans trois colonnes : Quand, Seulement si, Faire. Par exemple, quand le Mac se réveille, seulement entre 6 h et 10 h et sur secteur, Bulle ouvre « Ma journée » puis affiche un message. L'assistant comprend une demande en français, propose la bonne commande et travaille entièrement sur le Mac.</p>
+        <dl class="gestes"><div><dt data-t="jour.5k">Coffre</dt><dd data-t="jour.5a">les notes secrètes sont chiffrées dans <code>coffre.bulle</code>, qui s'ouvre avec Touch ID ou une phrase de secours</dd></div><div><dt data-t="jour.5l">Code</dt><dd data-t="jour.5b">état des dépôts Git, serveurs locaux, liens <code>bulle://</code>, et extensions JavaScript isolées, c'est-à-dire sans réseau ni accès aux fichiers</dd></div></dl>
+      </div><div class="vue v5">
+        <button type="button" class="photo large-p" data-p="0"><img src="./images/regles.jpg" width="1960" height="1320" loading="lazy" decoding="async" alt="L'éditeur de règles et ses trois colonnes : Quand, Seulement si, Faire" data-ta="alt:jour.i.regles"></button>
+        <button type="button" class="photo nue carree" data-p="34"><img src="./images/assistant.png" width="1080" height="1160" loading="lazy" decoding="async" alt="La recherche propose de demander à Bulle : coupe mon micro" data-ta="alt:jour.i.assistant"></button>
+      </div></article>
+    </div>
+  </div>
+</section>
+
+<section id="recherche" aria-labelledby="rech-titre">
+  <div class="large plan">
+    <div class="entete" data-r>
+      <h2 id="rech-titre" data-t="rech.titre">La recherche, à essayer dans cette page</h2>
+      <p data-t="rech.intro">Dans l'app, <span class="touches"><kbd>⇧</kbd><kbd>⌥</kbd><kbd>Espace</kbd></span> ouvre un champ unique, qui permet d'ouvrir une app ou un fichier, mais également de calculer avec des unités, de lancer un minuteur ou de noter une tâche en une phrase.</p>
+      <p class="note" data-t="rech.limite">Ici, les calculs et les minuteurs marchent pour de vrai, et le raccourci t'amène au champ. La page ne voit ni tes apps ni tes fichiers&nbsp;: elle cherche donc dans douze apps de macOS et une cinquantaine de commandes de Bulle, sur les 366 de l'app.</p>
+      <p class="note" data-t="rech.langue">Les dates et les durées s'écrivent en français, par exemple «&nbsp;vendredi 17h&nbsp;» ou «&nbsp;pendant 2h&nbsp;».</p>
+    </div>
+
+    <div class="exemples" id="rech-exemples" role="group" aria-label="Exemples à essayer" data-ta="aria-label:rech.exemples" data-r>
+      <div class="groupe" role="group" aria-labelledby="rech-g1">
+        <h3 id="rech-g1" data-t="rech.g.calcul">Calculer</h3>
+        <button class="puce mono" type="button" data-t="rech.e.puissance">230 V * 16 A en kW</button>
+        <button class="puce mono" type="button" data-t="rech.e.pulsation">2 * pi * 50</button>
+        <button class="puce mono" type="button" data-t="rech.e.parentheses">2(3+4)^2</button>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="rech-g2">
+        <h3 id="rech-g2" data-t="rech.g.convertir">Convertir</h3>
+        <button class="puce mono" type="button" data-t="rech.e.energie">5 kWh en MJ</button>
+        <button class="puce mono" type="button" data-t="rech.e.temperature">100 °C en °F</button>
+        <button class="puce mono" type="button" data-t="rech.e.devise">100 eur en usd</button>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="rech-g3">
+        <h3 id="rech-g3" data-t="rech.g.journee">Organiser sa journée</h3>
+        <button class="puce mono" type="button" data-t="rech.e.minuteur">12 min pâtes</button>
+        <button class="puce mono" type="button" data-t="rech.e.pomodoro">pomodoro</button>
+        <button class="puce mono" type="button" data-t="rech.e.tache">tâche Rapport vendredi 17h pendant 2h !! #Stage</button>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="rech-g4">
+        <h3 id="rech-g4" data-t="rech.g.suite">Enchaîner et chercher</h3>
+        <button class="puce mono" type="button" data-t="rech.e.suite">notes de cours &gt; majuscules &gt; copier</button>
+        <button class="puce mono" type="button" data-t="rech.e.site">yt filtre passe-bas</button>
+      </div>
+    </div>
+
+    <div class="cadre" data-r>
+      <div class="verre flou fenetre" id="rech-fenetre" role="group" aria-label="Démonstration de la recherche" data-ta="aria-label:rech.nom" tabindex="-1">
+        <div class="champ tuile">
+          <svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+          <input id="rech-champ" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rech-liste" aria-label="Rechercher" placeholder="Rechercher" data-ta="aria-label:rech.champ;placeholder:rech.champ" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="299">
+          <button class="vider" id="rech-vider" type="button" aria-label="Vider le champ" data-ta="aria-label:rech.vider" hidden><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+        </div>
+
+        <div class="filtres" id="rech-filtres" role="group" aria-label="Filtres de fichiers" data-ta="aria-label:rech.filtres" hidden>
+          <button class="puce" type="button" aria-pressed="false" data-filtre="pdf">PDF</button>
+          <button class="puce" type="button" aria-pressed="false" data-filtre="images" data-t="rech.f.images">Images</button>
+          <button class="puce" type="button" aria-pressed="false" data-filtre="dossiers" data-t="rech.f.dossiers">Dossiers</button>
+          <button class="puce" type="button" aria-pressed="false" data-filtre="documents" data-t="rech.f.documents">Documents</button>
+          <button class="puce" type="button" aria-pressed="false" data-filtre="semaine" data-t="rech.f.semaine">Cette semaine</button>
+          <button class="puce" type="button" aria-pressed="false" data-filtre="contenu" data-t="rech.f.contenu">Contenu</button>
+        </div>
+
+        <div class="zone" id="rech-zone">
+          <ul id="rech-liste" role="listbox" aria-label="Résultats" data-ta="aria-label:rech.resultats"></ul>
+          <dl class="decoupe" id="rech-tache" hidden>
+            <div class="tuile" data-cle="titre"><dt data-t="rech.t.titre">Titre</dt><dd></dd><dd class="mono lu"></dd></div>
+            <div class="tuile" data-cle="echeance"><dt data-t="rech.t.echeance">Échéance</dt><dd></dd><dd class="mono lu"></dd></div>
+            <div class="tuile" data-cle="duree"><dt data-t="rech.t.duree">Durée</dt><dd></dd><dd class="mono lu"></dd></div>
+            <div class="tuile" data-cle="priorite"><dt data-t="rech.t.priorite">Priorité</dt><dd></dd><dd class="mono lu"></dd></div>
+            <div class="tuile" data-cle="projet"><dt data-t="rech.t.projet">Projet</dt><dd></dd><dd class="mono lu"></dd></div>
+          </dl>
+          <ol class="chaine" id="rech-suite" aria-label="Étapes" data-ta="aria-label:rech.etapes" hidden></ol>
+          <p class="dit" id="rech-dit" hidden></p>
+        </div>
+
+        <div class="minuteurs" id="rech-minuteurs" role="group" aria-label="Minuteurs en cours" data-ta="aria-label:rech.minuteurs" hidden></div>
+        <p class="message" id="rech-message" aria-hidden="true"></p>
+        <div class="pied">
+          <button class="tuile" type="button" data-pied="copies" aria-label="Presse-papiers" data-ta="aria-label:rech.p.copies"><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1.5" fill="currentColor"/><rect x="8.5" y="3" width="7" height="4" rx="1.5" fill="currentColor"/></svg></button>
+          <span class="touches-aide note" data-t="rech.clavier"><kbd>↑</kbd> <kbd>↓</kbd> choisir, <kbd>↩︎</kbd> valider, <kbd>esc</kbd> vider</span>
+          <button class="tuile" type="button" data-pied="wifi" aria-label="Wi-Fi"><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 10a13 13 0 0 1 18 0M6.3 13.500a8.3 8.3 0 0 1 11.4 0"/><circle cx="12" cy="17.5" r="1.3" fill="currentColor"/></svg></button>
+          <button class="tuile" type="button" data-pied="reglages" aria-label="Réglages" data-ta="aria-label:rech.p.reglages"><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5" stroke-width="3.4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.600l2.2 2.200M16.2 16.200l2.2 2.200M5.6 18.400l2.2-2.200M16.2 7.800l2.2-2.2" stroke-width="3"/></svg></button>
+          <button class="tuile" type="button" data-pied="verrou" aria-label="Verrouiller" data-ta="aria-label:rech.p.verrou"><svg class="sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5" fill="currentColor"/><path d="M8.5 10.500V7.500a3.5 3.5 0 0 1 7 0v3"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <noscript><p class="note">Sans JavaScript, cette démonstration ne répond pas.</p></noscript>
+  </div>
+</section>
+
+<section id="fonctions" aria-labelledby="fon-titre">
+  <div class="large">
+    <div class="entete" data-r>
+      <h2 id="fon-titre" data-t="fon.titre">Les raccourcis, puis les fonctions</h2>
+      <p data-t="fon.intro">Chaque raccourci se voit ici avant d'installer Bulle. Survole une ligne, touche-la ou tape la combinaison sur ton propre clavier&nbsp;: les touches s'enfoncent et le petit écran montre ce qui se passe. Ensuite, un explorateur présente ce que fait l'app, avec une phrase qui dit à quoi sert chaque fonction.</p>
+    </div>
+
+    <!-- 1. Le clavier et son petit écran. Les deux sont des dessins : la liste dit la même chose aux lecteurs d'écran. -->
+    <div class="verre plateau" id="fon-plateau" data-r>
+      <div class="socle" aria-hidden="true"><div class="clavier" id="fon-clavier"></div></div>
+
+      <div class="ecran" id="fon-ecran" aria-hidden="true">
+        <div class="fon-barre"><b data-t="fon.ec.app">Notes</b><span data-t="fon.ec.barre">Fichier &ensp; Édition &ensp; Présentation</span><i>13:10</i></div>
+        <div class="zone">
+          <div class="wid paysage" data-vues="widgets bureau"><svg viewBox="0 0 110 70" preserveAspectRatio="xMidYMid slice"><circle cx="78" cy="24" r="11" fill="var(--jaune)"/><path d="M0 70V48l24-20 20 17 17-12 49 37Z" fill="var(--indigo)"/><path d="M0 70V58l34-14 30 15 22-9 24 11v9Z" fill="var(--halo-3)"/></svg></div>
+          <div class="wid fon-rond" data-vues="widgets bureau"><i></i><b>GIF</b></div>
+          <div class="wid heure" data-vues="widgets bureau"><b>13:10</b><span data-t="fon.ec.jour">Sam. 26 déc.</span></div>
+          <div class="fichiers"><span></span><span></span></div>
+          <div class="fen b" id="fon-fen-b"><header><i></i><i></i><i></i><b id="fon-fen-app"></b></header><div class="page"><u></u><u></u><u></u><s></s><u></u><u></u></div></div>
+          <div class="fen a" id="fon-fen-a"><header><i></i><i></i><i></i><b data-t="fon.ec.titre">Compte rendu</b></header><div class="page"><u></u><u></u><p><span data-t="fon.ec.phrase">La puissance d'un panneau baisse quand il chauffe.</span><em class="fon-cadre" data-vues="texte"></em></p><u></u><u></u><u></u></div></div>
+        </div>
+        <div class="petitdock" id="fon-dock"></div>
+        <div class="pan lanceur" data-vues="recherche presse">
+          <div class="champs"><span data-sym="loupe"></span><b data-vues="recherche" data-t="fon.ec.requete">note</b><b class="pale" data-vues="presse" data-t="fon.ec.copies">Rechercher dans le presse-papiers</b></div>
+          <ul data-vues="recherche"><li><span data-app="notes"></span><b data-t="fon.ec.r1">Notes</b></li><li><span data-sym="note"></span><b data-t="fon.ec.r2">Note rapide</b></li><li><span data-app="dossier"></span><b data-t="fon.ec.r3">notes de cours</b></li></ul>
+          <ul data-vues="presse"><li><span data-sym="texte"></span><b data-t="fon.ec.c1">Réunion lundi à 14&nbsp;h</b></li><li><span data-sym="texte"></span><b>P = √3 · U · I · cos φ</b></li><li><span class="couleur"></span><b>#F9A97C</b></li><li><span data-app="photos"></span><b data-t="fon.ec.c2">Image copiée</b></li></ul>
+        </div>
+        <div class="pan controles" data-vues="controle note">
+          <div class="tuiles" data-vues="controle"><span class="long oui"><i data-sym="wifi"></i>Wi-Fi</span><span class="long oui"><i data-sym="bluetooth"></i>Bluetooth</span><span><i data-sym="agenda"></i></span><span><i data-sym="note"></i></span><span><i data-sym="fenetres"></i></span><span><i data-sym="minuteur"></i></span><span class="jauge"><i data-sym="soleil"></i></span><span class="jauge basse"><i data-sym="son"></i></span><span><i data-sym="cadenas"></i></span><span><i data-sym="lune"></i></span><span><i data-sym="relance"></i></span><span><i data-sym="arret"></i></span></div>
+          <div class="bloc" data-vues="note"><b data-t="fon.ec.note">Note</b><p data-t="fon.ec.notes">Demander la salle<br>Rendre le TP jeudi</p></div>
+        </div>
+        <div class="pan liste" data-vues="menus"><b data-t="fon.ec.m1">Fichier</b><b data-t="fon.ec.m2">Édition</b><b data-t="fon.ec.m3">Présentation</b><b data-t="fon.ec.m4">Fenêtre</b><b data-t="fon.ec.m5">Aide</b><hr><b data-t="fon.ec.m6">Menu Pomme</b></div>
+        <div class="pan choix" id="fon-choix" data-vues="selecteur"><em></em><span><svg viewBox="0 0 40 26"><path d="M4 7h20M4 12h32M4 17h26"/></svg><b data-t="fon.ec.titre">Compte rendu</b></span><span><svg viewBox="0 0 40 26"><path d="M4 21 13 9l7 7 6-5 10 10"/></svg><b data-t="fon.ec.s2">Photos</b></span><span><svg viewBox="0 0 40 26"><path d="M5 6h30v15H5zM5 11h30M15 11v10M25 11v10"/></svg><b data-t="fon.ec.s3">Calendrier</b></span></div>
+        <div class="ile" id="fon-ile" data-vues="ile texte"><span></span><b></b></div>
+        <svg class="fleche" data-vues="menus" viewBox="0 0 16 22"><path d="M1.500 1.500v16l4-3.700 2.600 6.200 2.900-1.200-2.600-6h5.600Z"/></svg>
+      </div>
+
+      <div class="legende">
+        <span class="touches" id="fon-touches" aria-hidden="true"><kbd class="enfonce">⇧</kbd><kbd class="enfonce">⌥</kbd><kbd class="enfonce">Espace</kbd></span>
+        <p><strong id="fon-nom">Recherche</strong> <span id="fon-effet">La recherche s'ouvre à gauche du dock, prête à recevoir ce que tu tapes. Le même raccourci la referme.</span></p>
+        <button class="bouton petit" type="button" id="fon-dispo">Passer en QWERTY</button>
+      </div>
+    </div>
+
+    <div class="tete" data-r>
+      <h3 id="fon-rac-titre" data-t="fon.rac.titre">Tous les raccourcis</h3>
+      <label class="champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg><input type="search" id="fon-rac-champ" aria-controls="fon-rac-liste" autocomplete="off" spellcheck="false" placeholder="moitié, micro, V…" aria-label="Filtrer les raccourcis" data-ta="placeholder:fon.rac.ex;aria-label:fon.rac.champ"></label>
+      <p class="note" id="fon-rac-nombre" role="status"></p>
+    </div>
+    <ul class="raccourcis" id="fon-rac-liste" role="listbox" aria-labelledby="fon-rac-titre"></ul>
+    <p class="note precision" data-t="fon.rac.note">Tous se changent dans <strong>Réglages &gt; Raccourcis</strong>, et les lettres suivent la disposition de ton clavier, AZERTY compris. Placer une fenêtre ou ouvrir les menus d'une app demande l'autorisation Accessibilité de macOS. Si une combinaison ne répond pas ici, une autre app ou le navigateur l'utilise sans doute déjà.</p>
+
+    <!-- 2. L'explorateur. -->
+    <div class="tete seconde" data-r>
+      <h3 id="fon-exp-titre" data-t="fon.exp.titre">104&nbsp;fonctions en huit catégories</h3>
+      <p data-t="fon.exp.intro">Le champ cherche dans toutes les catégories à la fois, avec ou sans accents. La plupart des fonctions qui changent le comportement du Mac sont éteintes au départ. Les raccourcis, l'historique des copies, les alertes et le passage du son sur le casque sont déjà allumés, et chacun se coupe dans les réglages.</p>
+      <label class="champ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg><input type="search" id="fon-exp-champ" autocomplete="off" spellcheck="false" placeholder="batterie, Anki, clic…" aria-label="Chercher une fonction" data-ta="placeholder:fon.exp.ex;aria-label:fon.exp.champ"></label>
+      <p class="note" id="fon-exp-nombre" role="status"></p>
+    </div>
+    <div class="explorateur" id="fon-explorateur">
+      <div class="onglets" role="tablist" aria-label="Catégories de fonctions" data-ta="aria-label:fon.exp.onglets"><span class="glisse" aria-hidden="true"></span><button type="button" role="tab" id="fon-o-dock" aria-controls="fon-p-dock" aria-selected="true" data-t="fon.cat.dock">Dock</button><button type="button" role="tab" id="fon-o-controle" aria-controls="fon-p-controle" aria-selected="false" data-t="fon.cat.controle">Centre de contrôle</button><button type="button" role="tab" id="fon-o-recherche" aria-controls="fon-p-recherche" aria-selected="false" data-t="fon.cat.recherche">Recherche et calculs</button><button type="button" role="tab" id="fon-o-fenetres" aria-controls="fon-p-fenetres" aria-selected="false" data-t="fon.cat.fenetres">Fenêtres</button><button type="button" role="tab" id="fon-o-travail" aria-controls="fon-p-travail" aria-selected="false" data-t="fon.cat.travail">Travail et cours</button><button type="button" role="tab" id="fon-o-widgets" aria-controls="fon-p-widgets" aria-selected="false" data-t="fon.cat.widgets">Widgets</button><button type="button" role="tab" id="fon-o-auto" aria-controls="fon-p-auto" aria-selected="false" data-t="fon.cat.auto">Automatisation et code</button><button type="button" role="tab" id="fon-o-acces" aria-controls="fon-p-acces" aria-selected="false" data-t="fon.cat.acces">Accessibilité</button></div>
+      <div id="fon-panneaux">
+        <div role="tabpanel" id="fon-p-dock" aria-labelledby="fon-o-dock" tabindex="0"></div>
+        <div role="tabpanel" id="fon-p-controle" aria-labelledby="fon-o-controle" tabindex="0" hidden></div>
+        <div role="tabpanel" id="fon-p-recherche" aria-labelledby="fon-o-recherche" tabindex="0" hidden></div>
+        <div role="tabpanel" id="fon-p-fenetres" aria-labelledby="fon-o-fenetres" tabindex="0" hidden></div>
+        <div role="tabpanel" id="fon-p-travail" aria-labelledby="fon-o-travail" tabindex="0" hidden></div>
+        <div role="tabpanel" id="fon-p-widgets" aria-labelledby="fon-o-widgets" tabindex="0" hidden></div>
+        <div role="tabpanel" id="fon-p-auto" aria-labelledby="fon-o-auto" tabindex="0" hidden></div>
+        <div role="tabpanel" id="fon-p-acces" aria-labelledby="fon-o-acces" tabindex="0" hidden></div>
+      </div>
+      <div id="fon-resultats" hidden></div>
+    </div>
+    <noscript><p>Sans JavaScript, le clavier et l'explorateur restent vides. Les fonctions sont toutes dans le <a href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md">catalogue</a> et les raccourcis dans le <a href="https://github.com/nathanmourat/Bulle#raccourcis-clavier">README</a>.</p><p lang="en">Without JavaScript, the keyboard and the explorer stay empty. Every feature is in the <a href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md">catalogue</a> (in French), and the shortcuts are in the <a href="https://github.com/nathanmourat/Bulle#raccourcis-clavier">README</a>.</p></noscript>
+
+    <div class="fon-suite" data-r>
+      <p data-t="fon.suite">Ces 104&nbsp;fonctions sont un résumé. Le catalogue complet donne les 461&nbsp;réglages et les 366&nbsp;commandes de recherche, avec une explication quand le nom ne suffit pas.</p>
+      <a class="bouton" href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md" data-t="fon.suite.catalogue">Ouvrir le catalogue</a>
+      <a class="lien" href="https://github.com/nathanmourat/Bulle" data-t="fon.suite.depot">Voir le dépôt sur GitHub</a>
+    </div>
+  </div>
+</section>
+
+<section id="legerete" aria-labelledby="leg-titre">
+  <div class="large">
+    <header class="entete" data-r>
+      <h2 id="leg-titre" data-t="leg.titre">La mémoire et le processeur que Bulle utilise</h2>
+      <p data-t="leg.intro">Un dock reste ouvert toute la journée, donc chaque mégaoctet et chaque réveil du processeur finissent par compter. Les mesures de cette partie ont été prises sur la version 4.0, avec un MacBook Air à puce Apple et 16&nbsp;Go de mémoire. Sur un autre Mac, elles peuvent donc changer.</p>
+    </header>
+
+    <!-- Banc de mesure : chaque chiffre est dessiné à l'échelle. -->
+    <div class="verre banc" data-r>
+      <article class="tuile ouv" id="leg-ouv">
+        <h3 data-t="leg.ouv.t">Ouverte en moins d'une demi-seconde</h3>
+        <p data-t="leg.ouv.p">Trois essais ont donné de 0,40 à 0,48&nbsp;s entre le lancement et le moment où Bulle est prête. Ce petit dock s'ouvre en 0,48&nbsp;s, c'est-à-dire au rythme réel de l'essai le plus lent.</p>
+        <div class="scene" aria-hidden="true">
+          <div class="mini" id="leg-mini"><i style="--c:var(--cyan)"></i><i style="--c:var(--jaune)"></i><i style="--c:var(--vert)"></i><i style="--c:var(--indigo)"></i><i style="--c:var(--halo-2)"></i><i style="--c:var(--halo-1)"></i><b class="mono">9:41</b></div>
+        </div>
+        <div class="chrono" aria-hidden="true">
+          <div class="piste"><span class="tete" id="leg-tete"></span><span class="fourchette"></span></div>
+          <div class="echelle mono"><span>0</span><span class="min" data-t="leg.ouv.min">0,40</span><span class="max" data-t="leg.ouv.max">0,48&nbsp;s</span></div>
+        </div>
+        <div class="bas">
+          <span class="lu mono" id="leg-temps">0,48&nbsp;s</span>
+          <button type="button" class="bouton petit" id="leg-rejoue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1L4.500 9.500"/><path d="M4.500 4.800v4.700h4.700"/></svg>
+            <span data-t="leg.ouv.b">Rejouer l'ouverture</span>
+          </button>
+        </div>
+      </article>
+
+      <article class="tuile cpu leg-attend">
+        <svg class="leg-cases" viewBox="0 0 200 100" role="img" aria-label="Grille de 200 cases dont une seule est allumée" data-ta="aria-label:leg.cpu.a">
+          <defs><pattern id="leg-case" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="2"/></pattern></defs>
+          <rect width="200" height="100" fill="url(#leg-case)"/>
+          <g class="lueur"><rect class="haut" x="131" y="61" width="8" height="8" rx="2"/><rect class="plein" x="131" y="65.800" width="8" height="3.200" rx="1.400"/></g>
+        </svg>
+        <h3 data-t="leg.cpu.t">Au repos, une case sur 200</h3>
+        <p data-t="leg.cpu.p">La grille entière représente un seul cœur du processeur. La case allumée vaut 0,5&nbsp;% de ce cœur, la valeur la plus haute relevée au repos. La plus basse, 0,2&nbsp;%, n'en remplit que la partie vive, en bas de la case.</p>
+      </article>
+
+      <article class="mem leg-attend">
+        <div>
+          <h3 data-t="leg.mem.t">108&nbsp;Mo pour le dock seul</h3>
+          <p data-t="leg.mem.p">À l'échelle des 16&nbsp;Go de la machine d'essai, cela fait un trait si fin (environ 0,7&nbsp;%) qu'il faut une loupe pour le voir. L'outil <code>leaks</code>, qui cherche la mémoire qu'une app prend sans jamais la rendre, n'a trouvé aucune fuite.</p>
+        </div>
+        <div class="regle" role="img" aria-label="108&nbsp;Mo sur une règle de 16&nbsp;Go, vus à travers une loupe" data-ta="aria-label:leg.mem.a">
+          <div class="mesure">
+            <div class="jauge"><i></i></div>
+            <div class="lentille"><div class="leg-loin"><i></i></div></div>
+            <span class="fois mono">×&nbsp;10</span>
+          </div>
+          <div class="bornes mono"><span data-t="leg.mem.min">108&nbsp;Mo</span><span data-t="leg.mem.max">16&nbsp;Go</span></div>
+        </div>
+      </article>
+
+      <article class="tuile gif leg-attend">
+        <h3 data-t="leg.gif.t">Un GIF de 240 images en 800&nbsp;×&nbsp;600</h3>
+        <dl>
+          <div><dt data-t="leg.gif.avec">Converti en vidéo</dt><dd><span class="mono" data-t="leg.gif.v1">+&nbsp;8&nbsp;Mo</span><i style="--v:8"></i></dd></div>
+          <div><dt data-t="leg.gif.sans">Sans la conversion</dt><dd><span class="mono" data-t="leg.gif.v2">+&nbsp;105&nbsp;Mo</span><i class="brut" style="--v:105"></i></dd></div>
+        </dl>
+        <p data-t="leg.gif.p">Les deux barres sont à la même échelle. Bulle convertit une seule fois un GIF aussi long en vidéo, que la puce graphique lit ensuite presque sans mémoire. Ces vidéos restent dans le cache de Bulle, qui ne dépasse pas 400&nbsp;Mo.</p>
+      </article>
+
+      <article class="tuile lou" id="leg-lou">
+        <h3 data-t="leg.lou.t">Jusqu'à 120&nbsp;Hz, seulement quand la loupe bouge</h3>
+        <p data-t="leg.lou.p">La loupe suit le rafraîchissement de l'écran tant que le curseur se déplace, puis tout s'arrête. Passe sur ce dock, ou tire le curseur placé dessous, pour le voir&nbsp;: les icônes cerclées sont redessinées, les autres restent telles quelles, et chaque trait du bas est une image calculée.</p>
+        <svg id="leg-loupe" viewBox="0 0 480 112" aria-hidden="true"></svg>
+        <input type="range" id="leg-rang" min="0" max="100" value="50" aria-label="Déplacer la loupe sur le dock" data-ta="aria-label:leg.lou.a">
+        <p class="leg-dit mono" id="leg-etat"></p>
+        <p class="note" data-t="leg.lou.n">Si «&nbsp;Réduire les animations&nbsp;» est actif dans macOS, Bulle le respecte, et cette page aussi.</p>
+      </article>
+
+      <p class="pied" data-t="leg.pied">Pour lire les valeurs de ton propre Mac, <b>Réglages &gt; Système</b> affiche le processeur et la mémoire de Bulle en direct. Ensuite, la commande <b>«&nbsp;Coût de chaque fonction&nbsp;»</b>, à taper dans la recherche, donne le temps pris par chaque partie de l'app.</p>
+    </div>
+
+    <!-- Les trois principes, chacun avec un schéma qui le fait marcher. -->
+    <div class="principes">
+      <header data-r>
+        <h3 data-t="leg.pri.t">Trois principes derrière ces chiffres</h3>
+        <p data-t="leg.pri.p">Bulle tient en environ 30&nbsp;000 lignes de Swift, sans aucune bibliothèque externe&nbsp;: tout le code de l'app est donc dans le dépôt, où tu peux le lire. Trois règles suivies dans tout le code expliquent l'essentiel de sa légèreté et de sa solidité.</p>
+      </header>
+
+      <article class="verre pulse" id="leg-pulse" data-r>
+        <div>
+          <h4 data-t="leg.pul.t">Un rythme commun pour le dock</h4>
+          <p data-t="leg.pul.p">Une même horloge, <code>Pulse</code>, déclenche les vérifications du dock&nbsp;: fenêtres, document, corbeille et pastilles. Elles tombent donc au même instant (un trait vertical du schéma), ce qui limite les réveils du processeur. Le presse-papiers a son propre relevé, toutes les 0,8&nbsp;s, puis toutes les 2&nbsp;s quand tu ne touches pas le Mac, car macOS n'annonce pas les copies.</p>
+          <div class="onglets" role="tablist" aria-label="État du Mac" data-ta="aria-label:leg.pul.a">
+            <span class="glisse" aria-hidden="true"></span>
+            <button type="button" role="tab" id="leg-o-secteur" aria-controls="leg-p-secteur" aria-selected="true" data-t="leg.pul.o1">Secteur</button>
+            <button type="button" role="tab" id="leg-o-batterie" aria-controls="leg-p-batterie" aria-selected="false" data-t="leg.pul.o2">Batterie</button>
+            <button type="button" role="tab" id="leg-o-veille" aria-controls="leg-p-veille" aria-selected="false" data-t="leg.pul.o3">Verrouillé</button>
+          </div>
+          <div class="dits">
+            <p role="tabpanel" id="leg-p-secteur" aria-labelledby="leg-o-secteur" data-t="leg.pul.p1">Bulle réagit d'abord aux événements de macOS. Un battement toutes les 3&nbsp;s sert de filet de sécurité, et la corbeille comme les pastilles ne sont relues qu'une fois sur deux.</p>
+            <p role="tabpanel" id="leg-p-batterie" aria-labelledby="leg-o-batterie" data-t="leg.pul.p2" hidden>Le mode léger s'active seul sur batterie&nbsp;: le battement passe à 6&nbsp;s, donc deux fois moins de réveils pour ces vérifications.</p>
+            <p role="tabpanel" id="leg-p-veille" aria-labelledby="leg-o-veille" data-t="leg.pul.p3" hidden>Quand le Mac dort ou que l'écran est verrouillé, l'horloge s'arrête complètement. Elle repart au réveil ou au déverrouillage.</p>
+          </div>
+        </div>
+        <figure>
+          <div class="rails" aria-hidden="true">
+            <ul>
+              <li data-t="leg.pul.r1">Place des fenêtres</li>
+              <li data-t="leg.pul.r2">Document de l'app</li>
+              <li data-t="leg.pul.r3">Corbeille</li>
+              <li data-t="leg.pul.r4">Pastilles</li>
+            </ul>
+            <div class="piste-temps" id="leg-piste"></div>
+          </div>
+          <figcaption class="note" id="leg-pul-dit"></figcaption>
+        </figure>
+      </article>
+
+      <article class="verre geo" id="leg-geo" data-r>
+        <h4 data-t="leg.geo.t">La géométrie se calcule à part</h4>
+        <p data-t="leg.geo.p"><code>DockLayout</code> reçoit des nombres (place du curseur, nombre d'icônes, taille, écart) et rend des positions, sans dépendre d'aucune vue. Les tests l'essaient donc sans rien afficher&nbsp;: ils promènent un curseur tous les 7&nbsp;points sur des docks de 3, 12 et 30&nbsp;apps, et vérifient que l'icône sous le curseur est toujours la bonne.</p>
+        <figure>
+          <p class="entree mono" id="leg-entree" aria-hidden="true"></p>
+          <svg id="leg-plan" viewBox="0 0 480 134" aria-hidden="true"></svg>
+          <p class="sortie mono" id="leg-sortie" aria-hidden="true"></p>
+          <figcaption class="note" id="leg-verif"></figcaption>
+        </figure>
+      </article>
+
+      <article class="verre prive" id="leg-prive" data-r>
+        <h4 data-t="leg.prv.t">Les fonctions privées sont facultatives</h4>
+        <p data-t="leg.prv.p">Quelques possibilités passent par des fonctions privées de macOS, qu'une mise à jour peut casser. Bulle les cherche au lancement, et s'il en manque une, seule la fonction liée se désactive. Touche une ligne pour la retirer de macOS dans ce schéma.</p>
+        <ul id="leg-prises">
+          <li><button type="button" role="switch" aria-checked="true"><span><b data-t="leg.prv.f1">Luminosité</b><small class="mono">DisplayServicesSetBrightness</small></span></button></li>
+          <li><button type="button" role="switch" aria-checked="true"><span><b data-t="leg.prv.f2">Fenêtres des autres bureaux</b><small class="mono">CGSCopySpacesForWindows</small></span></button></li>
+          <li><button type="button" role="switch" aria-checked="true"><span><b data-t="leg.prv.f3">Affichage du bureau</b><small class="mono">CoreDockSendNotification</small></span></button></li>
+          <li><button type="button" role="switch" aria-checked="true"><span><b data-t="leg.prv.f4">Verrouillage de l'écran</b><small class="mono">SACLockScreenImmediate</small></span></button></li>
+        </ul>
+        <p class="note" id="leg-prv-dit" aria-live="polite"></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="confiance" aria-labelledby="conf-titre">
+  <div class="large">
+    <header class="entete" data-r>
+      <h2 id="conf-titre" data-t="conf.titre">Ce que Bulle voit, et ce qui sort du Mac</h2>
+      <p data-t="conf.intro">Bulle n'a pas de compte, pas de statistiques et pas de serveur à elle. Elle lit tout de même quelques services publics (les taux de change de la BCE ou la dernière version sur GitHub, par exemple) et peut demander des autorisations à macOS. Cette partie dit lesquels, à quel moment, et comment s'en passer.</p>
+    </header>
+
+    <!-- Panneau d'exemple : le réglage coupe les câbles, le journal le note. -->
+    <div class="verre reseau" id="conf-reseau" data-r>
+      <div class="tuile circuit">
+        <div class="reglage">
+          <label for="conf-coupe" data-t="conf.res.nom">Couper toute connexion de Bulle</label>
+          <button type="button" class="inter" role="switch" id="conf-coupe" aria-checked="false" aria-describedby="conf-coupe-ou"></button>
+          <p class="note" id="conf-coupe-ou" data-t="conf.res.ou">Dans Réglages &gt; Fiabilité et vie privée, éteint au départ</p>
+        </div>
+        <ul class="cables coupables">
+          <li><b class="mono">open-meteo.com</b><span data-t="conf.res.s1">météo de la ville saisie</span></li>
+          <li><b class="mono">meteoalarm.org</b><span data-t="conf.res.s2">vigilance, si un département est choisi</span></li>
+          <li><b class="mono">energy-charts.info</b><span data-t="conf.res.s3">prix de l'électricité, avec son widget</span></li>
+          <li><b class="mono">suggestqueries.google.com</b><span data-t="conf.res.s4">suggestions, si tu les allumes</span></li>
+          <li><b class="mono">github.com</b><span data-t="conf.res.s5">recherche d'une nouvelle version</span></li>
+          <li><b class="mono">ecb.europa.eu</b><span data-t="conf.res.s6">taux de change du jour</span></li>
+        </ul>
+        <p class="note" data-t="conf.res.reste">Le réglage coupe aussi les autres services du tableau plus bas, sauf ceux-ci, que tu lances, programmes ou allumes toi-même&nbsp;:</p>
+        <ul class="cables">
+          <li><b data-t="conf.res.m1">Outils réseau</b><span data-t="conf.res.m1d">test de vitesse, diagnostic, latence, chemin, portail de connexion et appareils du réseau local, à ta demande (le test peut aussi être programmé)</span></li>
+          <li><b data-t="conf.res.m2">Ton navigateur</b><span data-t="conf.res.m2d">quand tu valides une recherche web</span></li>
+          <li><b data-t="conf.res.m3">Tes autres Mac</b><span data-t="conf.res.m3d">sur le réseau local, si le partage est allumé</span></li>
+          <li><b data-t="conf.res.m4">Plans d'Apple</b><span data-t="conf.res.m4d">quand tu tapes l'adresse d'un rappel</span></li>
+          <li><b data-t="conf.res.m5">Homebrew et macOS</b><span data-t="conf.res.m5d">quand tu cherches des mises à jour, et chaque semaine pour Homebrew si tu l'allumes</span></li>
+          <li><b data-t="conf.res.m6">iCloud Drive</b><span data-t="conf.res.m6d">copie de tes réglages, si tu les partages entre tes Mac</span></li>
+        </ul>
+        <p class="bilan" id="conf-res-dit"></p>
+      </div>
+      <div class="carnet">
+        <h3 data-t="conf.jou.t">Un journal que tu peux relire</h3>
+        <p data-t="conf.jou.p">Bulle note ses accès web avec l'heure, l'adresse contactée et la raison, ce qui permet de vérifier par toi-même ce qui sort (les accès qui n'y figurent pas sont cités sous le tableau des services). Le journal s'affiche au même endroit que le réglage, ou avec la commande «&nbsp;Journal en direct&nbsp;» dans la recherche. Il commence à l'ouverture de Bulle et n'est pas écrit sur le disque.</p>
+        <ol class="mono" id="conf-journal"></ol>
+        <p class="note" data-t="conf.jou.n">Panneau d'exemple, dessiné pour cette page&nbsp;: aucun de ces services n'est contacté ici.</p>
+      </div>
+    </div>
+
+    <div class="services">
+      <details class="pli" id="conf-services">
+        <summary data-t="conf.srv.t">Les services possibles, en 18 lignes</summary>
+        <div>
+          <table class="tab">
+            <caption class="sr" data-t="conf.srv.c">Services que Bulle peut contacter, à quel moment et ce qui leur est envoyé</caption>
+            <thead><tr><th scope="col" data-t="conf.srv.k1">Service</th><th scope="col" data-t="conf.srv.k2">Quand</th><th scope="col" data-t="conf.srv.k3">Ce qui est envoyé</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" class="mono">open-meteo.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q1">une ville est saisie pour la météo ou le solaire</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e1">le nom de la ville, puis ses coordonnées</td></tr>
+              <tr><th scope="row" class="mono">ecb.europa.eu</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q2">conversion de devises</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e2">rien, simple lecture des taux</td></tr>
+              <tr><th scope="row" class="mono">github.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q3">recherche d'une nouvelle version, à l'ouverture puis une fois par jour (réglable)&nbsp;; bibliothèques de thèmes et de widgets&nbsp;; widget «&nbsp;dépôt&nbsp;»</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e3">rien, ou le nom du dépôt suivi (avec ton compte GitHub si l'outil <code>gh</code> est installé et que la lecture publique échoue)</td></tr>
+              <tr><th scope="row" class="mono">re.jrc.ec.europa.eu, power.larc.nasa.gov</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q4">calcul de production solaire demandé</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e4">les coordonnées de la ville et la puissance</td></tr>
+              <tr><th scope="row" class="mono">energy-charts.info, opendatasoft.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q5">widgets et mesures d'électricité allumés</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e5">le code du pays</td></tr>
+              <tr><th scope="row" class="mono">meteoalarm.org</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q6">un département est choisi pour la vigilance</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e6">rien&nbsp;: le département reste sur le Mac</td></tr>
+              <tr><th scope="row" class="mono">thesportsdb.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q7">une équipe est suivie</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e7">le nom de l'équipe</td></tr>
+              <tr><th scope="row" class="mono">suggestqueries.google.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q8">suggestions de recherche allumées</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e8">le texte tapé</td></tr>
+              <tr><th scope="row" class="mono">itunes.apple.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q9">recherche des nouvelles versions de tes apps, à la demande ou chaque semaine si tu l'allumes</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e9">le nom technique de chaque app</td></tr>
+              <tr><th scope="row" class="mono">ipinfo.io</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q10">clic sur «&nbsp;Mon adresse IP publique&nbsp;»</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e10">ton adresse, comme pour tout site</td></tr>
+              <tr><th scope="row" class="mono">doi.org</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q11">citation d'un article demandée</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e11">le numéro de l'article</td></tr>
+              <tr><th scope="row" class="mono">1.1.1.1 (Cloudflare)</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q12">suivi de la qualité de connexion allumé, ou diagnostic demandé</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e12">des paquets de mesure vides</td></tr>
+              <tr><th scope="row" class="mono">captive.apple.com</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q13">recherche d'un portail de connexion</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e13">rien, simple lecture</td></tr>
+              <tr><th scope="row" data-t="conf.n14">Flux et adresses que tu ajoutes</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q14">widgets «&nbsp;flux&nbsp;» et «&nbsp;donnée&nbsp;»</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e14">ce que contient l'adresse</td></tr>
+              <tr><th scope="row" data-t="conf.n15">Tes autres Mac</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q15">copies ou messages partagés allumés, sur le réseau local</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e15">le contenu, chiffré avec ton code</td></tr>
+              <tr><th scope="row" data-t="conf.n16">Dépôts Git</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q16">clic sur «&nbsp;Vérifier en ligne&nbsp;»</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e16">ce que Git envoie d'habitude</td></tr>
+              <tr><th scope="row" data-t="conf.n17">Test de vitesse d'Apple</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q17">clic sur le test, ou à l'intervalle que tu choisis</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e17">l'outil <code>networkQuality</code> de macOS fait la mesure</td></tr>
+              <tr><th scope="row" data-t="conf.n18">Site choisi</th><td data-l="Quand" data-ta="data-l:conf.srv.k2" data-t="conf.q18">recherche web validée</td><td data-l="Ce qui est envoyé" data-ta="data-l:conf.srv.k3" data-t="conf.e18">le texte tapé, dans le navigateur</td></tr>
+            </tbody>
+          </table>
+          <p data-t="conf.srv.plus">D'autres accès existent, selon ce que tu allumes ou demandes, et ce tableau ne les compte pas&nbsp;:</p>
+          <ul>
+            <li data-t="conf.srv.x1">la pochette du morceau en cours, lue chez Spotify quand cette app joue&nbsp;;</li>
+            <li data-t="conf.srv.x2">le titre des pages dont tu copies le lien, si tu allumes cette option&nbsp;;</li>
+            <li data-t="conf.srv.x3">l'image d'un widget, quand tu l'ajoutes par son adresse web&nbsp;;</li>
+            <li data-t="conf.srv.x4">l'adresse de mise à jour de tes apps venues d'ailleurs que l'App Store, quand tu cherches leurs nouvelles versions, ou chaque semaine si tu l'allumes&nbsp;;</li>
+            <li data-t="conf.srv.x5">Plans d'Apple, qui reçoit ta position et l'adresse de l'événement pour «&nbsp;Prévenir de l'heure de départ&nbsp;» (éteint au départ), ou l'adresse que tu tapes pour «&nbsp;Rappel en arrivant quelque part…&nbsp;»&nbsp;;</li>
+            <li data-t="conf.srv.x6">la page web que tu choisis pour un widget, rechargée chaque heure&nbsp;;</li>
+            <li data-t="conf.srv.x7">les sites que tu demandes de surveiller, contactés toutes les 5&nbsp;minutes, celui dont tu mesures la latence ou le chemin, et les appareils de ton réseau local quand tu demandes leur liste&nbsp;;</li>
+            <li data-t="conf.srv.x8">Homebrew et la mise à jour de macOS, quand tu cherches des mises à jour. Homebrew est aussi interrogé chaque semaine si tu l'allumes, ou quand tu tapes une commande <code>brew</code> dans la recherche&nbsp;;</li>
+            <li data-t="conf.srv.x9">iCloud Drive, si tu allumes «&nbsp;Partager mes réglages entre mes Mac&nbsp;» (éteint au départ)&nbsp;: Bulle y copie ses réglages, et macOS les envoie à Apple.</li>
+          </ul>
+          <p data-t="conf.srv.muet">Le journal ne montre pas les sites surveillés, les échanges avec tes autres Mac, la copie dans iCloud Drive et la fenêtre du portail de connexion. Il ne montre pas non plus ce que font ton navigateur, tes scripts, Homebrew et les outils de macOS&nbsp;: test de vitesse, diagnostic, suivi de la qualité de connexion, latence, chemin, appareils du réseau local et recherche de mises à jour.</p>
+        </div>
+      </details>
+    </div>
+
+    <!-- Autorisations : tout est éteint au départ, comme dans une Bulle neuve. -->
+    <div class="droits">
+      <header data-r>
+        <h3 data-t="conf.aut.t">Huit autorisations principales, toutes facultatives</h3>
+        <p data-t="conf.aut.p">Chacune débloque une partie précise de l'app. Les interrupteurs de ce tableau servent à comparer&nbsp;: allumé, il met en avant ce que l'autorisation débloque, et éteint, ce qui se passe sans elle. L'état réel de six d'entre elles se lit dans Réglages &gt; Système&nbsp;; pour le Bluetooth et l'enregistrement audio, il faut regarder dans les Réglages Système de macOS. Enfin, macOS peut en demander d'autres au moment où tu te sers de la fonction concernée&nbsp;: micro, caméra, reconnaissance vocale, contacts, contrôle d'une autre app, réseau local ou dossiers personnels.</p>
+      </header>
+      <div class="verre" id="conf-aut" data-r>
+        <p class="bilan"><span id="conf-aut-dit" aria-live="polite">Bulle fonctionne sans aucune autorisation</span><button type="button" class="bouton petit" id="conf-aut-zero" data-t="conf.aut.zero" hidden>Tout éteindre</button></p>
+        <table class="tab">
+          <caption class="sr" data-t="conf.aut.c">Ce que débloque chaque autorisation, et ce qui se passe sans elle</caption>
+          <thead><tr><th scope="col" data-t="conf.aut.k1">Autorisation</th><th scope="col" data-t="conf.aut.k2">Ce qu'elle débloque</th><th scope="col" data-t="conf.aut.k3">Sans elle</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a1" aria-checked="false"></button><label for="conf-a1" data-t="conf.a1">Accessibilité</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o1">liste et placement des fenêtres, pastilles, collage direct, volume affiché par Bulle</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s1">ces fonctions restent inactives</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a2" aria-checked="false"></button><label for="conf-a2" data-t="conf.a2">Enregistrement de l'écran</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o2">miniatures des fenêtres</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s2">l'aperçu montre seulement les titres</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a3" aria-checked="false"></button><label for="conf-a3" data-t="conf.a3">Position</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o3">nom des réseaux Wi-Fi (règle de macOS) et, si tu les allumes, lieu des appareils Bluetooth et heure de départ</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s3">le Wi-Fi s'allume et se coupe, sans liste</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a4" aria-checked="false"></button><label for="conf-a4" data-t="conf.a4">Bluetooth</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o4">activer, connecter, déconnecter</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s4">pas de liste d'appareils</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a5" aria-checked="false"></button><label for="conf-a5" data-t="conf.a5">Calendrier</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o5">prochain événement, agenda du jour</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s5">rien n'est affiché</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a6" aria-checked="false"></button><label for="conf-a6" data-t="conf.a6">Rappels</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o6">rappels du jour</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s6">rien n'est affiché</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a7" aria-checked="false"></button><label for="conf-a7" data-t="conf.a7">Presse-papiers</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o7">historique des copies</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s7">pas d'historique</td></tr>
+            <tr><th scope="row"><button type="button" class="inter" role="switch" id="conf-a8" aria-checked="false"></button><label for="conf-a8" data-t="conf.a8">Enregistrement audio du système</label></th><td data-l="Ce qu'elle débloque" data-ta="data-l:conf.aut.k2" data-t="conf.o8">volume par app</td><td data-l="Sans elle" data-ta="data-l:conf.aut.k3" data-t="conf.s8">le volume général marche encore</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="duo">
+        <div data-r>
+          <h3 data-t="conf.pos.t">La position, d'abord pour le Wi-Fi</h3>
+          <p data-t="conf.pos.p">macOS l'exige pour lire le nom des réseaux Wi-Fi, et il n'existe aucun contournement. Sans elle, tu gardes le bouton du Wi-Fi mais tu perds la liste des réseaux. Deux options, éteintes au départ, s'en servent aussi&nbsp;: retenir où un appareil Bluetooth a été vu, ce qui reste sur ton Mac, et prévenir de l'heure de départ, qui l'envoie à Plans d'Apple. La météo n'en a pas besoin, car elle part du nom de la ville que tu saisis.</p>
+        </div>
+        <div data-r>
+          <h3 data-t="conf.rep.t">Quand une autorisation ne répond plus</h3>
+          <p data-t="conf.rep.p">macOS rattache chaque autorisation à la signature de l'app, et il arrive qu'une case reste cochée sans plus rien permettre. Un bouton <b>Réparer…</b> apparaît alors dans Réglages &gt; Système, pour l'accessibilité, l'enregistrement de l'écran, le calendrier et les rappels. Il efface l'entrée de Bulle, sans toucher aux autres apps, puis refait la demande, que tu dois accepter de nouveau. La même remise à zéro se fait aussi à la main, dans le Terminal&nbsp;:</p>
+          <fieldset id="conf-tcc-choix">
+            <legend class="sr" data-t="conf.rep.l">Autorisation à remettre à zéro</legend>
+            <label class="puce"><input class="sr" type="radio" name="conf-tcc" value="Accessibility" checked><span data-t="conf.a1">Accessibilité</span></label>
+            <label class="puce"><input class="sr" type="radio" name="conf-tcc" value="ScreenCapture"><span data-t="conf.rep.ecran">Écran</span></label>
+            <label class="puce"><input class="sr" type="radio" name="conf-tcc" value="Calendar"><span data-t="conf.a5">Calendrier</span></label>
+            <label class="puce"><input class="sr" type="radio" name="conf-tcc" value="Reminders"><span data-t="conf.a6">Rappels</span></label>
+          </fieldset>
+          <div class="commande"><pre class="code"><code id="conf-tcc">tccutil reset Accessibility local.bulle.dock</code></pre><button type="button" class="bouton petit copier" data-copie-de="#conf-tcc" data-t="conf.copie">Copier</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="traces">
+      <div class="verre fichiers" data-r>
+        <h3 data-t="conf.fic.t">Les fichiers que Bulle garde sur le Mac</h3>
+        <p data-t="conf.fic.p">Ses données vont dans un dossier, <code>~/Library/Application Support/Bulle</code>, que tu peux ouvrir, copier ou supprimer. Ses réglages sont dans les préférences macOS <code>local.bulle.dock</code>. Les vidéos tirées de tes GIF sont dans <code>~/Library/Caches/local.bulle.dock</code>, et ton trousseau garde la clé de l'historique chiffré et le code des copies partagées. Au départ, les captures que tu enregistres vont dans <code>~/Pictures/Captures Bulle</code> et les enregistrements audio dans <code>~/Music/Enregistrements Bulle</code>.</p>
+        <dl>
+          <div><dt class="mono">apps.json, dispositions.json</dt><dd data-t="conf.fic.1">liste des apps installées, pour ouvrir la recherche sans attendre, et dispositions de fenêtres</dd></div>
+          <div><dt class="mono">epingles.json, note.txt</dt><dd data-t="conf.fic.2">copies épinglées et note rapide</dd></div>
+          <div><dt class="mono">widgets.json, widgets/, icones/</dt><dd data-t="conf.fic.3">widgets, copies de leurs images et icônes personnelles</dd></div>
+          <div><dt class="mono">taches.json, regles.json, Fiches/</dt><dd data-t="conf.fic.4">tâches, règles et images des fiches</dd></div>
+          <div><dt class="mono">coffre.bulle</dt><dd data-t="conf.fic.5">notes secrètes, chiffrées&nbsp;; il s'ouvre avec Touch ID ou ta phrase de secours</dd></div>
+          <div><dt class="mono">signature/</dt><dd data-t="conf.fic.6">certificat local de signature, <b>à ne jamais partager</b></dd></div>
+        </dl>
+        <p data-t="conf.fic.n">Au départ, l'historique du presse-papiers vit en mémoire et disparaît quand Bulle se ferme&nbsp;: seules les copies épinglées sont écrites. Si tu allumes «&nbsp;Garder l'historique après un redémarrage&nbsp;», il est écrit chiffré dans <code>copies.bulle</code>, avec sa clé dans ton trousseau. Le mot de passe d'un réseau Wi-Fi est transmis à macOS sans être gardé.</p>
+      </div>
+      <div class="page" data-r>
+        <h3 data-t="conf.web.t">Les données de cette page web</h3>
+        <p data-t="conf.web.p1">Elle ne pose aucun cookie et ne mesure pas l'audience. Elle contacte en revanche deux services&nbsp;: l'API de GitHub, pour lire la liste des versions publiées, et cdnjs, d'où elle charge la bibliothèque d'animation GSAP. Tous deux voient donc ton adresse IP, comme tout site que tu ouvres, et c'est aussi GitHub qui héberge la page.</p>
+        <p data-t="conf.web.p2">Ta langue, l'apparence et ton choix pour les animations sont retenus dans ton navigateur. Rien de cela n'est envoyé.</p>
+      </div>
+    </div>
+
+    <div class="suite" data-r>
+      <h3 data-t="conf.fin.t">Limites, dépannage et désinstallation</h3>
+      <details class="pli" id="conf-limites">
+        <summary data-t="conf.lim.t">Limites connues</summary>
+        <dl>
+          <div><dt data-t="conf.l1">Nom des réseaux Wi-Fi</dt><dd data-t="conf.l1d">macOS le réserve aux apps autorisées pour la position. Aucun contournement.</dd></div>
+          <div><dt data-t="conf.l2">Partage de connexion de l'iPhone</dt><dd data-t="conf.l2d">Il n'y a pas d'interface publique pour l'activer. Il apparaît dans la liste s'il est déjà actif&nbsp;; sinon, un bouton ouvre les réglages.</dd></div>
+          <div><dt data-t="conf.l3">Concentration</dt><dd data-t="conf.l3d">macOS n'offre pas de commande directe. Bulle lance un raccourci de l'app Raccourcis, à choisir dans les réglages.</dd></div>
+          <div><dt data-t="conf.l4">Mode économie d'énergie</dt><dd data-t="conf.l4d">macOS demande le mot de passe administrateur à chaque changement.</dd></div>
+          <div><dt data-t="conf.l5">Volume par sortie</dt><dd data-t="conf.l5d">macOS le mémorise déjà lui-même, Bulle n'ajoute rien.</dd></div>
+          <div><dt data-t="conf.l6">120&nbsp;Hz</dt><dd data-t="conf.l6d">Seulement sur un écran qui le permet.</dd></div>
+          <div><dt data-t="conf.l7">Fenêtres des autres bureaux et affichage du bureau</dt><dd data-t="conf.l7d">Une mise à jour de macOS peut casser ces deux possibilités. Bulle continue alors sans elles.</dd></div>
+          <div><dt data-t="conf.l8">Batterie des accessoires</dt><dd data-t="conf.l8d">Seulement ceux qui la communiquent à macOS.</dd></div>
+          <div><dt data-t="conf.l9">Mac Intel</dt><dd data-t="conf.l9d">Aucun fichier n'est publié pour eux. Il faut compiler Bulle toi-même, et le résultat n'a encore été essayé sur aucun Mac Intel.</dd></div>
+          <div><dt data-t="conf.l10">Fenêtres des autres apps</dt><dd data-t="conf.l10d">Il est impossible de les garder toujours devant ou de les rendre translucides.</dd></div>
+          <div><dt data-t="conf.l11">iPhone et Apple Watch</dt><dd data-t="conf.l11d">Leur batterie n'est pas donnée aux apps du Mac.</dd></div>
+          <div><dt data-t="conf.l12">Presse-papiers</dt><dd data-t="conf.l12d">macOS ne dit pas quelle app le lit.</dd></div>
+          <div><dt data-t="conf.l13">Vérification par Apple</dt><dd data-t="conf.l13d">Elle demande un compte développeur payant. Sur un autre Mac, il faut donc autoriser l'ouverture dans Réglages Système &gt; Confidentialité et sécurité.</dd></div>
+          <div><dt data-t="conf.l14">App Store</dt><dd data-t="conf.l14d">Impossible, à cause des fonctions ci-dessus.</dd></div>
+        </dl>
+      </details>
+
+      <details class="pli" id="conf-traductions">
+        <summary data-t="conf.tra.t">Traductions</summary>
+        <div class="texte">
+          <p data-t="conf.tra.p1">L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la main. En anglais, une partie des textes de l'app reste donc en français, et l'assistant comprend le français.</p>
+          <p data-t="conf.tra.p2">Le créole réunionnais ne couvre qu'environ 95&nbsp;textes et doit être relu par quelqu'un qui le parle. Tous les textes se modifient dans le dossier <code>Langues/</code> du dépôt.</p>
+        </div>
+      </details>
+
+      <details class="pli" id="conf-depannage">
+        <summary data-t="conf.dep.t">Dépannage</summary>
+        <dl>
+          <div><dt data-t="conf.d1">Une autorisation est cochée mais ne marche pas</dt><dd data-t="conf.d1d">Réglages &gt; Système &gt; <b>Réparer…</b>, ou la commande <code>tccutil</code> donnée plus haut.</dd></div>
+          <div><dt data-t="conf.d2">Le dock a disparu</dt><dd data-t="conf.d2d">Pousse le curseur contre le bord de l'écran où il se trouve. S'il est réglé sur «&nbsp;Toujours masqué&nbsp;», c'est normal.</dd></div>
+          <div><dt data-t="conf.d3">Un raccourci ne répond pas</dt><dd data-t="conf.d3d">Une autre app l'utilise sans doute. Change-le dans Réglages &gt; Raccourcis.</dd></div>
+          <div><dt data-t="conf.d4">Bulle revient après «&nbsp;Forcer à quitter&nbsp;»</dt><dd data-t="conf.d4d">La relance après un plantage est active. Ferme Bulle depuis son menu, ou décoche l'option dans Réglages &gt; Système. Au bout de trois plantages en dix minutes, elle ne se relance plus.</dd></div>
+          <div><dt data-t="conf.d5">Signaler un problème</dt><dd data-t="conf.d5d">Réglages &gt; Système &gt; <b>Copier le diagnostic</b> donne la version, les écrans, la mémoire et les autorisations, sans donnée personnelle. Tu peux ensuite le coller dans <a href="https://github.com/nathanmourat/Bulle/issues">un signalement sur GitHub</a>.</dd></div>
+        </dl>
+      </details>
+
+      <details class="pli" id="conf-desinstaller">
+        <summary data-t="conf.des.t">Désinstaller proprement, en 4 étapes</summary>
+        <div class="texte">
+          <ol>
+            <li data-t="conf.des.1">Si tu avais masqué la barre du haut, remets Réglages Système &gt; Barre des menus &gt; Masquer/afficher automatiquement sur <b>En plein écran uniquement</b>.</li>
+            <li data-t="conf.des.2">Quitte Bulle depuis son menu.</li>
+            <li data-t="conf.des.3">Mets Bulle à la corbeille. Elle est dans Applications si tu l'as glissée depuis le DMG, ou dans <code>~/Applications/Bulle.app</code> si tu l'as compilée.</li>
+            <li data-t="conf.des.4">Pour effacer aussi tes données, supprime <code>~/Library/Application Support/Bulle</code> et <code>~/Library/Caches/local.bulle.dock</code>, retire de ton trousseau les éléments dont le nom commence par «&nbsp;Bulle&nbsp;» s'il y en a, puis lance cette commande dans le Terminal, qui retire les réglages&nbsp;:</li>
+          </ol>
+          <div class="commande"><pre class="code"><code id="conf-defaults">defaults delete local.bulle.dock</code></pre><button type="button" class="bouton petit copier" data-copie-de="#conf-defaults" data-t="conf.copie">Copier</button></div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="telecharger" aria-labelledby="tel-titre">
+  <svg class="tel-traits" width="0" height="0" aria-hidden="true" focusable="false">
+    <symbol id="tel-i-charge" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="tel-i-copie" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.6"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></symbol>
+    <symbol id="tel-i-coche" viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3 8.7-9.3"/></symbol>
+  </svg>
+  <div class="large">
+    <div class="entete" data-r>
+      <h2 id="tel-titre" data-t="tel.titre">Télécharger Bulle</h2>
+      <p data-t="tel.intro">Bulle est gratuite et ne demande aucun compte. La version pour Mac est la version principale. Celles pour Windows et Linux sont des essais, qui n'ont encore jamais tourné sur un vrai PC.</p>
+    </div>
+    <div class="onglets" role="tablist" data-ta="aria-label:tel.onglets" aria-label="Choisir un système" data-r>
+      <span class="glisse" aria-hidden="true"></span>
+      <button type="button" role="tab" id="tel-o-mac" aria-controls="tel-p-mac" aria-selected="true">macOS</button>
+      <button type="button" role="tab" id="tel-o-code" aria-controls="tel-p-code" aria-selected="false" data-t="tel.o.code">Compiler soi-même</button>
+      <button type="button" role="tab" id="tel-o-windows" aria-controls="tel-p-windows" aria-selected="false">Windows</button>
+      <button type="button" role="tab" id="tel-o-linux" aria-controls="tel-p-linux" aria-selected="false">Linux</button>
+    </div>
+
+    <div class="tel-panneau" role="tabpanel" id="tel-p-mac" aria-labelledby="tel-o-mac">
+      <div class="verre tel-boite">
+        <div class="tel-tete">
+          <img class="tel-icone" src="./images/app-icon.png" width="112" height="112" alt="" loading="lazy" decoding="async">
+          <div>
+            <h3>Bulle <span data-v="mac.version">5.1.1</span> <span data-t="tel.mac.titre">pour Mac</span></h3>
+            <p><span data-t="tel.publiee">Publiée le</span> <span data-v="mac.date">27 décembre 2026</span></p>
+            <p class="note tel-source" data-source="mac"><i aria-hidden="true"></i><span data-t="tel.source.connu">Chiffres connus au 27 décembre 2026.</span></p>
+          </div>
+          <div class="tel-actions">
+            <a class="bouton fort" data-lien="mac.dmg" href="https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.dmg"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span><span data-t="tel.mac.dmg">Télécharger le .dmg</span> <small data-v="mac.dmg.taille">8,0&nbsp;Mo</small></span></a>
+            <a class="bouton" data-lien="mac.zip" href="https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.zip"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span><span data-t="tel.mac.zip">Télécharger le .zip</span> <small data-v="mac.zip.taille">8,1&nbsp;Mo</small></span></a>
+          </div>
+        </div>
+        <div class="tel-duo">
+          <div class="tel-texte">
+            <h4 data-t="tel.mac.config">Ce qu'il te faut</h4>
+            <p data-t="tel.mac.config.p">Un Mac Apple Silicon, c'est-à-dire à puce Apple, avec macOS 26 Tahoe ou plus récent. Pour un Mac Intel, il faut compiler l'app&nbsp;: la commande est dans <a href="#tel-p-code" data-tel-ouvre="code">Compiler soi-même</a>.</p>
+            <h4 data-t="tel.mac.choix">Le .dmg ou le .zip</h4>
+            <p data-t="tel.mac.choix.p">Les deux contiennent la même app. Le .dmg s'ouvre comme un disque, avec le dossier Applications juste à côté de Bulle, donc c'est le plus simple pour une première installation. Le .zip contient l'app seule, et c'est aussi le fichier que Bulle va chercher pour se mettre à jour.</p>
+          </div>
+          <div class="tuile tel-empreintes">
+            <h4 data-t="tel.sha">Empreintes SHA-256</h4>
+            <div class="tel-empreinte tel-copiable"><span class="mono">.dmg</span><code class="tel-sha" id="tel-sha-dmg" data-sha="mac.dmg"><span>d677d15e</span><span>82aff5ea</span><span>58ea792f</span><span>d57d5753</span><span>033b3ff3</span><span>01ede1e9</span><span>80d78a54</span><span>84f32cef</span></code><button type="button" class="bouton petit copier tel-copie" data-copie-de="#tel-sha-dmg" data-ta="aria-label:tel.copie.sha-dmg" aria-label="Copier le SHA-256 du .dmg"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg><span data-t="tel.copier">Copier</span></button></div>
+            <div class="tel-empreinte tel-copiable"><span class="mono">.zip</span><code class="tel-sha" id="tel-sha-zip" data-sha="mac.zip"><span>11a0d9bf</span><span>aca0babc</span><span>61a67e60</span><span>8dea8769</span><span>c59d2949</span><span>a41692c7</span><span>8aaff80f</span><span>9a7f624c</span></code><button type="button" class="bouton petit copier tel-copie" data-copie-de="#tel-sha-zip" data-ta="aria-label:tel.copie.sha-zip" aria-label="Copier le SHA-256 du .zip"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg><span data-t="tel.copier">Copier</span></button></div>
+            <p class="note" data-t="tel.sha.mac">Une empreinte permet de vérifier que le fichier reçu est bien celui qui a été publié. Cette commande, lancée dans le Terminal depuis le dossier du téléchargement, doit donner la même empreinte&nbsp;:</p>
+            <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-dmg" data-cmd="dmg">shasum -a 256 Bulle-5.1.1.dmg</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-dmg" data-ta="aria-label:tel.copie.cmd-dmg" aria-label="Copier la commande de vérification"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+          </div>
+        </div>
+        <details class="pli">
+          <summary><span><span data-t="tel.notes">Notes de la version</span> <span data-v="mac.version">5.1.1</span></span></summary>
+          <div class="tel-notes" data-notes="mac" lang="fr"><p><strong>Corrigé</strong></p><ul><li>Avec une musique en lecture, Bulle prenait environ 15&nbsp;% du processeur en permanence, même centre de contrôle fermé. Les barres animées sont maintenant confiées à la carte graphique.</li><li>Une app de musique fermée pendant la lecture n&#39;est plus affichée comme «&nbsp;en lecture&nbsp;».</li></ul><p><strong>Installer</strong>&nbsp;: clic droit sur le dock, «&nbsp;Chercher une mise à jour…&nbsp;». Sinon, télécharge le fichier DMG ci-dessous.</p><p>macOS 26 ou plus récent, Mac Apple Silicon.</p></div>
+          <p class="note"><span data-t="tel.notes.langue">Ces notes sont recopiées de GitHub.</span> <a data-lien="mac.page" href="https://github.com/nathanmourat/Bulle/releases/tag/v5.1.1" data-t="tel.notes.page">Voir la page de cette version</a></p>
+        </details>
+      </div>
+
+      <h3 class="tel-soustitre" data-t="tel.guide">La première installation, en trois étapes</h3>
+      <ol class="tel-etapes" role="list">
+        <li class="verre tel-etape">
+          <div class="tel-scene tel-bureau" aria-hidden="true">
+            <div class="tel-fen">
+              <div class="tel-barre"><i></i><i></i><i></i><b>Bulle <span data-v="mac.version">5.1.1</span></b></div>
+              <div class="tel-disque">
+                <svg class="tel-arc" viewBox="0 0 100 32"><path class="tel-pointille" d="M4 26Q50-8 96 22"/><path d="M90.7 12.3 96 22l-11-1"/></svg>
+                <span class="tel-objet"><span class="tel-pose"><img src="./images/app-icon.png" width="72" height="72" alt="" loading="lazy" decoding="async"><span class="tel-vol"><img src="./images/app-icon.png" width="72" height="72" alt="" loading="lazy" decoding="async"><svg class="tel-main" viewBox="0 0 24 24"><path d="m5 3 6.2 16 2.3-6.6L20 10z"/></svg></span></span>Bulle</span>
+                <span class="tel-objet"><span class="tel-pose"><svg class="tel-dossier" viewBox="0 0 96 80"><path class="tel-dos" d="M6 14a8 8 0 0 1 8-8h20l9 9h39a8 8 0 0 1 8 8v20H6z"/><rect x="6" y="23" width="84" height="51" rx="9"/><path class="tel-lettre" d="m35 61 13-27 13 27M39.5 52.5h17"/></svg></span>Applications</span>
+              </div>
+            </div>
+          </div>
+          <div class="tel-texte">
+            <h4 data-t="tel.e1">Glisse Bulle dans Applications</h4>
+            <p data-t="tel.e1.p">Ouvre le .dmg&nbsp;: une petite fenêtre montre l'icône de Bulle et le dossier Applications. Glisse la première sur le second, puis ouvre Bulle depuis Applications. Tu peux ensuite éjecter le disque et jeter le .dmg.</p>
+          </div>
+        </li>
+        <li class="verre tel-etape">
+          <div class="tel-texte">
+            <h4 data-t="tel.e2">Autorise la première ouverture</h4>
+            <p data-t="tel.e2.p">macOS bloque cette première ouverture, car Bulle n'est pas vérifiée par Apple&nbsp;: cette vérification demande un compte développeur payant. Clique donc sur «&nbsp;Terminé&nbsp;», puis suis ce chemin. Le dernier bouton n'apparaît qu'après une première tentative d'ouverture, et macOS demande alors une dernière confirmation.</p>
+            <ol class="tel-chemin" role="list">
+              <li data-t="tel.e2.a">Réglages Système</li>
+              <li data-t="tel.e2.b">Confidentialité et sécurité</li>
+              <li data-t="tel.e2.c">Ouvrir quand même</li>
+            </ol>
+          </div>
+          <div class="tel-scene tel-deux" aria-hidden="true">
+            <div class="tel-fen tel-alerte">
+              <img src="./images/app-icon.png" width="52" height="52" alt="" loading="lazy" decoding="async">
+              <b data-t="tel.e2.titre">Élément «&nbsp;Bulle&nbsp;» non ouvert</b>
+              <i class="tel-mot"></i><i class="tel-mot"></i>
+              <span class="tel-touche tel-vise" data-t="tel.e2.fini">Terminé</span>
+              <span class="tel-touche" data-t="tel.e2.jeter">Placer dans la corbeille</span>
+            </div>
+            <div class="tel-fen tel-reglages">
+              <div class="tel-barre"><i></i><i></i><i></i><b><span data-t="tel.e2.b">Confidentialité et sécurité</span></b></div>
+              <div class="tel-colonnes">
+                <div class="tel-menu"><i class="tel-mot"></i><i class="tel-mot"></i><i class="tel-mot tel-ici"></i><i class="tel-mot"></i><i class="tel-mot"></i></div>
+                <div class="tel-page">
+                  <b data-t="tel.e2.securite">Sécurité</b>
+                  <span data-t="tel.e2.bloque">«&nbsp;Bulle&nbsp;» a été bloqué pour protéger votre Mac.</span>
+                  <span class="tel-touche tel-vise" data-t="tel.e2.c">Ouvrir quand même</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li class="verre tel-etape tel-suivre">
+          <div class="tel-texte">
+            <h4 data-t="tel.e3">Laisse ensuite Bulle se mettre à jour</h4>
+            <p data-t="tel.e3.p">Bulle cherche une nouvelle version à l'ouverture, puis une fois par jour, et rien ne s'installe sans ton clic sur «&nbsp;Installer et relancer&nbsp;». Une app abîmée, modifiée ou signée par quelqu'un d'autre est refusée, et la Bulle en place ne change pas.</p>
+            <p class="note" data-t="tel.e3.retour">Pour revenir en arrière, dans Bulle&nbsp;: Réglages > Fiabilité et vie privée > Version précédente.</p>
+          </div>
+          <div class="tel-scene tel-fil">
+            <span class="tel-rail" aria-hidden="true"><i></i></span>
+            <ol role="list">
+              <li data-t="tel.e3.a">Un clic, et la nouvelle version se télécharge</li>
+              <li data-t="tel.e3.b">Sa signature est vérifiée</li>
+              <li data-t="tel.e3.c">Tes réglages sont sauvegardés, et l'ancienne version est gardée de côté</li>
+              <li data-t="tel.e3.d">Bulle se remplace et se rouvre</li>
+            </ol>
+          </div>
+        </li>
+      </ol>
+    </div>
+
+    <div class="tel-panneau" role="tabpanel" id="tel-p-code" aria-labelledby="tel-o-code">
+      <div class="verre tel-boite tel-atelier">
+        <div class="tel-texte">
+          <h3 data-t="tel.code.titre">Compiler Bulle toi-même</h3>
+          <p data-t="tel.code.p">Le code est public, et le script compile puis installe Bulle en une trentaine de secondes. Il te faut macOS 26 ou plus récent, un Mac Apple Silicon et les outils de développement d'Apple. Xcode n'est pas nécessaire.</p>
+          <h4 data-t="tel.code.script">Ce que fait <code>./installe.sh</code></h4>
+          <ol class="tel-suite" role="list">
+            <li data-t="tel.code.a">Il compile Bulle à partir du code.</li>
+            <li data-t="tel.code.b">Il ferme la version déjà ouverte, s'il y en a une.</li>
+            <li data-t="tel.code.c">Il copie la nouvelle dans <code>~/Applications/Bulle.app</code>, c'est-à-dire le dossier Applications de ta session.</li>
+            <li data-t="tel.code.d">Il vérifie sa signature, puis il l'ouvre.</li>
+          </ol>
+        </div>
+        <div class="tuile tel-terminal">
+          <p data-t="tel.code.1">Une seule fois, pour les outils d'Apple (attends la fin de l'installation avant la suite)&nbsp;:</p>
+          <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-outils">xcode-select --install</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-outils" data-ta="aria-label:tel.copie.outils" aria-label="Copier la commande des outils d'Apple"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+          <p data-t="tel.code.2">Ensuite, pour récupérer le code et installer Bulle&nbsp;:</p>
+          <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-clone">git clone https://github.com/nathanmourat/Bulle.git
 cd Bulle
-./installe.sh</pre>
-<footer>Une question, un bug ? <a href="https://github.com/nathanmourat/Bulle/issues">Écris-le sur GitHub</a>.</footer>
-</main></body></html>
+./installe.sh</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-clone" data-ta="aria-label:tel.copie.clone" aria-label="Copier les commandes d'installation"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+          <p data-t="tel.code.3">Plus tard, pour passer à la version suivante, depuis le même dossier&nbsp;:</p>
+          <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-suite">git pull
+./installe.sh</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-suite" data-ta="aria-label:tel.copie.suite" aria-label="Copier les commandes de mise à jour"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+        </div>
+      </div>
+      <h3 class="tel-soustitre" data-t="tel.code.savoir">Ce qui change par rapport au .dmg</h3>
+      <dl class="tel-savoir">
+        <dt data-t="tel.code.autor">Autorisations</dt>
+        <dd data-t="tel.code.autor.p">macOS rattache les autorisations à la signature de l'app. Le trousseau qui signe les versions publiées n'est pas dans le dépôt, donc ta Bulle reçoit une signature ad hoc, qui change à chaque compilation&nbsp;: il faut redonner les autorisations (accessibilité, calendrier, etc.) après chaque <code>./installe.sh</code>.</dd>
+        <dt data-t="tel.code.maj">Mises à jour</dt>
+        <dd data-t="tel.code.maj.p">Pour la même raison, une Bulle compilée ici refuse la mise à jour en un clic&nbsp;: la version publiée n'a pas la même signature que la tienne. Il faut donc passer par <code>git pull</code>.</dd>
+        <dt data-t="tel.code.intel">Mac Intel</dt>
+        <dd><p data-t="tel.code.intel.p">Le script d'installation fabrique une app pour Apple Silicon. Cette commande fabrique à la place une app pour les deux puces, rangée dans <code>build/Bulle.app</code>, à copier toi-même dans Applications. Elle compile, mais elle n'a encore été essayée sur aucun vrai Mac Intel.</p>
+          <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-intel">./build.sh universel</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-intel" data-ta="aria-label:tel.copie.intel" aria-label="Copier la commande pour les deux puces"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div></dd>
+        <dt>Homebrew</dt>
+        <dd data-t="tel.code.brew">Une formule existe dans <code>Outils/bulle.rb</code>, mais elle n'a jamais été essayée et vise encore la version 4.3. De plus, Homebrew n'accepte plus une formule donnée par son chemin (vérifié dans le code de sa version 7.0), donc il faudrait d'abord la ranger dans un dépôt de formules. Pour l'instant, prends plutôt le .dmg ou la compilation.</dd>
+      </dl>
+    </div>
+
+    <div class="tel-panneau" role="tabpanel" id="tel-p-windows" aria-labelledby="tel-o-windows">
+      <div class="verre tel-boite">
+        <div class="tel-duo tel-pc">
+          <div class="tel-texte">
+            <h3>Bulle <span data-v="pc.version">1.0.0</span> <span data-t="tel.win.titre">pour Windows, version d'essai</span></h3>
+            <p><span data-t="tel.publiee">Publiée le</span> <span data-v="pc.date">26 décembre 2026</span></p>
+            <p class="note tel-source" data-source="pc"><i aria-hidden="true"></i><span data-t="tel.source.connu">Chiffres connus au 27 décembre 2026.</span></p>
+            <div class="tel-actions">
+              <a class="bouton fort" data-lien="pc.exe" href="https://github.com/nathanmourat/Bulle/releases/download/pc-v1.0.0/Bulle-1.0.0-Windows.exe"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span><span data-t="tel.win.exe">Télécharger le .exe</span> <small data-v="pc.exe.taille">4,3&nbsp;Mo</small></span></a>
+            </div>
+            <p data-t="tel.win.config">Pour Windows 10 et 11 en 64&nbsp;bits, sur un PC Intel ou AMD. L'installation se fait dans ta session, sans droits d'administration, et l'app occupe 12&nbsp;Mo une fois en place.</p>
+            <p data-t="tel.win.ecran">L'installateur n'est pas signé, donc Windows peut afficher «&nbsp;Windows a protégé votre ordinateur&nbsp;» au premier lancement. Le bouton qui permet de continuer est caché&nbsp;: clique d'abord sur «&nbsp;Informations complémentaires&nbsp;», puis sur «&nbsp;Exécuter quand même&nbsp;».</p>
+          </div>
+          <div class="tuile tel-ecran">
+            <b data-t="tel.win.protege">Windows a protégé votre ordinateur</b>
+            <i class="tel-mot" aria-hidden="true"></i><i class="tel-mot" aria-hidden="true"></i>
+            <details>
+              <summary data-t="tel.win.info">Informations complémentaires</summary>
+              <p class="mono" data-v="pc.exe.nom">Bulle-1.0.0-Windows.exe</p>
+              <span class="tel-touche tel-vise" data-t="tel.win.executer">Exécuter quand même</span>
+            </details>
+            <p class="note" data-t="tel.win.demo">Dessin de l'écran de Windows&nbsp;: ouvre «&nbsp;Informations complémentaires&nbsp;» pour voir où le bouton apparaît.</p>
+          </div>
+        </div>
+        <div class="tel-verifie">
+          <div class="tel-empreinte tel-copiable"><span>SHA-256</span><code class="tel-sha" id="tel-sha-exe" data-sha="pc.exe"><span>66adb683</span><span>fcb367fe</span><span>c025cb0a</span><span>f99532af</span><span>acd33ee5</span><span>46e94b45</span><span>10f25744</span><span>97d0a658</span></code><button type="button" class="bouton petit copier tel-copie" data-copie-de="#tel-sha-exe" data-ta="aria-label:tel.copie.sha-exe" aria-label="Copier le SHA-256 du .exe"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg><span data-t="tel.copier">Copier</span></button></div>
+          <div>
+            <p class="note" data-t="tel.sha.win">Cette commande de PowerShell, lancée depuis le dossier du téléchargement, doit donner la même empreinte (elle l'écrit en majuscules)&nbsp;:</p>
+            <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-exe" data-cmd="exe">Get-FileHash Bulle-1.0.0-Windows.exe</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-exe" data-ta="aria-label:tel.copie.cmd-exe" aria-label="Copier la commande de vérification"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+          </div>
+        </div>
+        <details class="pli">
+          <summary><span><span data-t="tel.notes">Notes de la version</span> <span data-v="pc.version">1.0.0</span></span></summary>
+          <div class="tel-notes" data-notes="pc" lang="fr"><p>Elles se lisent en entier sur la page de cette version.</p></div>
+          <p class="note"><span data-t="tel.notes.langue">Ces notes sont recopiées de GitHub.</span> <a data-lien="pc.page" href="https://github.com/nathanmourat/Bulle/releases/tag/pc-v1.0.0" data-t="tel.notes.page">Voir la page de cette version</a></p>
+        </details>
+      </div>
+      <h3 class="tel-soustitre" data-t="tel.win.etat">Où en est cet essai</h3>
+      <p class="tel-chapeau" data-t="tel.win.absent">Cette version est bien plus petite que celle du Mac&nbsp;: elle a le dock, la recherche, le centre de contrôle, les copies, les minuteurs, les notes, les captures, le calendrier, les widgets, les tâches et les fiches. Le placement des fenêtres, l'égaliseur, le coffre, les règles, les espaces de travail et l'assistant, entre autres, n'y sont pas (les notes de la version n'en citent que trois). La version 1.0 a seulement été essayée sur une machine d'essai de GitHub, sous Windows Server 2025, sans personne devant l'écran.</p>
+      <div class="tel-bilan">
+        <div>
+          <h4 data-t="tel.win.oui">Essayé sur cette machine</h4>
+          <ul class="tel-oui" role="list">
+            <li data-t="tel.win.oui.a">L'installation et la désinstallation</li>
+            <li data-t="tel.win.oui.b">Le dock et sa loupe</li>
+            <li data-t="tel.win.oui.c">La recherche, avec un calcul copié</li>
+            <li data-t="tel.win.oui.d">L'historique des copies</li>
+            <li data-t="tel.win.oui.e">La consommation au repos et la fermeture</li>
+          </ul>
+        </div>
+        <div>
+          <h4 data-t="tel.win.non">Pas encore essayé</h4>
+          <ul class="tel-non" role="list">
+            <li data-t="tel.win.non.a">Un vrai PC, sous Windows 10 comme sous Windows 11</li>
+            <li data-t="tel.win.non.b">Le son, la luminosité, le Wi-Fi, le Bluetooth, la batterie et la musique en cours</li>
+            <li data-t="tel.win.non.c">La veille, le redémarrage et l'arrêt depuis Bulle</li>
+            <li data-t="tel.win.non.d">Plusieurs écrans, ou un écran à l'affichage agrandi</li>
+            <li data-t="tel.win.non.e">La mise à jour depuis Bulle</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="tel-panneau" role="tabpanel" id="tel-p-linux" aria-labelledby="tel-o-linux">
+      <div class="verre tel-boite">
+        <div class="tel-duo tel-lin">
+          <div class="tel-texte">
+            <h3>Bulle <span data-v="pc.version">1.0.0</span> <span data-t="tel.lin.titre">pour Linux, version d'essai</span></h3>
+            <p><span data-t="tel.publiee">Publiée le</span> <span data-v="pc.date">26 décembre 2026</span></p>
+            <p class="note tel-source" data-source="pc"><i aria-hidden="true"></i><span data-t="tel.source.connu">Chiffres connus au 27 décembre 2026.</span></p>
+          </div>
+          <p data-t="tel.lin.p">Pour les PC Intel et AMD en 64&nbsp;bits&nbsp;; le programme pèse 17&nbsp;Mo une fois installé. C'est le même programme que pour Windows, avec bien moins de fonctions que sur Mac&nbsp;: l'onglet Windows dit lesquelles. Télécharge le fichier de ta distribution, puis lance sa commande depuis le dossier où il se trouve.</p>
+        </div>
+        <ul class="tel-paquets" role="list">
+          <li class="tel-paquet">
+            <div class="tel-pour">
+              <h4 data-t="tel.lin.deb">Ubuntu 22.04, Debian 12, Mint 21 et plus récents</h4>
+              <p class="note" data-t="tel.lin.deb.etat">La version 1.0 a été installée et essayée sur Ubuntu 22.04, en session X11. Son dock n'a pas encore été vu sur Debian ni sur Mint.</p>
+            </div>
+            <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-deb" data-cmd="deb">sudo apt install ./bulle_1.0.0_amd64.deb</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-deb" data-ta="aria-label:tel.copie.cmd-deb" aria-label="Copier la commande pour le .deb"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+            <div class="tel-prendre">
+              <a class="bouton petit" data-lien="pc.deb" href="https://github.com/nathanmourat/Bulle/releases/download/pc-v1.0.0/bulle_1.0.0_amd64.deb"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span>.deb <small data-v="pc.deb.taille">5,4&nbsp;Mo</small></span></a>
+              <span class="tel-court">SHA-256 <span class="mono" data-v="pc.deb.sha">db35963b…</span><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-sha="pc.deb" data-copie="db35963bc38781eb6df062949e737d26823ebb99eee7c77a896f2206369831a7" data-ta="aria-label:tel.copie.sha-deb" aria-label="Copier le SHA-256 complet du .deb"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></span>
+            </div>
+          </li>
+          <li class="tel-paquet">
+            <div class="tel-pour">
+              <h4 data-t="tel.lin.rpm">Fedora</h4>
+              <p class="note" data-t="tel.lin.rpm.etat">La version 1.0 a été installée sur Fedora 45, puis démarrée en mode diagnostic seulement, sans afficher de fenêtre.</p>
+            </div>
+            <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-rpm" data-cmd="rpm">sudo dnf install ./bulle-1.0.0.x86_64.rpm</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-rpm" data-ta="aria-label:tel.copie.cmd-rpm" aria-label="Copier la commande pour le .rpm"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+            <div class="tel-prendre">
+              <a class="bouton petit" data-lien="pc.rpm" href="https://github.com/nathanmourat/Bulle/releases/download/pc-v1.0.0/bulle-1.0.0.x86_64.rpm"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span>.rpm <small data-v="pc.rpm.taille">7,5&nbsp;Mo</small></span></a>
+              <span class="tel-court">SHA-256 <span class="mono" data-v="pc.rpm.sha">5a5b1549…</span><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-sha="pc.rpm" data-copie="5a5b1549bf19ce0eec0d4b1b80596a0d4bdfc3215dc6550343e26a15d19e6428" data-ta="aria-label:tel.copie.sha-rpm" aria-label="Copier le SHA-256 complet du .rpm"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></span>
+            </div>
+          </li>
+          <li class="tel-paquet">
+            <div class="tel-pour">
+              <h4 data-t="tel.lin.app">Autres distributions, en un seul fichier</h4>
+              <p class="note" data-t="tel.lin.app.etat">Rien à installer&nbsp;: il suffit de rendre le fichier exécutable, puis de le lancer. Ce lancement n'a pas été essayé.</p>
+            </div>
+            <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-appimage" data-cmd="appimage">chmod +x Bulle-1.0.0-x86_64.AppImage
+./Bulle-1.0.0-x86_64.AppImage</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-appimage" data-ta="aria-label:tel.copie.cmd-appimage" aria-label="Copier les commandes pour l'AppImage"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+            <div class="tel-prendre">
+              <a class="bouton petit" data-lien="pc.appimage" href="https://github.com/nathanmourat/Bulle/releases/download/pc-v1.0.0/Bulle-1.0.0-x86_64.AppImage"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span>.AppImage <small data-v="pc.appimage.taille">7,8&nbsp;Mo</small></span></a>
+              <span class="tel-court">SHA-256 <span class="mono" data-v="pc.appimage.sha">63391701…</span><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-sha="pc.appimage" data-copie="633917010f1ba120cb96611f206fc5162958143c3978aed78f2e8f743399cf7b" data-ta="aria-label:tel.copie.sha-appimage" aria-label="Copier le SHA-256 complet du .AppImage"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></span>
+            </div>
+          </li>
+          <li class="tel-paquet">
+            <div class="tel-pour">
+              <h4 data-t="tel.lin.tar">Autres distributions, sans droits d'administration</h4>
+              <p class="note" data-t="tel.lin.tar.etat">Le script de l'archive copie Bulle dans <code>~/.local/bin</code> et l'ajoute au menu des applications. Il n'a pas été essayé.</p>
+            </div>
+            <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-targz" data-cmd="targz">tar -xzf bulle-1.0.0-linux-x86_64.tar.gz
+./bulle-1.0.0/installer.sh</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-targz" data-ta="aria-label:tel.copie.cmd-targz" aria-label="Copier les commandes pour l'archive"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+            <div class="tel-prendre">
+              <a class="bouton petit" data-lien="pc.targz" href="https://github.com/nathanmourat/Bulle/releases/download/pc-v1.0.0/bulle-1.0.0-linux-x86_64.tar.gz"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-charge"/></svg><span>.tar.gz <small data-v="pc.targz.taille">7,5&nbsp;Mo</small></span></a>
+              <span class="tel-court">SHA-256 <span class="mono" data-v="pc.targz.sha">0068d51d…</span><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-sha="pc.targz" data-copie="0068d51df70f2734ca0ed4aaac513493eecc711bcec6541936c26895984106f9" data-ta="aria-label:tel.copie.sha-targz" aria-label="Copier le SHA-256 complet du .tar.gz"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></span>
+            </div>
+          </li>
+        </ul>
+        <div class="tel-verifie">
+          <p class="note" data-t="tel.sha.lin">Pour vérifier un fichier, compare son empreinte avec celle que donne <code>sha256sum</code>, par exemple pour le .deb&nbsp;:</p>
+          <div class="tel-commande tel-copiable"><pre class="code"><code id="tel-cmd-sha" data-cmd="sha">sha256sum bulle_1.0.0_amd64.deb</code></pre><button type="button" class="bouton petit copier tel-copie tel-seul" data-copie-de="#tel-cmd-sha" data-ta="aria-label:tel.copie.cmd-sha" aria-label="Copier la commande de vérification"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button></div>
+        </div>
+        <details class="pli">
+          <summary><span><span data-t="tel.notes">Notes de la version</span> <span data-v="pc.version">1.0.0</span></span></summary>
+          <div class="tel-notes" data-notes="pc" lang="fr"><p>Elles se lisent en entier sur la page de cette version.</p></div>
+          <p class="note"><span data-t="tel.notes.langue">Ces notes sont recopiées de GitHub.</span> <a data-lien="pc.page" href="https://github.com/nathanmourat/Bulle/releases/tag/pc-v1.0.0" data-t="tel.notes.page">Voir la page de cette version</a></p>
+        </details>
+      </div>
+      <div class="tel-bilan tel-bureaux">
+        <div>
+          <h3 data-t="tel.lin.way">Avec Wayland, Bulle est limitée</h3>
+          <p data-t="tel.lin.way.p">Wayland est le réglage normal de GNOME et de KDE. Il empêche une app de voir certaines fenêtres, de rester toujours devant et de prendre des raccourcis partout. Une session X11, si ta distribution en propose une, lève ces limites. Bulle n'a pas encore été essayée sous Wayland.</p>
+          <table class="tel-table">
+            <thead><tr><td></td><th scope="col">X11</th><th scope="col">Wayland</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" data-t="tel.lin.way.a">Voir les fenêtres</th><td data-t="tel.lin.way.oui">Oui</td><td data-t="tel.lin.way.certaines">Certaines lui échappent</td></tr>
+              <tr><th scope="row" data-t="tel.lin.way.b">Rester devant</th><td data-t="tel.lin.way.oui">Oui</td><td data-t="tel.lin.way.non">Empêché par le système</td></tr>
+              <tr><th scope="row" data-t="tel.lin.way.c">Prendre des raccourcis</th><td data-t="tel.lin.way.oui">Oui</td><td data-t="tel.lin.way.certains">Certains lui échappent</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3 data-t="tel.lin.rac">Créer les raccourcis toi-même</h3>
+          <p data-t="tel.lin.rac.p">Si une de ces combinaisons ne répond pas, ajoute un raccourci dans les réglages de ton système et donne-lui la commande écrite à côté. C'est alors le système qui écoute le clavier, et il transmet la demande à Bulle.</p>
+          <ul class="tel-raccourcis" role="list">
+            <li class="tel-copiable">
+              <span class="touches"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd data-t="tel.lin.espace">Espace</kbd></span>
+              <span data-t="tel.lin.r-recherche">Ouvrir la recherche</span>
+              <code>bulle --recherche</code>
+              <button type="button" class="bouton petit copier tel-copie tel-seul" data-copie="bulle --recherche" data-ta="aria-label:tel.copie.r-recherche" aria-label="Copier la commande bulle --recherche"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button>
+            </li>
+            <li class="tel-copiable">
+              <span class="touches"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>V</kbd></span>
+              <span data-t="tel.lin.r-copies">Ouvrir les copies</span>
+              <code>bulle --copies</code>
+              <button type="button" class="bouton petit copier tel-copie tel-seul" data-copie="bulle --copies" data-ta="aria-label:tel.copie.r-copies" aria-label="Copier la commande bulle --copies"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button>
+            </li>
+            <li class="tel-copiable">
+              <span class="touches"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>S</kbd></span>
+              <span data-t="tel.lin.r-capture">Capturer une zone</span>
+              <code>bulle --capture</code>
+              <button type="button" class="bouton petit copier tel-copie tel-seul" data-copie="bulle --capture" data-ta="aria-label:tel.copie.r-capture" aria-label="Copier la commande bulle --capture"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button>
+            </li>
+            <li class="tel-copiable">
+              <span class="touches"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>D</kbd></span>
+              <span data-t="tel.lin.r-dock">Cacher ou montrer le dock</span>
+              <code>bulle --dock</code>
+              <button type="button" class="bouton petit copier tel-copie tel-seul" data-copie="bulle --dock" data-ta="aria-label:tel.copie.r-dock" aria-label="Copier la commande bulle --dock"><svg class="tel-i" aria-hidden="true"><use href="#tel-i-copie"/></svg><svg class="tel-i tel-ok" aria-hidden="true"><use href="#tel-i-coche"/></svg></button>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <p class="note tel-signaler" data-t="tel.lin.bug">Rien n'a été essayé sur un vrai PC&nbsp;: le son, la luminosité, le Wi-Fi, le Bluetooth, la batterie, la veille et les écrans multiples restent à vérifier. Si quelque chose ne marche pas, décris-le <a href="https://github.com/nathanmourat/Bulle/issues">sur GitHub</a> avec le résultat de <code>bulle --diagnostic</code>, qui ne contient aucun nom de fichier, de fenêtre ni de réseau.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer id="pied">
+  <div class="monogramme" aria-hidden="true"><svg viewBox="0 0 1200 380"><defs>
+    <linearGradient id="m-arete" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1200" y2="380"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".33" stop-color="#fff" stop-opacity=".35"/><stop offset=".66" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity=".75"/></linearGradient>
+    <linearGradient id="m-verre" x1="0" y1="0" x2="1" y2="1"><stop class="h1"/><stop offset=".5" class="h2"/><stop offset="1" class="h3"/></linearGradient>
+    <linearGradient id="m-eclat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="300" y2="120"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="m-dehors" maskUnits="userSpaceOnUse" x="-20" y="-60" width="1240" height="500"><rect x="-20" y="-60" width="1240" height="500" fill="#fff"/><text x="600" y="318" text-anchor="middle" fill="#000">Bulle</text></mask>
+    <clipPath id="m-mot"><text x="600" y="318" text-anchor="middle">Bulle</text></clipPath></defs>
+    <text class="corps" x="600" y="318" text-anchor="middle">Bulle</text><g clip-path="url(#m-mot)"><rect class="eclat" x="-300" y="-40" width="300" height="460" fill="url(#m-eclat)"/></g><g mask="url(#m-dehors)"><text class="contour" x="600" y="318" text-anchor="middle">Bulle</text></g></svg></div>
+  <div class="large pied-bas">
+    <p data-t="pied.ecrit">Écrit en Swift et SwiftUI pour Mac, et en Rust pour Windows et Linux.</p>
+    <nav aria-label="Liens utiles" data-ta="aria-label:pied.liens">
+      <a href="https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.dmg" data-tel="lien-dmg" data-t="pied.dmg">Fichier .dmg</a>
+      <a href="https://github.com/nathanmourat/Bulle" data-t="pied.code">Code source</a>
+      <a href="https://github.com/nathanmourat/Bulle/releases" data-t="pied.versions">Toutes les versions</a>
+      <a href="https://github.com/nathanmourat/Bulle/issues" data-t="pied.bug">Signaler un bug</a>
+      <a href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md" data-t="pied.catalogue">Catalogue des réglages</a>
+      <a href="#confiance" data-t="pied.prive">Vie privée</a>
+    </nav>
+    <label class="bascule"><input type="checkbox" id="anim" role="switch" checked><span class="rail-b" aria-hidden="true"></span><span data-t="pied.anim">Animations de la page</span></label>
+    <p class="note" data-t="pied.note">Bulle est un projet personnel et gratuit, sans lien avec Apple. Mac, macOS et AirPods sont des marques d'Apple. Aucune licence n'est publiée pour l'instant dans le dépôt.</p>
+  </div>
+</footer>
+<dialog id="visionneuse" aria-label="Image agrandie" data-ta="aria-label:vis.nom"><div class="cadre-vis verre"><img alt=""><p aria-live="polite"></p></div><button type="button" class="rond" data-vis="-1" aria-label="Image précédente" data-ta="aria-label:vis.avant"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.500 5.500-6.500 6.500 6.500 6.500"/></svg></button><button type="button" class="rond" data-vis="1" aria-label="Image suivante" data-ta="aria-label:vis.apres"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.500 6 6 6-6 6"/></svg></button><button type="button" class="rond" data-vis="0" aria-label="Fermer" data-ta="aria-label:vis.fermer"><svg class="sym " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></dialog>
+</body>
+</html>

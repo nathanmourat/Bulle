@@ -1,0 +1,157 @@
+/* Légèreté : un banc de mesure à l'échelle, puis trois schémas. */
+#legerete .banc { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; padding: 12px; }
+#legerete .banc > .tuile { display: grid; align-content: start; gap: 12px; padding: clamp(20px, 2.4vw, 32px); min-width: 0; }
+#legerete .banc p { font-size: 16px; line-height: 1.5; color: var(--doux); max-width: 62ch; }
+#legerete .banc .note { font-size: 14.5px; }
+#legerete .ouv { grid-column: span 7; }
+#legerete .cpu { grid-column: span 5; }
+#legerete .gif { grid-column: span 5; }
+#legerete .lou { grid-column: span 7; }
+
+/* Ouverture : le dock monte pendant que le temps avance. */
+#legerete .scene {
+  position: relative; height: clamp(150px, 15vw, 200px); margin-top: 8px; border-radius: 14px; overflow: hidden;
+  background: radial-gradient(70% 120% at 18% 0%, color-mix(in srgb, var(--halo-1) 55%, transparent), transparent 70%), radial-gradient(80% 130% at 88% 12%, color-mix(in srgb, var(--halo-2) 50%, transparent), transparent 72%), var(--halo-3);
+}
+#legerete .mini {
+  --cote: clamp(24px, 3vw, 36px);
+  position: absolute; inset: auto 0 10px; margin-inline: auto; width: fit-content; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 18px;
+  background: rgb(255 255 255 / .2); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35), inset 0 1px 0 rgb(255 255 255 / .6), 0 12px 26px -12px rgb(0 0 0 / .6);
+}
+#legerete .mini.absent { opacity: 0; }
+#legerete .mini i { width: var(--cote); height: var(--cote); border-radius: 27%; background: linear-gradient(165deg, color-mix(in srgb, var(--c) 62%, #fff), var(--c)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .3); }
+#legerete .mini b { padding-inline: 5px 2px; font-size: 13px; font-weight: 600; color: #fff; }
+#legerete .piste { position: relative; height: 12px; border-radius: 6px; overflow: hidden; background: var(--creux); }
+#legerete .tete { position: absolute; inset: 0; background: var(--accent); transform-origin: left; }
+/* De 0,40 à 0,48 s : la fourchette des trois essais. */
+#legerete .fourchette { position: absolute; inset: 0 0 0 83.333%; background: repeating-linear-gradient(115deg, var(--fond) 0 1.5px, transparent 1.5px 6px); box-shadow: inset 1.5px 0 0 var(--fond); }
+#legerete .echelle { position: relative; height: 1.7em; margin-top: 7px; font-size: 13.5px; color: var(--doux); }
+#legerete .echelle span { position: absolute; left: 0; }
+#legerete .echelle .min { left: auto; right: calc(16.667% + 6px); }
+#legerete .echelle .max { left: auto; right: 0; }
+#legerete .bas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+#legerete .lu { font-size: clamp(30px, 3.4vw, 44px); line-height: 1; letter-spacing: -.04em; }
+
+/* Processeur : 200 cases, une allumée. */
+#legerete .leg-cases { width: 100%; height: auto; margin-bottom: 8px; }
+#legerete #leg-case rect { fill: var(--trait); }
+#legerete .lueur { transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 0 5px var(--accent)); transition: transform .8s var(--ressort) .25s, opacity .3s .25s; }
+#legerete .lueur .haut { fill: var(--accent); fill-opacity: .42; }
+#legerete .lueur .plein { fill: var(--accent); }
+:root[data-anim="on"] #legerete .leg-attend:not(.vu) .lueur { transform: scale(3); opacity: 0; }
+
+/* Mémoire : 16 Go sur la règle, 108 Mo sous la loupe. La loupe et ce qu'elle montre glissent en sens inverse, 10 fois plus vite dedans. */
+#legerete .mem { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 7fr; gap: clamp(28px, 4vw, 60px); align-items: center; padding: clamp(24px, 3vw, 44px) clamp(20px, 2.4vw, 32px); }
+#legerete .mem h3 { margin-bottom: 12px; }
+#legerete .mesure { container-type: inline-size; position: relative; height: 136px; margin-left: 68px; }
+#legerete .jauge { position: absolute; inset: calc(50% - 11px) 0 auto; height: 22px; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(90deg, transparent 0 calc(6.25% - 1px), var(--trait) calc(6.25% - 1px) 6.25%), var(--creux); box-shadow: inset 0 0 0 1px var(--trait); }
+#legerete .jauge > i, #legerete .leg-loin > i { position: absolute; inset: 0 auto 0 0; width: .659%; background: var(--accent); }
+#legerete .lentille {
+  position: absolute; left: calc(.33cqw - 68px); top: 0; width: 136px; height: 136px; border-radius: 50%; overflow: hidden; background: var(--fond-2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--encre) 45%, transparent), var(--ombre); transition: transform 1.5s var(--doucement);
+}
+#legerete .lentille::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 2px 3px rgb(255 255 255 / .55), inset 0 -10px 22px -8px rgb(0 0 0 / .4); }
+#legerete .leg-loin { position: absolute; left: calc(68px - 3.3cqw); top: -42px; width: 1000cqw; height: 220px; border-radius: 60px; overflow: hidden; background: repeating-linear-gradient(90deg, transparent 0 calc(6.25% - 8px), var(--trait) calc(6.25% - 8px) 6.25%), var(--creux); transition: transform 1.5s var(--doucement); }
+:root[data-anim="on"] #legerete .leg-attend:not(.vu) .lentille { transform: translateX(60cqw); }
+:root[data-anim="on"] #legerete .leg-attend:not(.vu) .leg-loin { transform: translateX(-600cqw); }
+#legerete .fois { position: absolute; left: 76px; top: 8px; font-size: 13.5px; color: var(--doux); }
+#legerete .bornes { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; color: var(--doux); }
+#legerete .bornes :first-child { width: 136px; text-align: center; color: var(--accent-texte); font-weight: 600; }
+
+/* GIF : deux barres à la même échelle. */
+#legerete .gif dl { display: grid; gap: 18px; margin: 8px 0; }
+#legerete .gif dl > div { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; font-size: 16px; }
+#legerete .gif dd { display: contents; }
+#legerete .gif dd span { font-weight: 600; }
+#legerete .gif i { grid-column: 1 / -1; width: calc(var(--v) / 105 * 100%); height: 30px; border-radius: 8px; background: var(--accent); clip-path: inset(0 round 8px); transition: clip-path 1.1s var(--doucement) .15s; }
+#legerete .gif i.brut { background: repeating-linear-gradient(115deg, transparent 0 5px, var(--trait) 5px 6.5px), var(--creux); box-shadow: inset 0 0 0 1px var(--doux); }
+:root[data-anim="on"] #legerete .gif:not(.vu) i { clip-path: inset(0 100% 0 0 round 8px); }
+
+/* Loupe : seules les icônes cerclées sont redessinées. */
+#legerete #leg-loupe { width: 100%; height: auto; margin-top: 4px; touch-action: pan-y; cursor: default; }
+#legerete #leg-loupe .leg-barre, #legerete #leg-plan .leg-barre { fill: var(--verre); stroke: var(--trait); }
+#legerete .leg-icone { fill: var(--c); fill-opacity: .55; stroke: transparent; stroke-width: 2; vector-effect: non-scaling-stroke; }
+#legerete .leg-icone.pres { fill-opacity: 1; stroke: var(--encre); }
+#legerete .c0 { --c: var(--cyan); } #legerete .c1 { --c: var(--jaune); } #legerete .c2 { --c: var(--vert); }
+#legerete .c3 { --c: var(--indigo); } #legerete .c4 { --c: var(--halo-2); } #legerete .c5 { --c: var(--halo-1); }
+#legerete .trait { fill: var(--trait); }
+#legerete .trait.fait { fill: var(--accent); }
+#legerete #leg-rang { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); cursor: grab; }
+#legerete .banc .leg-dit { min-height: 3em; font-size: 14.5px; color: var(--encre); }
+#legerete .banc .pied { grid-column: 1 / -1; max-width: 90ch; padding: 14px clamp(20px, 2.4vw, 32px) 20px; }
+#legerete .pied b { font-weight: 600; color: var(--encre); }
+
+/* Les trois principes. */
+#legerete .principes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; margin-top: clamp(72px, 9vw, 128px); }
+#legerete .principes > header { grid-column: 1 / -1; display: grid; gap: 14px; max-width: 760px; margin-bottom: 16px; }
+#legerete .principes > header h3 { font-size: clamp(26px, 3.2vw, 38px); line-height: 1.1; letter-spacing: -.028em; }
+#legerete .principes > header p { font-size: 18px; color: var(--doux); }
+#legerete .principes > .verre { min-width: 0; padding: clamp(22px, 3vw, 40px); }
+#legerete h4 { margin-bottom: 12px; font: 650 clamp(20px, 2vw, 25px)/1.2 var(--titre); letter-spacing: -.018em; }
+#legerete .principes article p:not(.note, .mono) { font-size: 16px; line-height: 1.5; color: var(--doux); }
+#legerete .pulse { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 7fr; gap: clamp(28px, 4vw, 60px); align-items: center; }
+#legerete .pulse > * { min-width: 0; }
+#legerete .geo { grid-column: span 7; }
+#legerete .prive { grid-column: span 5; }
+
+/* Pulse : quatre vérifications, un balayage de 12 s, un trait par battement. */
+#legerete .pulse .onglets { margin-block: 22px 16px; }
+#legerete .dits { display: grid; }
+#legerete .dits > p { min-height: 6em; }
+#legerete .rails { display: grid; grid-template-columns: clamp(96px, 27%, 172px) minmax(0, 1fr); gap: 14px; }
+#legerete .rails ul { display: grid; grid-template-rows: repeat(4, 52px); align-items: center; padding: 0; list-style: none; font-size: 14.5px; line-height: 1.25; }
+#legerete .piste-temps { position: relative; height: 208px; overflow: clip; border-radius: 14px; background: repeating-linear-gradient(transparent 0 25.5px, var(--trait) 25.5px 26.5px, transparent 26.5px 52px), var(--creux); }
+#legerete .coup { position: absolute; top: 0; left: calc(var(--s) / 12 * 100%); width: 14px; margin-left: -7px; display: grid; grid-template-rows: repeat(4, 52px); place-items: center; }
+#legerete .coup::before { content: ""; position: absolute; left: 6px; top: 26px; width: 2px; height: 52px; background: var(--accent); opacity: .4; }
+#legerete .coup.tous::before { height: 156px; }
+#legerete .coup b { position: relative; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); animation: leg-coup 12s linear infinite paused; animation-delay: calc(var(--s) * 1s); }
+#legerete .balai { position: absolute; inset: 0; animation: leg-balai 12s linear infinite paused; }
+#legerete .balai::before { content: ""; position: absolute; inset: 0 auto 0 -70px; width: 70px; border-right: 2px solid var(--encre); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--encre) 16%, transparent)); }
+#legerete .joue .coup b, #legerete .joue .balai { animation-play-state: running; }
+:root[data-anim="off"] #legerete .balai { display: none; }
+@keyframes leg-balai { to { transform: translateX(100%); } }
+@keyframes leg-coup { 0% { transform: scale(1.7); } 5% { transform: none; } }
+#legerete figcaption { margin-top: 14px; }
+
+/* DockLayout : un plan au trait, sans aucune vue, et une marque par position essayée. */
+#legerete .geo figure { margin-top: 22px; padding: 18px clamp(14px, 2vw, 22px); border-radius: var(--r-m); background: var(--creux); box-shadow: inset 0 0 0 1px var(--trait); }
+#legerete .geo figure .mono { min-height: 1.5em; font-size: 13.5px; }
+#legerete .geo .sortie { color: var(--accent-texte); }
+#legerete #leg-plan { width: 100%; height: auto; overflow: visible; }
+#legerete .leg-boite { fill: none; stroke: var(--doux); stroke-width: 1.4; stroke-dasharray: 3 3; }
+#legerete .leg-boite.ici { fill: color-mix(in srgb, var(--accent) 30%, transparent); stroke: var(--accent); stroke-dasharray: none; }
+#legerete .mire { stroke: var(--accent); stroke-width: 1.4; }
+#legerete .pas { stroke: var(--trait); stroke-width: 2.4; stroke-linecap: round; }
+#legerete .pas.bon { stroke: var(--vert); }
+
+/* Fonctions privées : une fiche par fonction, qu'on débranche. */
+#legerete #leg-prises { display: grid; gap: 8px; margin: 20px 0 14px; padding: 0; list-style: none; }
+#legerete #leg-prises button { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 2px 14px; width: 100%; min-height: 64px; padding: 10px 16px; border-radius: 16px; text-align: left; background: var(--verre-fort); box-shadow: inset 0 0 0 1px var(--trait); transition: background-color .25s; }
+#legerete #leg-prises button:focus-visible { border-radius: 16px; }
+#legerete #leg-prises span { grid-row: span 2; display: grid; gap: 2px; }
+#legerete #leg-prises b { font-weight: 600; font-size: 16px; line-height: 1.3; }
+#legerete #leg-prises small { font-size: 12.5px; color: var(--doux); overflow-wrap: anywhere; }
+#legerete #leg-prises svg { width: 84px; height: 28px; color: var(--vert); overflow: visible; }
+#legerete #leg-prises em { font-style: normal; font-size: 12.5px; text-align: center; color: var(--doux); }
+#legerete .fiche { transition: transform .5s var(--ressort); }
+#legerete [aria-checked=false] .fiche { transform: translateX(13px); }
+#legerete #leg-prises [aria-checked=false] { background: transparent; }
+#legerete #leg-prises [aria-checked=false] b { color: var(--doux); text-decoration: line-through; text-decoration-thickness: 1px; }
+#legerete #leg-prises [aria-checked=false] svg { color: var(--doux); }
+#legerete #leg-prv-dit { min-height: 3em; }
+
+@media (max-width: 1023px) {
+  #legerete :is(.ouv, .cpu, .gif, .lou, .geo, .prive) { grid-column: 1 / -1; }
+  #legerete :is(.mem, .pulse) { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  #legerete .cpu { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+  #legerete .cpu svg { grid-row: span 2; }
+}
+@media (max-width: 480px) {
+  #legerete .banc { padding: 8px; gap: 8px; }
+  #legerete .banc > .tuile { padding: 20px 16px; }
+  #legerete .rails { gap: 10px; }
+  #legerete .rails ul { font-size: 13.5px; }
+  #legerete .onglets [role=tab] { padding-inline: 13px; font-size: 15px; }
+}

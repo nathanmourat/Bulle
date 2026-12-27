@@ -1,0 +1,102 @@
+/* La recherche à essayer : le texte et les exemples à gauche, la fenêtre de verre à droite. */
+#recherche .plan { display: grid; gap: 28px clamp(32px, 5vw, 88px); }
+#recherche .plan > * { min-width: 0; }
+#recherche .entete { margin: 0; }
+#recherche .entete .note { max-width: 58ch; }
+#recherche .touches { vertical-align: baseline; }
+
+/* Exemples : une bande qui défile sur petit écran, pour garder la fenêtre à portée de regard. */
+#recherche .exemples { display: flex; gap: 26px; margin-inline: calc(-1 * var(--marge)); padding: 4px var(--marge); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: var(--marge); }
+#recherche .exemples::-webkit-scrollbar { display: none; }
+#recherche .groupe { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; gap: 10px 8px; align-content: start; }
+#recherche .groupe h3 { grid-column: 1 / -1; grid-row: 1; font: 600 15px/1.3 var(--texte); letter-spacing: 0; color: var(--doux); }
+#recherche .groupe .puce { grid-row: 2; font-size: 14px; }
+#recherche .groupe .puce[aria-current] { background: var(--verre-fort); box-shadow: inset 0 0 0 1.5px var(--accent-texte); }
+
+/* La fenêtre garde sa hauteur : la liste défile dedans, la page ne saute pas. */
+#recherche .cadre { container-type: inline-size; width: 100%; max-width: 560px; margin-inline: auto; }
+#recherche .fenetre { display: flex; flex-direction: column; gap: 12px; height: 600px; padding: 18px; border-radius: 34px; }
+#recherche .fenetre .sym { flex: none; width: 22px; height: 22px; }
+#recherche .champ { display: flex; align-items: center; gap: 10px; flex: none; height: 52px; padding: 0 6px 0 16px; border-radius: 26px; }
+#recherche .champ:has(input:focus) { box-shadow: inset 0 0 0 .8px var(--trait), 0 0 0 3px var(--cyan); }
+#recherche .champ input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font-size: 20px; text-overflow: ellipsis; }
+#recherche .champ input::placeholder { color: var(--doux); opacity: 1; }
+#recherche .vider { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 20px; color: var(--doux); }
+#recherche .filtres { display: flex; flex: none; gap: 6px; margin: -4px -18px; padding: 4px 18px; overflow-x: auto; scrollbar-width: none; }
+#recherche .filtres::-webkit-scrollbar { display: none; }
+#recherche .filtres .puce { flex: none; min-height: 32px; padding: 5px 12px; font-size: 13.5px; font-weight: 550; }
+#recherche .filtres .puce[aria-pressed=true] { background: var(--encre); color: var(--fond); }
+
+/* Résultats : tuile d'icône, nom, détail ; la ligne choisie est plus claire. */
+#recherche .zone { position: relative; flex: 1; min-height: 0; margin-inline: -4px; padding-inline: 4px; overflow-y: auto; scrollbar-width: none; }
+#recherche .zone::-webkit-scrollbar { display: none; }
+#recherche .zone ul, #recherche .zone ol { padding: 0; list-style: none; }
+#recherche [role=option] { display: flex; align-items: center; gap: 13px; min-height: 56px; padding: 8px 12px; border-radius: 18px; cursor: pointer; }
+#recherche [role=option] + [role=option] { margin-top: 4px; }
+#recherche [role=option][aria-selected=true] { background: color-mix(in srgb, var(--encre) 18%, transparent); }
+@media (hover: hover) { #recherche [role=option]:hover:not([aria-selected=true]) { background: color-mix(in srgb, var(--encre) 7%, transparent); } }
+#recherche [role=option]:active .dessin { transform: scale(.92); }
+#recherche .dessin { flex: none; display: grid; place-items: center; width: 40px; height: 40px; transition: transform .4s var(--ressort); }
+#recherche .dessin.tuile { border-radius: 11px; }
+#recherche .mots { display: grid; min-width: 0; line-height: 1.3; }
+#recherche .nom { overflow: hidden; font-size: 16px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#recherche .detail { overflow: hidden; font-size: 13.5px; color: var(--doux); text-overflow: ellipsis; white-space: nowrap; }
+#recherche [aria-selected=true] .detail { color: inherit; opacity: .85; }
+
+/* Champ vide : la grille des apps. */
+#recherche .grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+#recherche .grille [role=option] { flex-direction: column; justify-content: center; gap: 7px; margin: 0; padding: 12px 4px 10px; }
+#recherche .grille .dessin { width: 56px; height: 56px; }
+#recherche .grille .mots { max-width: 100%; }
+#recherche .grille .nom { font-size: 13px; font-weight: 450; }
+
+/* Ce que Bulle a lu dans la phrase : chaque case s'éclaire quand la frappe arrive à elle. */
+#recherche .decoupe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+#recherche .decoupe > div { min-height: 64px; padding: 10px 12px 10px 14px; border-radius: 14px; line-height: 1.35; opacity: .55; transform: scale(.98); transition: opacity .3s, transform .5s var(--ressort); }
+#recherche .decoupe > .lue { opacity: 1; transform: none; box-shadow: inset 0 0 0 .8px var(--trait), inset 3px 0 0 var(--teinte); }
+#recherche .decoupe [data-cle=titre] { --teinte: var(--accent); }
+#recherche .decoupe [data-cle=echeance] { --teinte: var(--cyan); grid-column: span 2; }
+#recherche .decoupe [data-cle=duree] { --teinte: var(--vert); }
+#recherche .decoupe [data-cle=priorite] { --teinte: var(--jaune); }
+#recherche .decoupe [data-cle=projet] { --teinte: var(--indigo); }
+#recherche .decoupe dt { font-size: 13px; color: var(--doux); }
+#recherche .decoupe dd { font-size: 15px; font-weight: 560; overflow-wrap: anywhere; }
+#recherche .lu { font-size: 12.5px !important; font-weight: 400 !important; color: var(--doux); }
+#recherche .chaine { display: grid; gap: 18px; margin-top: 12px; }
+#recherche .chaine li { position: relative; display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr); align-items: baseline; gap: 12px; padding: 10px 14px; border-radius: 14px; font-size: 15px; overflow-wrap: anywhere; }
+#recherche .chaine li + li::before { content: ""; position: absolute; left: 22px; top: -14px; width: 7px; height: 7px; border: solid var(--doux); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+#recherche .dit { margin: 12px 12px 0; font-size: 14.5px; line-height: 1.5; color: var(--doux); }
+
+/* Minuteurs lancés, message bref, boutons du bas. */
+#recherche .minuteurs { display: grid; flex: none; gap: 6px; }
+#recherche .minuteurs > div { position: relative; display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 20px; overflow: hidden; }
+#recherche .minuteurs .nom { flex: 1; }
+#recherche .minuteurs .temps { font-size: 17px; font-weight: 600; }
+#recherche .reste { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); transform-origin: left; transition: transform .5s linear; }
+#recherche .message { position: absolute; z-index: 4; left: 18px; right: 18px; bottom: 68px; width: fit-content; margin-inline: auto; padding: 10px 16px; border-radius: 18px; font-size: 14.5px; line-height: 1.4; background: var(--encre); color: var(--fond); opacity: 0; visibility: hidden; transform: translateY(10px) scale(.96); transition: opacity .2s, transform .5s var(--ressort), visibility 0s .2s; pointer-events: none; }
+#recherche .message.la { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+#recherche .pied { display: flex; flex: none; align-items: center; gap: 10px; }
+#recherche .pied button { display: grid; place-items: center; width: 46px; height: 40px; border-radius: 13px; transition: transform .4s var(--ressort); }
+#recherche .pied button:active { transform: scale(.92); }
+#recherche .pied .sym { width: 19px; height: 19px; }
+#recherche .touches-aide { flex: 1; text-align: center; font-size: 13px; white-space: nowrap; }
+
+@media (pointer: coarse) {
+  #recherche .filtres .puce { min-height: 40px; }
+  #recherche .touches-aide { visibility: hidden; }
+}
+@container (max-width: 519px) { #recherche .touches-aide { visibility: hidden; width: 0; } }     /* pas la place : les quatre boutons d'abord */
+@media (max-width: 479px) {
+  #recherche .fenetre { height: 560px; padding: 14px; border-radius: 30px; }
+  #recherche .filtres { margin-inline: -14px; padding-inline: 14px; }
+  #recherche .champ input { font-size: 17px; }
+  #recherche .grille .dessin { width: 50px; height: 50px; }
+}
+@media (min-width: 1024px) {
+  #recherche .plan { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.05fr); }
+  #recherche .cadre { grid-area: 1 / 2 / span 2; }
+  #recherche .fenetre { position: sticky; top: 96px; height: clamp(480px, 100dvh - 120px, 600px); }
+  #recherche .exemples { display: grid; gap: 22px; align-content: start; margin: 0; padding: 0; overflow: visible; }
+  #recherche .groupe { display: flex; flex-wrap: wrap; }
+  #recherche .groupe h3 { width: 100%; }
+}
