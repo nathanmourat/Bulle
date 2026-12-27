@@ -130,7 +130,7 @@ enum Hardware {
     static var health: Int? {
         let p = props(), b = p["BatteryData"] as? [String: Any]
         guard let design = (p["DesignCapacity"] ?? b?["DesignCapacity"]) as? NSNumber, design.doubleValue > 0, let now = (p["AppleRawMaxCapacity"] ?? p["NominalChargeCapacity"]) as? NSNumber else { return nil }
-        return min(100, Int((now.doubleValue / design.doubleValue * 100).rounded()))
+        return min(100, Int(near: (now.doubleValue / design.doubleValue * 100).rounded()))
     }
     static var temperature: Double? { (props()["Temperature"] as? NSNumber).map { $0.doubleValue / 100 }.flatMap { $0 > 0 && $0 < 90 ? $0 : nil } }
     static var adapter: (watts: Int, name: String)? {
@@ -179,7 +179,7 @@ private enum Alerts2 {
     }
     static func range(_ s: String) -> (Int, Int)? {
         let p = s.split(separator: "-").compactMap { x -> Int? in
-            let h = x.split(whereSeparator: { ":h".contains($0) }).compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }; return h.first.map { $0 * 60 + (h.count > 1 ? h[1] : 0) }
+            let h = x.split(whereSeparator: { ":h".contains($0) }).compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }; return h.first.flatMap { a in let b = h.count > 1 ? h[1] : 0; return (0...24).contains(a) && (0...59).contains(b) ? a * 60 + b : nil }
         }; return p.count == 2 ? (p[0], p[1]) : nil
     }
     static func inside(_ m: Int, _ r: (Int, Int)) -> Bool { r.0 <= r.1 ? m >= r.0 && m < r.1 : m >= r.0 || m < r.1 }

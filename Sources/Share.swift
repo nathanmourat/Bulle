@@ -284,8 +284,8 @@ struct Made: Codable, Equatable {
     static func read(_ d: Data?) -> Made? {
         guard let d, d.count < 200_000, let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let raw = o["blocs"] as? [Any] else { return nil }
         var o2 = o; o2["blocs"] = []
-        var m = Loose.one(try? JSONSerialization.data(withJSONObject: o2), like: Made())
-        m.blocs = Array(Loose.list(try? JSONSerialization.data(withJSONObject: raw), like: Block()).prefix(20))
+        var m = Loose.one(Loose.pack(o2), like: Made())
+        m.blocs = Array(Loose.list(Loose.pack(raw), like: Block()).prefix(20))
         return m
     }
     static func read(_ s: String) -> Made? { read(Data(s.utf8)) }

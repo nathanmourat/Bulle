@@ -55,7 +55,7 @@ enum Phrase {
                     day = c.date(byAdding: .day, value: 2, to: today); n = 1
                 }
                 else if let d = days[w] { var k = (d - c.component(.weekday, from: now) + 7) % 7; if k == 0 { k = 7 }; n = 1; if f(i + 1) == "prochain" { n = 2 }; day = c.date(byAdding: .day, value: k, to: today) }
-                else if w == "dans", let k = Int(f(i + 1)), f(i + 2).hasPrefix("jour") { day = c.date(byAdding: .day, value: k, to: today); n = 3 }
+                else if w == "dans", let k = Int(f(i + 1)), (0...99_999).contains(k), f(i + 2).hasPrefix("jour") { day = c.date(byAdding: .day, value: k, to: today); n = 3 }
                 else { let s = w == "le" ? 1 : 0
                     if let d = Int(f(i + s).replacingOccurrences(of: "1er", with: "1")), (1...31).contains(d), let m = months.firstIndex(of: f(i + s + 1)) {
                         let y = Int(f(i + s + 2)).flatMap { $0 > 2000 && $0 < 2200 ? $0 : nil }; day = date(d, m + 1, y); n = s + 2 + (y == nil ? 0 : 1)
@@ -256,7 +256,7 @@ enum TimerMore {
     static func chain(_ s: String) -> [(String, Double)] {
         s.split(separator: ";").compactMap { x in
             let w = x.split(separator: " ").map(String.init); guard let m = w.last.flatMap({ Double(fr: $0) }), m > 0 else { return nil }
-            return (w.dropLast().joined(separator: " ").nilIfEmpty ?? "Étape", m)
+            return (w.dropLast().joined(separator: " ").nilIfEmpty ?? "Étape", min(m, 10_080))
         }
     }
     static var steps: [(String, Double)] = []
@@ -326,7 +326,7 @@ struct Stopwatch: View {
     @StateObject private var kept = Box(0.0)
     @StateObject private var laps = Box<[Double]>([])
     static func show() { ToolWindow.show("Chronomètre", CGSize(width: 340, height: 420)) { Stopwatch() } }
-    static func text(_ s: Double) -> String { String(format: "%02d:%02d,%02d", Int(s) / 60, Int(s) % 60, Int(s * 100) % 100) }
+    static func text(_ s: Double) -> String { String(format: "%02d:%02d,%02d", Int(near: s) / 60, Int(near: s) % 60, Int(near: s * 100) % 100) }
     private func now(_ d: Date) -> Double { kept.v + (start.v.map { d.timeIntervalSince($0) } ?? 0) }
     var body: some View { VStack(spacing: 14) {
         TimelineView(.animation(minimumInterval: 0.05, paused: start.v == nil)) { t in Text(Self.text(now(max(t.date, Date())))).font(.bulle(size: 46, weight: .light)).monospacedDigit() }

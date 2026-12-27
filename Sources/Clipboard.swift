@@ -47,13 +47,25 @@ final class Clipboard: ObservableObject {
     static var allowed: Bool { NSPasteboard.general.accessBehavior == .alwaysAllow }
 
     func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 0.8, repeats: true) { [weak self] _ in if !Pulse.shared.paused { self?.poll() } }
-        timer?.tolerance = 0.3
+        started = true; pace(false)
         restore()
         Abbrev.sync()
     }
 
-    private func poll() {
+    // macOS ne prévient pas d'une copie : il faut regarder. 0,8 s en usage, 2 s quand le Mac n'est pas touché, jamais écran éteint.
+    private var started = false, slow = false
+    private func pace(_ s: Bool) {
+        timer?.invalidate(); slow = s
+        timer = Timer.scheduledTimer(withTimeInterval: s ? 2 : 0.8, repeats: true) { [weak self] _ in
+            guard let self else { return }; self.poll(); let rest = Saver.idle > 30; if rest != self.slow { self.pace(rest) }
+        }
+        timer?.tolerance = s ? 0.7 : 0.3
+    }
+    func sleep() { timer?.invalidate(); timer = nil }
+    /// Souris qui bouge, écran rallumé ou historique ouvert : on regarde tout de suite.
+    func wake() { guard started, !Pulse.shared.paused, slow || timer == nil else { return }; poll(); pace(false) }
+
+    func poll() {
         let p = NSPasteboard.general
         guard p.changeCount != count else { return }
         count = p.changeCount

@@ -349,8 +349,8 @@ enum Science {
 
     static func minutes(_ s: String) -> Int? {
         let t = low(s).replacingOccurrences(of: " ", with: "")
-        if let m = t.wholeMatch(of: /(\d{1,3})(?:h|:)(\d{2})?(?:min)?/) { let a = Int(m.1)!, b = m.2.flatMap { Int($0) } ?? 0; return b < 60 ? a * 60 + b : nil }
-        if let m = t.wholeMatch(of: /(\d{1,4})min/) { return Int(m.1)! }
+        if let m = t.wholeMatch(of: /(\d{1,3})(?:h|:)(\d{2})?(?:min)?/), let a = Int(m.1) { let b = m.2.flatMap { Int($0) } ?? 0; return b < 60 ? a * 60 + b : nil }
+        if let m = t.wholeMatch(of: /(\d{1,4})min/) { return Int(m.1) }
         return nil
     }
     static let zones = [
@@ -419,7 +419,7 @@ enum Science {
         return (y, sum.squareRoot())
     }
     private static func uncertain(_ s: String) -> Found? {
-        guard s.contains("±") || s.contains("+/-"), let r = propagate(s) else { return nil }
+        guard s.contains("±") || s.contains("+/-"), let r = propagate(s), r.value.isFinite, r.error.isFinite else { return nil }
         // L'incertitude garde deux chiffres, le résultat la même décimale.
         let d = r.error > 0 ? max(0, 1 - Int(floor(log10(r.error)))) : 4
         let t = "\(String(format: "%.\(min(d, 12))f", r.value)) ± \(String(format: "%.\(min(d, 12))f", r.error))".replacingOccurrences(of: ".", with: ",")
@@ -435,16 +435,23 @@ enum Science {
     }
     static func slope(_ g: (Double) -> Double, _ x: Double) -> Double { let h = max(abs(x), 1) * 1e-3; return (8 * (g(x + h) - g(x - h)) - (g(x + 2 * h) - g(x - 2 * h))) / (12 * h) }
     static func area(_ g: (Double) -> Double, _ a: Double, _ b: Double) -> Double {
+        let v = area(g, a, b, 1e-11); return v.isFinite ? v : area(g, a, b, 1e-7)      // fonction très agitée : second essai moins exigeant
+    }
+    private static func area(_ g: (Double) -> Double, _ a: Double, _ b: Double, _ eps: Double) -> Double {
+        // Une borne géante ou une fonction trop agitée demanderait des millions de calculs : mieux vaut aucune réponse qu'une app figée.
+        var left = eps < 1e-9 ? 40_000 : 80_000
         func simpson(_ a: Double, _ fa: Double, _ b: Double, _ fb: Double, _ m: Double, _ fm: Double) -> Double { (b - a) / 6 * (fa + 4 * fm + fb) }
         func go(_ a: Double, _ fa: Double, _ b: Double, _ fb: Double, _ m: Double, _ fm: Double, _ whole: Double, _ eps: Double, _ depth: Int) -> Double {
-            let l = (a + m) / 2, r = (m + b) / 2, fl = g(l), fr = g(r), left = simpson(a, fa, m, fm, l, fl), right = simpson(m, fm, b, fb, r, fr), d = left + right - whole
-            if depth <= 0 || abs(d) < 15 * eps { return left + right + d / 15 }
-            return go(a, fa, m, fm, l, fl, left, eps / 2, depth - 1) + go(m, fm, b, fb, r, fr, right, eps / 2, depth - 1)
+            left -= 2; guard left > 0 else { return .nan }
+            let l = (a + m) / 2, r = (m + b) / 2, fl = g(l), fr = g(r), before = simpson(a, fa, m, fm, l, fl), after = simpson(m, fm, b, fb, r, fr), d = before + after - whole
+            if depth <= 0 || abs(d) < 15 * eps { return before + after + d / 15 }
+            return go(a, fa, m, fm, l, fl, before, eps / 2, depth - 1) + go(m, fm, b, fb, r, fr, after, eps / 2, depth - 1)
         }
         // Coupé en morceaux : un seul point milieu peut tomber sur un zéro et faire croire à une fonction nulle.
         return (0..<16).reduce(0) { s, k in
             let p = a + (b - a) * Double(k) / 16, q = a + (b - a) * Double(k + 1) / 16, m = (p + q) / 2, fp = g(p), fq = g(q), fm = g(m)
-            return s + go(p, fp, q, fq, m, fm, simpson(p, fp, q, fq, m, fm), 1e-11, 16)
+            // Précision relative : au-delà de ce que tient un nombre, chercher mieux ne finit jamais.
+            return s + go(p, fp, q, fq, m, fm, simpson(p, fp, q, fq, m, fm), max(eps, 1e-13 * abs(q - p) * max(abs(fp), abs(fm), abs(fq))), 16)
         }
     }
     private static func value(_ s: String) -> Double? { var p = Calc.Parser(s); return p.parse() }
@@ -710,7 +717,7 @@ struct Quantity {
     }
     static func symbol(_ d: [Double]) -> String {
         let sup: [Character: Character] = ["0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", ".": "·"]
-        func power(_ e: Double) -> String { let t: String = e == e.rounded() ? String(Int(e)) : String(e); return String(t.map { sup[$0] ?? $0 }) }
+        func power(_ e: Double) -> String { let t: String = e == e.rounded() && abs(e) < 1e9 ? String(Int(e)) : String(e); return String(t.map { sup[$0] ?? $0 }) }
         var parts: [String] = []
         for (n, e) in zip(base, d) where e != 0 { parts.append(e == 1 ? n : n + power(e)) }
         return parts.joined(separator: "·")
@@ -785,7 +792,7 @@ enum When {
         if s == "demain" { return c.date(byAdding: .day, value: 1, to: today) }
         if s == "apres-demain" || s == "apres demain" { return c.date(byAdding: .day, value: 2, to: today) }
         if let i = week.firstIndex(where: { s == $0 || s == $0 + " prochain" }) { return c.nextDate(after: today, matching: DateComponents(weekday: i + 1), matchingPolicy: .nextTime) }
-        if let m = s.wholeMatch(of: /dans\s+(\d+)\s+(jours?|semaines?|mois)/), let n = Int(m.1) { return c.date(byAdding: m.2 == "mois" ? .month : .day, value: m.2.hasPrefix("s") ? n * 7 : n, to: today) }
+        if let m = s.wholeMatch(of: /dans\s+(\d{1,5})\s+(jours?|semaines?|mois)/), let n = Int(m.1) { return c.date(byAdding: m.2 == "mois" ? .month : .day, value: m.2.hasPrefix("s") ? n * 7 : n, to: today) }
         func make(_ d: Int, _ m: Int, _ y: Int?) -> Date? {
             guard (1...31).contains(d), (1...12).contains(m) else { return nil }
             let year = y.map { $0 < 100 ? 2000 + $0 : $0 } ?? c.component(.year, from: now)
@@ -793,8 +800,8 @@ enum When {
             // Sans année, une date déjà passée depuis plus de 6 mois est celle de l'an prochain.
             return y == nil && r < c.date(byAdding: .month, value: -6, to: today)! ? c.date(byAdding: .year, value: 1, to: r) : r
         }
-        if let m = s.wholeMatch(of: /(\d{1,2})(?:er)?\s+([a-z]+)(?:\s+(\d{4}))?/), let k = months.firstIndex(where: { $0 == m.2 || (m.2.count >= 3 && $0.hasPrefix(m.2)) }) { return make(Int(m.1)!, k + 1, m.3.flatMap { Int($0) }) }
-        if let m = s.wholeMatch(of: /(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/) { return make(Int(m.1)!, Int(m.2)!, m.3.flatMap { Int($0) }) }
+        if let m = s.wholeMatch(of: /(\d{1,2})(?:er)?\s+([a-z]+)(?:\s+(\d{4}))?/), let k = months.firstIndex(where: { $0 == m.2 || (m.2.count >= 3 && $0.hasPrefix(m.2)) }), let d = Int(m.1) { return make(d, k + 1, m.3.flatMap { Int($0) }) }
+        if let m = s.wholeMatch(of: /(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/), let d = Int(m.1), let k = Int(m.2) { return make(d, k, m.3.flatMap { Int($0) }) }
         return nil
     }
 

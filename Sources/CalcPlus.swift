@@ -10,7 +10,7 @@ final class CalcHistory: Stored<CalcLine> {
     static let shared = CalcHistory("calculs", like: CalcLine())
     func note(_ text: String, _ result: String) {
         guard list.first?.text != text else { return }
-        var p = Calc.Parser(text.replacing(/^\s*\w+\s*=\s*/, with: "")); _ = p.parse()
+        var p = Calc.Parser(text.replacing(/^\s*\w+\s*=\s*/, with: "")); p.tracing = true; _ = p.parse()
         list.insert(CalcLine(text: text, result: result, steps: p.trace), at: 0)
         if list.count > 200 { list.removeLast(list.count - 200) }
     }
@@ -308,7 +308,7 @@ extension Science {
             }
         }
         if let m = s.wholeMatch(of: /(?i)(?:étapes|etapes|détail|detail)\s+(.+)/) {
-            var p = Calc.Parser(String(m.1))
+            var p = Calc.Parser(String(m.1)); p.tracing = true
             if let v = p.parse(), !p.trace.isEmpty {
                 let t = p.trace
                 out.append(

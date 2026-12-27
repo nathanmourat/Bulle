@@ -25,8 +25,8 @@ struct Todo: Codable, Equatable, Identifiable {
         var t = Todo(), s = " " + raw + " "
         if let m = s.firstMatch(of: /\s#([^\s#]+)/) { t.project = String(m.1).replacingOccurrences(of: "_", with: " "); s.removeSubrange(m.range) }
         if let m = s.firstMatch(of: /\s(!{1,2})(?=\s)/) { t.level = m.1.count; s.removeSubrange(m.range) }
-        if let m = s.firstMatch(of: /(?i)\s(?:pendant|durée|duree)\s+(\d+)\s*h\s*(\d{2})?(?=\s)/), let h = Int(m.1) { t.minutes = h * 60 + (m.2.flatMap { Int($0) } ?? 0); s.removeSubrange(m.range) }
-        else if let m = s.firstMatch(of: /(?i)\s(?:pendant\s+)?(\d+)\s*min(?:utes?)?(?=\s)/), let n = Int(m.1) { t.minutes = n; s.removeSubrange(m.range) }
+        if let m = s.firstMatch(of: /(?i)\s(?:pendant|durée|duree)\s+(\d{1,4})\s*h\s*(\d{2})?(?=\s)/), let h = Int(m.1) { t.minutes = h * 60 + (m.2.flatMap { Int($0) } ?? 0); s.removeSubrange(m.range) }
+        else if let m = s.firstMatch(of: /(?i)\s(?:pendant\s+)?(\d{1,5})\s*min(?:utes?)?(?=\s)/), let n = Int(m.1) { t.minutes = n; s.removeSubrange(m.range) }
         s = s.replacing(/\s+/, with: " ").trimmingCharacters(in: .whitespaces)
         if let p = Phrase.parse(s, now: now), !p.title.isEmpty { t.title = p.title; t.due = (p.allDay ? Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: p.start)! : p.start).timeIntervalSince1970 } else { t.title = s }
         t.title = t.title.replacing(/(?i)\s+(pour|avant)$/, with: "")

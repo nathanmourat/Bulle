@@ -944,6 +944,34 @@ enum Tests {
             if !Trackpad.ready { print("Remarque : pas de trackpad lisible sur ce Mac") }
         } catch { same("\(error)", "", "axes, soleil, favoris") }
 
+        // Textes absurdes : chacun faisait quitter l'app avant la 5.1
+        for t in ["²min", "9²min", "²h30 paris en tokyo", "5 m^1e30 * 3 kg", "1 ± 0,1e308 * 2 ± 0,1e308", "", ":", "raccourci :"] { _ = Science.answers(t); _ = Calc.answer(t); _ = Deed.describe(t); _ = SearchMore.instant(t, LauncherModel.fold(t)) }
+        same(Deed.known(":"), false, "action vide"); same(Deed.known(""), false, "action absente")
+        same(Phrase.parse("cours dans -9223372036854775808 jour"), nil, "durée absurde"); same(Todo.parse("x pendant 9223372036854775807 h").minutes, 0, "heures absurdes"); same(Todo.parse("x pendant 2h30").minutes, 150, "heures normales")
+        same(When.day("dans 9000000000000000000 semaines"), nil, "semaines absurdes"); same(TimerMore.chain("Montage 99999999999999999999").first?.1, 10_080, "minuteur d'une semaine au plus")
+        same(Hours.now(["9223372036854775807h-1h"]), false, "plage absurde"); same(Hours.now(["0h-24h"]), true, "toute la journée"); same(Hours.now(["0h-24h30"]), true, "au-delà de minuit")
+        same(Double(fr: "1e400"), nil, "nombre infini refusé"); same(Double(fr: "3,5"), 3.5, "nombre français"); same(Fmt.bytes(.infinity).isEmpty, false, "taille infinie"); same(Int(near: .nan), 0, "nombre absent"); same(Int(near: -1e300), -1_000_000_000_000_000, "nombre ramené")
+        same(Loose.list(Data("[{\"title\":\"a\",\"due\":-1e400},{\"title\":\"b\"}]".utf8), like: Todo()).map(\.title), ["b"], "fichier avec un nombre infini")
+        same(Calc.answer(String(repeating: "1+", count: 400) + "1")?.text, nil, "texte collé trop long")
+        do { var p = Calc.Parser("2*(3+4)"); _ = p.parse(); same(p.trace.count, 0, "étapes seulement sur demande"); var q = Calc.Parser("2*(3+4)"); q.tracing = true; _ = q.parse(); same(q.trace.count, 2, "étapes demandées") }
+        do { let a = Date(); same(Science.answers("x^3-2x+1 = 0").first?.name, "x = -1,618033989 ou 0,618033989 ou 1", "équation du troisième degré"); same(Date().timeIntervalSince(a) < 1, true, "équation sans blocage") }
+
+        for (q, r) in [("integrale x^2 de 0 a 3", 9.0), ("integrale sin(x) de 0 a 1000", 0.437620923), ("integrale exp(x) de 0 a 20", 485165194.409790278)] {
+            let g = Science.function(String(q.split(separator: " ")[1]))!, b = Double(q.split(separator: " ").last!)!; same(abs(Science.area(g, 0, b) - r) < 1e-6, true, q)
+        }
+        do { let a = Date(); for b in ["1e308", "-9223372036854775808", "99999999999999999999999"] { same(Science.answers("integrale sin(x) de \(b) a pi").isEmpty, true, "borne géante \(b)") }; same(Date().timeIntervalSince(a) < 4, true, "borne géante sans blocage") }
+
+        // Veilleur : il rouvre l'app après un plantage, et se tait après un arrêt voulu
+        for (wanted, name) in [(false, "plantage"), (true, "arrêt voulu")] {
+            let d = FileManager.default.temporaryDirectory.appending(path: "veilleur-\(UUID().uuidString)"), mark = d.appending(path: "temoin").path, said = d.appending(path: "ouvert").path, tool = d.appending(path: "ouvre").path, rope = Pipe(), p = Process()
+            try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: d) }
+            try? "#!/bin/sh\necho \"$@\" > '\(said)'\n".write(toFile: tool, atomically: true, encoding: .utf8); chmod(tool, 0o755)
+            p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = ["-c", Watchdog.script, "essai", "999999", mark, "/Bulle.app", tool]; p.standardInput = rope; try? p.run()
+            usleep(300_000); same(p.isRunning, true, "veilleur en attente, \(name)"); if wanted { FileManager.default.createFile(atPath: mark, contents: nil) }
+            try? rope.fileHandleForWriting.close(); p.waitUntilExit()
+            same(((try? String(contentsOfFile: said, encoding: .utf8)) ?? "").trimmingCharacters(in: .newlines), wanted ? "" : "/Bulle.app --args --relance", "veilleur, \(name)"); same(FileManager.default.fileExists(atPath: mark), false, "témoin effacé, \(name)")
+        }
+
         // Extensions d'exemple
         for (f, q, r) in [("mots", "un deux trois", "3 mots"), ("resistances", "4,7k", "jaune, violet, rouge, or"), ("resistances", "10", "marron, noir, noir, or"), ("resistances", "1M", "marron, noir, vert, or")] {
             guard let c = try? String(contentsOfFile: "Extensions/\(f).js", encoding: .utf8) else { continue }          // lancé hors du dossier du projet

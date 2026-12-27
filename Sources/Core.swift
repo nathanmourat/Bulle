@@ -19,6 +19,7 @@ final class Pulse {
     private var clock: Timer?
     private var count = 0
     private var interval = 0.0
+    private var lastMinute = 0
     private(set) var paused = false
     /// Toutes les 3 s (6 s en mode léger) : filet de sécurité, l'essentiel arrive par notification.
     var tick: () -> Void = {}
@@ -41,8 +42,8 @@ final class Pulse {
         run()
     }
 
-    private func pause() { paused = true; timer?.invalidate(); clock?.invalidate(); timer = nil }
-    private func resume() { paused = false; run() }
+    private func pause() { paused = true; timer?.invalidate(); clock?.invalidate(); timer = nil; Clipboard.shared.sleep() }
+    private func resume() { paused = false; run(); Clipboard.shared.wake() }
 
     func run() {
         guard !paused else { return }
@@ -64,7 +65,9 @@ final class Pulse {
     private func everyMinute() {
         clock?.invalidate()
         Status.shared.now = Date()
-        minute()
+        // Réveil de l'écran, déverrouillage et changement de rythme passent tous ici : une seule fois par minute.
+        let m = Int(Date().timeIntervalSince1970 / 60)
+        if m != lastMinute { lastMinute = m; minute() }
         let next = 60 - Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 60) + 0.05
         clock = Timer.scheduledTimer(withTimeInterval: next, repeats: false) { [weak self] _ in self?.everyMinute() }
     }
@@ -190,6 +193,10 @@ enum Watchdog {
     private static let clean = Store.folder.appending(path: "arret-\(ProcessInfo.processInfo.processIdentifier)").path
 
     private static var watched = false
+    /// Bulle garde l'autre bout ouvert sans jamais y écrire. Quand elle s'arrête, macOS le ferme et le veilleur se réveille.
+    private static let rope = Pipe()
+    /// $1 numéro de Bulle, $2 témoin d'un arrêt voulu, $3 l'app, $4 la commande qui ouvre.
+    static let script = "read -r _; while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; if [ -e \"$2\" ]; then rm -f \"$2\"; else \"$4\" \"$3\" --args --relance; fi"
 
     static func start() {
         guard Prefs.shared.relaunch, Bundle.main.bundlePath.hasSuffix(".app"), !CommandLine.arguments.contains("--donnees"), !watched, !Trial.running else { return }
@@ -199,8 +206,8 @@ enum Watchdog {
         guard recent.count < 3 else { return }                      // pas de boucle si elle plante au démarrage
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 5; done; if [ -e \"$2\" ]; then rm -f \"$2\"; else /usr/bin/open \"$3\" --args --relance; fi", "bulle-veille",
-                       "\(ProcessInfo.processInfo.processIdentifier)", clean, Bundle.main.bundlePath]
+        p.arguments = ["-c", script, "bulle-veille", "\(ProcessInfo.processInfo.processIdentifier)", clean, Bundle.main.bundlePath, "/usr/bin/open"]
+        p.standardInput = rope
         watched = (try? p.run()) != nil
         if CommandLine.arguments.contains("--relance") {
             d.set(recent + [now], forKey: "relances")

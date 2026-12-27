@@ -141,7 +141,8 @@ enum SearchMore {
 
     static func instant(_ raw: String, _ q: String) -> [Entry] {
         var out = Chain.entries(raw)
-        let p = raw.split(separator: " ", maxSplits: 1).map(String.init), head = LauncherModel.fold(p[0]), rest = p.count > 1 ? p[1] : ""
+        let p = raw.split(separator: " ", maxSplits: 1).map(String.init); guard !p.isEmpty else { return out }
+        let head = LauncherModel.fold(p[0]), rest = p.count > 1 ? p[1] : ""
         for (k, v) in optPairs("search.aliases") where LauncherModel.fold(k) == q { if let e = target(k, v) { out.append(e) } }
         for (k, v) in optPairs("search.words") where LauncherModel.fold(k) == q {
             out.append(entry("magie:" + k, k, "wand.and.stars", v.replacingOccurrences(of: " ; ", with: ", puis ")) { Deed.run(v) })
@@ -155,6 +156,7 @@ enum SearchMore {
         switch head {
         case "raccourci", "rac":
             let a = rest.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard !a.isEmpty else { break }
             out.append(entry("raccourci", "Raccourci « \(a[0]) »", "square.stack.3d.up", a.count > 1 ? "Avec le texte : \(a[1])" : "Ajoute « : texte » pour lui donner un texte") { Console.shortcut(a[0], a[safe: 1]) })
         case "brew":
             let a = rest.split(separator: " ").map(String.init)

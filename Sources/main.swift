@@ -199,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         case .menus: AppMenus.popUp { _ in NSEvent.mouseLocation }
         case .switcher: SwitcherModel.shared.step(1)
         case .control: toggleControl(nil, .main)
-        case .clipboard: toggleLauncher(nil); if LauncherModel.shared.shown { LauncherModel.shared.clips = true }
+        case .clipboard: toggleLauncher(nil); if LauncherModel.shared.shown { Clipboard.shared.poll(); LauncherModel.shared.clips = true }
         case .note: toggleControl(nil, .note)
         case .text: ScreenText.copy()
         case .mic: Sound.shared.toggleMic()
@@ -581,7 +581,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func mouse(_ event: NSEvent) {
-        let drag = NSPasteboard(name: .drag)
+        lazy var drag = NSPasteboard(name: .drag)      // seulement pour un clic ou un glisser, pas à chaque mouvement
+        Clipboard.shared.wake()
         switch event.type {
         case .leftMouseDown, .rightMouseDown:
             dragCount = drag.changeCount
@@ -918,6 +919,8 @@ if let i = CommandLine.arguments.firstIndex(of: "--album"), let to = CommandLine
 if let i = CommandLine.arguments.firstIndex(of: "--mesures") { Bench.run(Array(CommandLine.arguments.dropFirst(i + 1))) }
 if CommandLine.arguments.contains("--evasion") { Extensions.tryOut() }
 if CommandLine.arguments.contains("--tests") { Tests.run() }
+if CommandLine.arguments.contains("--vitesse") { Weird.speed() }
+if let i = CommandLine.arguments.firstIndex(of: "--bizarre") { Weird.run(Array(CommandLine.arguments.dropFirst(i + 1))) }
 #endif
 let app = NSApplication.shared
 let delegate = AppDelegate()

@@ -66,7 +66,7 @@ final class Opts: ObservableObject {
 
 func opt(_ id: String) -> Bool { let v = Opts.shared.raw(id); return v as? Bool ?? false }
 func optN(_ id: String) -> Double { let v = Opts.shared.raw(id); return v as? Double ?? Double(v as? Int ?? 0) }
-func optI(_ id: String) -> Int { let v = Opts.shared.raw(id); return v as? Int ?? Int(v as? Double ?? 0) }
+func optI(_ id: String) -> Int { let v = Opts.shared.raw(id); return v as? Int ?? Int(near: v as? Double ?? 0) }
 func optS(_ id: String) -> String { Opts.shared.raw(id) as? String ?? "" }
 /// Une valeur par ligne ; les lignes vides et celles qui commencent par # ne comptent pas.
 func optL(_ id: String) -> [String] { optS(id).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && !$0.hasPrefix("#") } }
@@ -83,6 +83,8 @@ func optPairs(_ id: String) -> [(String, String)] {
 // MARK: - Fichiers de données : un champ absent prend sa valeur d'origine, un élément abîmé est seul perdu
 
 enum Loose {
+    /// « 1e400 » se lit comme l'infini, et l'infini fait quitter l'app à l'écriture : on vérifie avant.
+    static func pack(_ o: Any) -> Data? { JSONSerialization.isValidJSONObject(o) ? try? JSONSerialization.data(withJSONObject: o) : nil }
     private static func merge(_ base: Any, _ over: Any) -> Any {
         guard var b = base as? [String: Any], let o = over as? [String: Any] else { return over }
         for (k, v) in o { b[k] = b[k].map { merge($0, v) } ?? v }
@@ -91,13 +93,13 @@ enum Loose {
     static func list<T: Codable>(_ data: Data?, like t: T) -> [T] {
         guard let data, let raw = try? JSONSerialization.jsonObject(with: data) as? [Any], let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(t)) else { return [] }
         return raw.compactMap { e in
-            guard e is [String: Any], let d = try? JSONSerialization.data(withJSONObject: merge(base, e)), let v = try? JSONDecoder().decode(T.self, from: d) else { Journal.note("Données", "élément illisible ignoré"); return nil }
+            guard e is [String: Any], let d = pack(merge(base, e)), let v = try? JSONDecoder().decode(T.self, from: d) else { Journal.note("Données", "élément illisible ignoré"); return nil }
             return v
         }
     }
     static func one<T: Codable>(_ data: Data?, like t: T) -> T {
         guard let data, let e = try? JSONSerialization.jsonObject(with: data), let base = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(t)),
-              let d = try? JSONSerialization.data(withJSONObject: merge(base, e)) else { return t }
+              let d = pack(merge(base, e)) else { return t }
         return (try? JSONDecoder().decode(T.self, from: d)) ?? t
     }
 }
@@ -239,12 +241,19 @@ enum ToolText {
 
 enum Fmt {
     static func n(_ v: Double, _ digits: Int = 4) -> String { Calc.format(v, grouping: true, digits: digits) }
-    static func bytes(_ b: Double) -> String { ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .file) }
+    static func bytes(_ b: Double) -> String { ByteCountFormatter.string(fromByteCount: Int64(Int(near: b)), countStyle: .file) }
     static func hm(_ minutes: Int) -> String { minutes >= 60 ? "\(minutes / 60) h \(String(format: "%02d", minutes % 60))" : "\(minutes) min" }
 }
 extension Double {
     /// Nombre français : « 3,5 » ou « 3.5 ».
-    init?(fr s: String) { self.init(s.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "\u{202f}", with: "").replacingOccurrences(of: "\u{a0}", with: "")) }
+    init?(fr s: String) {
+        guard let v = Double(s.replacingOccurrences(of: ",", with: ".").replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "\u{202f}", with: "").replacingOccurrences(of: "\u{a0}", with: "")), v.isFinite else { return nil }
+        self = v
+    }
+}
+extension Int {
+    /// Un nombre infini, absent ou démesuré ferait quitter l'app avec Int(…) : ici il est ramené à ± 10¹⁵.
+    init(near v: Double) { self = v.isNaN ? 0 : Int(Swift.max(-1e15, Swift.min(1e15, v))) }
 }
 extension Array { subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil } }
 

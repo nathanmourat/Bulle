@@ -79,6 +79,7 @@ enum Deed {
     /// Ce que l'action ferait, sans rien faire.
     static func describe(_ s: String) -> String {
         let p = s.split(separator: ":", maxSplits: 1).map(String.init)
+        guard !p.isEmpty else { return "INCONNU : « \(s) »" }
         switch p[0].lowercased() {
         case "http", "https", "mailto": return "ouvrir \(s)"
         case "raccourci" where p.count > 1: return "lancer le raccourci « \(p[1]) »"
@@ -110,6 +111,7 @@ enum Deed {
             else { return }
         }
         let p = s.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }, arg = p.count > 1 ? p[1] : ""
+        guard !p.isEmpty else { return }
         switch p[0].lowercased() {
         case "http", "https", "mailto", "facetime", "tel": if let u = URL(string: s) { NSWorkspace.shared.open(u) }
         case "raccourci": Shell.run("/usr/bin/shortcuts", ["run", arg], timeout: 600) { if $0 == nil { Toast.show("xmark.octagon", "Le raccourci « \(arg) » a échoué") } }

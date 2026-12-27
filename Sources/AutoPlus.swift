@@ -228,7 +228,7 @@ final class ProfileExtras: Stored<ProfileExtra> {
     func minute() { if let e = ends, e < Date() { ends = nil; back() } }
     func limit() {
         guard let t = Ask.text("Garder ce profil combien de minutes ?", "Bulle revient ensuite au profil précédent.", "60"), let n = Double(fr: t), n > 0 else { return }
-        ends = Date().addingTimeInterval(n * 60); if before == nil { before = Profiles.shared.list.first { $0.id != now }?.id }; Toast.show("timer", "Profil gardé \(Int(n)) minutes", seconds: 3)
+        ends = Date().addingTimeInterval(n * 60); if before == nil { before = Profiles.shared.list.first { $0.id != now }?.id }; Toast.show("timer", "Profil gardé \(Int(near: n)) minutes", seconds: 3)
     }
     func register() { ids.forEach(HotKeys.unregister); ids = list.filter { $0.key >= 0 }.map { x in HotKeys.register(x.key, x.mods) { Profiles.shared.select(x.id) } } }
     func closeOthers() {

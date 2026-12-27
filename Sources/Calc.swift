@@ -15,6 +15,7 @@ enum Calc {
 
     static func answer(_ raw: String) -> Answer? {
         let s = raw.trimmingCharacters(in: .whitespaces)
+        guard s.count < 300 else { return nil }          // un texte collé n'est pas un calcul
         if let c = convert(s) { return c }
         if let m = s.wholeMatch(of: /([A-Za-zα-ωΑ-Ω][A-Za-z0-9_]{0,11})\s*=\s*(.+)/), constants[String(m.1)] == nil, !["x", "y", "z", "pi", "e", "ans", "rep"].contains(String(m.1)) {
             var q = Parser(String(m.2))
@@ -29,10 +30,13 @@ enum Calc {
     /// Variables posées par l'utilisateur : « a = 5 ».
     static var vars: [String: Double] = (UserDefaults.standard.dictionary(forKey: "variables") as? [String: Double]) ?? [:] { didSet { UserDefaults.standard.set(vars, forKey: "variables") } }
 
+    /// Créer ce formateur coûte bien plus que s'en servir. Il n'est gardé que pour le fil principal.
+    private static let kept = fresh()
+    private static func fresh() -> NumberFormatter { let f = NumberFormatter(); f.locale = Locale(identifier: "fr_FR"); f.usesSignificantDigits = true; return f }
+    private static func formatter() -> NumberFormatter { Thread.isMainThread ? kept : fresh() }
+
     static func format(_ v: Double, grouping: Bool, digits: Int? = nil) -> String {
-        let f = NumberFormatter(), mode = optI("calc.notation")
-        f.locale = Locale(identifier: "fr_FR")
-        f.usesSignificantDigits = true
+        let f = formatter(), mode = optI("calc.notation")
         f.maximumSignificantDigits = digits ?? optI("calc.digits")
         f.usesGroupingSeparator = grouping
         let a = abs(v)
@@ -119,24 +123,28 @@ enum Calc {
 
     /// Analyse descendante : + - × ÷ ^ %, parenthèses, fonctions usuelles (angles en radians).
     struct Parser {
+        private static let functions: [String: (Double) -> Double] = ["sqrt": { $0.squareRoot() }, "racine": { $0.squareRoot() }, "sin": sin, "cos": cos, "tan": tan,
+            "asin": asin, "acos": acos, "atan": atan, "ln": { Foundation.log($0) }, "log": log10, "log10": log10, "exp": exp, "abs": { abs($0) }]
+        private static let short: Set<String> = ["R", "F", "G", "c", "h", "g"], numbered: Set<String> = ["log", "eps", "ε", "mu", "μ", "log1"]
+        private static let spaces: Set<Character> = [" ", "\u{a0}", "\u{202f}"]
         private let c: [Character]
         private var i = 0
         private var depth = 0
         var operations = 0
         var extra: [String: Double] = [:]        // inconnues d'une équation ou d'une fonction
         var trace: [String] = []                 // chaque étape, pour le détail du calcul
+        var tracing = false                      // écrire les étapes coûte cent fois le calcul
 
         private mutating func note(_ a: Double, _ op: String, _ b: Double, _ r: Double) {
-            if trace.count < 40 { trace.append("\(Calc.format(a, grouping: true)) \(op) \(Calc.format(b, grouping: true)) = \(Calc.format(r, grouping: true))") }
+            if tracing, trace.count < 40 { trace.append("\(Calc.format(a, grouping: true)) \(op) \(Calc.format(b, grouping: true)) = \(Calc.format(r, grouping: true))") }
         }
 
         init(_ s: String) {
-            let spaces: Set<Character> = [" ", "\u{a0}", "\u{202f}"]
-            c = Array(s).filter { !spaces.contains($0) }
+            c = Array(s).filter { !Self.spaces.contains($0) }
         }
 
         mutating func parse() -> Double? {
-            guard !c.isEmpty, let v = sum(), i == c.count else { return nil }
+            guard !c.isEmpty, c.count < 2000, let v = sum(), i == c.count else { return nil }
             return v
         }
 
@@ -233,22 +241,20 @@ enum Calc {
 
         private mutating func word() -> Double? {
             var w = ""
-            while let p = peek, p.isLetter || (p.isNumber && ["log", "eps", "ε", "mu", "μ", "log1"].contains(w)) { w.append(p); i += 1 }
+            while let p = peek, p.isLetter || (p.isNumber && Self.numbered.contains(w)) { w.append(p); i += 1 }
             if let v = extra[w] { return v }
             if peek != "(", let v = Calc.vars[w] { operations += 1; return v }
             // « 2xy » : inconnues collées.
             if !extra.isEmpty, w.count > 1, w.allSatisfy({ extra[String($0)] != nil }) { return w.reduce(1) { $0 * extra[String($1)]! } }
             // Une constante d'une lettre ne suffit pas à faire un calcul : « g » cherche d'abord une app.
-            if peek != "(" || ["R", "F", "G", "c", "h", "g"].contains(w), let k = Calc.constants[w] { if w.count > 1 { operations += 1 }; return k }
+            if peek != "(" || Self.short.contains(w), let k = Calc.constants[w] { if w.count > 1 { operations += 1 }; return k }
             if ["ans", "rep"].contains(w.lowercased()) { operations += 1; return Calc.last }
             switch w.lowercased() {
             case "pi", "π": operations += 1; return .pi
             case "e": return M_E
             default: break
             }
-            let functions: [String: (Double) -> Double] = ["sqrt": { $0.squareRoot() }, "racine": { $0.squareRoot() }, "sin": sin, "cos": cos, "tan": tan,
-                "asin": asin, "acos": acos, "atan": atan, "ln": { Foundation.log($0) }, "log": log10, "log10": log10, "exp": exp, "abs": { abs($0) }]
-            guard let f = functions[w.lowercased()], take("(") != nil, let v = sum(), take(")") != nil else { return nil }
+            guard let f = Self.functions[w.lowercased()], take("(") != nil, let v = sum(), take(")") != nil else { return nil }
             operations += 1
             return f(v)
         }

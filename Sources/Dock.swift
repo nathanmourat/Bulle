@@ -700,17 +700,18 @@ final class DockController: NSObject {
         case .right: NSRect(x: f.maxX - Self.depth, y: f.minY, width: Self.depth, height: tall)
         }
         hover.length = edge == .bottom ? f.width : tall
-        launch = { [unowned self] in onLauncher(self) }
-        folder = { [unowned self] in onFolder(self, $0) }
+        // Un geste peut finir après un changement d'écran, qui remplace le dock.
+        launch = { [weak self] in if let self { onLauncher(self) } }
+        folder = { [weak self] i in if let self { onFolder(self, i) } }
         let level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
-        let view = DockView(model: model, hover: hover, edge: edge, onLauncher: { [unowned self] in onLauncher(self) }, onStatus: { [unowned self] in onStatus(self, $0) },
-                            onFolder: { [unowned self] in onFolder(self, $0) })
+        let view = DockView(model: model, hover: hover, edge: edge, onLauncher: { [weak self] in if let self { onLauncher(self) } }, onStatus: { [weak self] p in if let self { onStatus(self, p) } },
+                            onFolder: { [weak self] i in if let self { onFolder(self, i) } })
         panel = GlassPanel(frame, level: level, root: DockFrame(edge: edge, size: CGSize(width: hover.length, height: Self.depth), dock: view))
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         panel.ignoresMouseEvents = true
-        panel.onRightClick = { [unowned self] in onMenu(self, self.target, $0) }
-        panel.onMiddleClick = { [unowned self] in if case .app(let a) = self.target, a.kind == .app { DockAct.run(optI("dock.middle"), a, self.model) } }
-        panel.onScroll = { [unowned self] in self.scroll($0) }
+        panel.onRightClick = { [weak self] e in if let self { onMenu(self, self.target, e) } }
+        panel.onMiddleClick = { [weak self] in if let self, case .app(let a) = self.target, a.kind == .app { DockAct.run(optI("dock.middle"), a, self.model) } }
+        panel.onScroll = { [weak self] in self?.scroll($0) }
         panel.orderFrontRegardless()
     }
 
@@ -812,7 +813,10 @@ final class DockController: NSObject {
     /// Appelé à chaque mouvement de souris, puis à chaque image de l'écran tant que le curseur est sur le dock.
     func mouseMoved() {
         guard !DockKeyboard.active, allowed else { return }
-        let p = NSEvent.mouseLocation, f = screen.frame, rest = restRect
+        let p = NSEvent.mouseLocation
+        // Loin du bord et rien d'ouvert : il n'y a rien à calculer. C'est le cas de presque tous les mouvements.
+        if !hovering, !panel.frame.insetBy(dx: -4, dy: -4).contains(p) { edgeSince = nil; return }
+        let f = screen.frame, rest = restRect
         var zone = rest
         if hovering {
             let out = max(34, layout.overflow + 12)
