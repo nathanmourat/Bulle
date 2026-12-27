@@ -23,6 +23,9 @@ enum Tests {
         setbuf(stdout, nil)
         var failed = 0, total = 0
         func same<T: Equatable>(_ a: T, _ b: T, _ name: String) { total += 1; if a != b { failed += 1; print("ÉCHEC \(name) : \(a) au lieu de \(b)") } }
+        // Les Mac de GitHub sont des machines virtuelles : carte graphique simulée, aucun compteur d'énergie.
+        var vm: Int32 = 0, vmSize = 4; sysctlbyname("kern.hv_vmm_present", &vm, &vmSize, nil, 0); let virtual = vm == 1
+        if virtual { print("Remarque : Mac virtuel, énergie non testée et couleurs comparées plus largement") }
         func calc(_ s: String, _ r: String?) { same(Calc.answer(s)?.text.replacingOccurrences(of: "\u{202f}", with: " "), r, s) }
 
         calc("2+3*4", "14"); calc("12*3,5", "42"); calc("(1+2)^3", "27"); calc("5 kWh en MJ", "18 MJ"); calc("100 °C en °F", "212 °F"); calc("sqrt(16)", "4")
@@ -574,7 +577,7 @@ enum Tests {
         same(Compact.opaque(patch(false)), true, "image pleine"); same(Compact.opaque(patch(true)), false, "image transparente")
         for (n, i, w) in [("compacte", patch(false), 40_000_000), ("transparente", patch(true), 40_000_000), ("petite", patch(false), 1000)] {
             let g = Bench.compactGap(i, weight: w)
-            same(g < 0.012, true, "image \(n) dessinée pareil : écart \(Int(g * 1000)) pour mille")
+            same(g < (virtual ? 0.04 : 0.012), true, "image \(n) dessinée pareil : écart \(Int(g * 1000)) pour mille")
         }
 
         // Assistant : tout ce qui ne dépend pas du modèle
@@ -752,7 +755,7 @@ enum Tests {
             let t0 = Date(timeIntervalSince1970: 0), t1 = t0.addingTimeInterval(700), hot = [Hungry.Row(app: "A", watts: 9, wh: 0, battery: 0), Hungry.Row(app: "B", watts: 1, wh: 0, battery: 0)]
             same(Hungry.track(["A": t0, "B": t0], hot, 5, t1), ["A": t0], "app gourmande suivie, l'autre oubliée"); same([Hungry.gain(120, 10, 5), Hungry.gain(120, 5, 5)], [120, 0], "autonomie gagnée")
             let c0 = Hungry.counters(); var x = 0.0; for k in 0..<3_000_000 { x += Double(k).squareRoot() }; let c1 = Hungry.counters(), mine = Hungry.spent(c0, c1)[getpid()] ?? 0
-            same(x > 0 && mine > 0 && mine < 100, true, "énergie de Bulle mesurée pour de vrai"); same(Hungry.name(getpid()).isEmpty, false, "nom d'un programme")
+            if !virtual { same(x > 0 && mine > 0 && mine < 100, true, "énergie de Bulle mesurée pour de vrai") }; same(Hungry.name(getpid()).isEmpty, false, "nom d'un programme")
 
             var (safe, key) = try VaultFile.make("une phrase de secours", touch: false); let secret = [VaultNote(title: "Wi-Fi", text: "mot-tres-secret")]
             try safe.put(secret, key); let stored = try JSONEncoder().encode(safe), back = try JSONDecoder().decode(VaultFile.self, from: stored)
