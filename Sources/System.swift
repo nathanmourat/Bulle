@@ -275,7 +275,14 @@ final class Media: ObservableObject {
         c.addObserver(forName: .init("com.apple.Music.playerInfo"), object: nil, queue: .main) { [weak self] n in
             self?.update(app: "Music", info: n.userInfo)
         }
+        // Une app de musique qui se ferme n'annonce pas toujours l'arrêt.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] n in
+            self?.closed((n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier)
+        }
     }
+
+    func closed(_ id: String?) { if let id, Self.ids[app] == id { empty() } }
+    private func empty() { playing = false; title = ""; artist = ""; artwork = nil; app = "" }
 
     private func isRunning(_ name: String) -> Bool {
         !NSRunningApplication.runningApplications(withBundleIdentifier: Self.ids[name] ?? "").isEmpty
@@ -308,7 +315,7 @@ final class Media: ObservableObject {
 
     /// Appelé à l'ouverture du centre de contrôle (macOS demande l'autorisation une fois).
     func query() {
-        guard let name = ["Spotify", "Music"].first(where: isRunning) else { title = ""; app = ""; return }
+        guard let name = ["Spotify", "Music"].first(where: isRunning) else { empty(); return }
         Run.script("""
         tell application "\(name)"
             if player state is stopped then return {"", "", false}

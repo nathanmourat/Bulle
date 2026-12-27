@@ -2,7 +2,7 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 5.1 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
+<p align="center">Version 5.1.1 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
 
 <p align="center"><img src="docs/images/dock.gif" alt="La loupe du dock suit le curseur" width="900"></p>
 
@@ -450,7 +450,7 @@ Trois principes :
 | `Bulle --album dossier` | dessine les fenêtres dans des images, sans rien afficher (version d'essai) |
 | `Outils/fuites.sh` | suit la mémoire de Bulle pendant quelques minutes |
 | `Outils/notes.sh` | note de version à partir des changements |
-| `Outils/essais.sh` | tests, clics dans les vraies fenêtres, temps d'ouverture et mémoire |
+| `Outils/essais.sh` | tests, clics dans les vraies fenêtres, temps d'ouverture, mémoire et repos |
 | `Outils/bizarre.sh` | envoie des textes abîmés (nombres géants, signes perdus) à tout ce qui lit du texte, et note ce qui plante, bloque ou traîne |
 | `Outils/video.swift` | compose le film du site à partir des images |
 | `Outils/etat.py` | met à jour l'état des idées dans `IDEES.md` et `IDEES-2.md` |
@@ -530,6 +530,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
+- **5.1.1** (27 décembre 2026) : les barres de musique ne font plus travailler le processeur, même centre de contrôle fermé (15 % mesurés avant), et une app de musique fermée n'est plus affichée en lecture.
 - **5.1** (27 décembre 2026) : solidité et légèreté. Résoudre une équation dans la recherche ne fige plus l'app (4,6 s avant, 0,03 s maintenant). Une dizaine de saisies absurdes ou de fichiers abîmés qui la faisaient quitter sont réparés. Au repos, plus aucun programme lancé toutes les 5 s, presse-papiers endormi avec l'écran, tâches de la minute jamais faites deux fois.
 - **5.0** (26 décembre 2026) : 54 des 61 idées prioritaires de [IDEES-2.md](IDEES-2.md). Assistant, espaces de travail, thèmes et widgets partagés, tâches et Gantt, paquets Anki, règles à blocs, coffre de notes, dépôts Git.
 - **4.3** (26 décembre 2026) : batterie et nom des écouteurs corrigés.

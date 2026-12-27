@@ -22,6 +22,7 @@ enum Bench {
         case "gif": if let f = a[safe: 1] { gif(URL(fileURLWithPath: f), Int(a[safe: 2] ?? "") ?? 996) }
         case "panneaux": panels(references: a.contains("--references"))
         case "usure": wear(Int(a[safe: 1] ?? "") ?? 24)
+        case "repos": rest(Int(a[safe: 1] ?? "") ?? 0, Int(a[safe: 2] ?? "") ?? 1)
         case "clics": Clicks.run()
         case "assistant": assistant()
         default: print("Mesure inconnue")
@@ -195,6 +196,28 @@ enum Bench {
         let slow = ms.filter { !$0.key.hasPrefix("mémoire") }.max { $0.value < $1.value }
         print("\(ms.count - 1) panneaux, le plus lent : \(slow?.key ?? "?") (\(Int(slow?.value ?? 0)) ms), mémoire \(Int(ms["mémoire (Mo)"] ?? 0)) Mo, \(bad) au-dessus de la limite")
         exit(bad == 0 ? 0 : 1)
+    }
+
+    static var busy: Double { var u = rusage(); getrusage(RUSAGE_SELF, &u); return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6 }
+    /// Un panneau que personne ne touche ne doit presque rien coûter, même avec une musique en cours. `part` sur `parts` : pour en lancer plusieurs à la fois.
+    private static func rest(_ part: Int, _ parts: Int) {
+        Album.folder = Store.folder
+        let m = Media.shared; m.app = "Spotify"; m.title = "Morceau d'essai"; m.artist = "Bulle"; m.playing = true
+        var use: [(String, Double)] = [], k = 0
+        all { n, s, v in
+            defer { k += 1 }; guard k % parts == part else { return }
+            autoreleasepool {
+                let h = NSHostingView(rootView: v.frame(width: s.width, height: s.height)); h.sizingOptions = []
+                let w = window(h, s); w.orderFrontRegardless(); wait(0.7)
+                // La plus calme de trois mesures : une tâche de fond qui passe ne compte pas, une animation si.
+                let c = (0..<3).map { _ in let a = busy, t = CACurrentMediaTime(); wait(0.3); return 100 * (busy - a) / (CACurrentMediaTime() - t) }.min()!
+                use.append((n, c)); w.orderOut(nil); w.contentView = nil
+            }
+        }
+        let bad = use.filter { $0.1 > 4 }.sorted { $0.1 > $1.1 }
+        for (n, c) in bad { print("TROP : \(n) prend \(Fmt.n(c, 3)) % du processeur au repos") }
+        print("\(use.count) panneaux au repos, le plus actif : \(use.max { $0.1 < $1.1 }.map { "\($0.0) (\(Fmt.n($0.1, 2)) %)" } ?? "?")")
+        exit(bad.isEmpty ? 0 : 1)
     }
 
     /// Ouvre et ferme tout, encore et encore : la mémoire doit se stabiliser.

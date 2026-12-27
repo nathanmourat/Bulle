@@ -743,17 +743,39 @@ struct Transport: View {
     }
 }
 
+/// Barres qui bougent pendant la lecture. L'animation est confiée à macOS (Core Animation) : redessiner la vue vingt fois par seconde
+/// faisait recalculer tout le centre de contrôle, même fermé.
 struct Bars: View {
     var playing: Bool
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 20, paused: !playing)) { t in
-            let s = t.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 3) {
-                ForEach(0..<4, id: \.self) { i in
-                    Capsule().frame(width: 3.5, height: playing ? 7 + 13 * abs(sin(s * (2.1 + Double(i) * 0.55) + Double(i))) : 5)
-                }
-            }
-            .frame(height: 22)
+        Group {
+            if playing, !Motion.reduced { Moving(color: NSColor(Look.ink)) }
+            else { HStack(spacing: 3) { ForEach(0..<4, id: \.self) { i in Capsule().frame(width: 3.5, height: playing ? [12, 18, 9, 15][i] : 5) } } }
         }
+        .frame(width: 23, height: 22).accessibilityHidden(true)
+    }
+
+    struct Moving: NSViewRepresentable {
+        var color: NSColor
+        func makeNSView(context: Context) -> Strip { Strip() }
+        func updateNSView(_ v: Strip, context: Context) { v.paint(color) }
+    }
+    final class Strip: NSView {
+        let bars = (0..<4).map { _ in CALayer() }
+        override init(frame: NSRect) {
+            super.init(frame: frame); wantsLayer = true
+            for (i, b) in bars.enumerated() {
+                b.frame = CGRect(x: CGFloat(i) * 6.5, y: 7.5, width: 3.5, height: 7); b.cornerRadius = 1.75; layer?.addSublayer(b)
+                let a = CAKeyframeAnimation(keyPath: "bounds.size.height"), lap = Double.pi / (2.1 + Double(i) * 0.55)
+                a.values = (0...20).map { 7 + 13 * abs(sin(Double.pi * Double($0) / 20 + Double(i))) }
+                a.duration = lap; a.repeatCount = .infinity; a.isRemovedOnCompletion = false
+                a.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 24)
+                b.add(a, forKey: "danse")
+            }
+        }
+        required init?(coder: NSCoder) { nil }
+        override var intrinsicContentSize: NSSize { NSSize(width: 23, height: 22) }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        func paint(_ c: NSColor) { CATransaction.begin(); CATransaction.setDisableActions(true); bars.forEach { $0.backgroundColor = c.cgColor }; CATransaction.commit() }
     }
 }

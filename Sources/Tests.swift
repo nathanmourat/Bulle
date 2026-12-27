@@ -964,6 +964,21 @@ enum Tests {
         }
         do { let a = Date(); for b in ["1e308", "-9223372036854775808", "99999999999999999999999"] { same(Science.answers("integrale sin(x) de \(b) a pi").isEmpty, true, "borne géante \(b)") }; same(Date().timeIntervalSince(a) < 4, true, "borne géante sans blocage") }
 
+        do {
+            let m = Media.shared, old = (m.app, m.title, m.playing); m.app = "Spotify"; m.title = "Essai"; m.playing = true
+            m.closed("com.apple.Safari"); same(m.playing, true, "une autre app fermée ne coupe pas la musique"); m.closed("com.spotify.client"); same(m.playing || !m.title.isEmpty, false, "app de musique fermée : plus rien en lecture")
+            (m.app, m.title, m.playing) = old
+        }
+
+        do {
+            // Barres de musique : quatre barres visibles, qui changent de hauteur toutes seules.
+            let v = Bars.Strip(frame: NSRect(x: 0, y: 0, width: 23, height: 22)); v.paint(.white); let w = Bench.window(v, v.frame.size); w.orderFrontRegardless(); Bench.wait(0.1)
+            func tall() -> [Int] { let p = Bench.pixels(v.layer!, 23, 22); return [1, 8, 14, 21].map { x in (0..<22).filter { p[($0 * 23 + x) * 4] > 128 }.count } }
+            let one = tall(); Bench.wait(0.35); let two = tall()
+            same(one.allSatisfy { (5...21).contains($0) }, true, "barres de musique visibles : \(one)"); same(one != two, true, "barres de musique en mouvement : \(one), \(two)")
+            if CommandLine.arguments.contains("--barres") { print(one, two) }; w.orderOut(nil)
+        }
+
         // Veilleur : il rouvre l'app après un plantage, et se tait après un arrêt voulu
         for (wanted, name) in [(false, "plantage"), (true, "arrêt voulu")] {
             let d = FileManager.default.temporaryDirectory.appending(path: "veilleur-\(UUID().uuidString)"), mark = d.appending(path: "temoin").path, said = d.appending(path: "ouvert").path, tool = d.appending(path: "ouvre").path, rope = Pipe(), p = Process()
