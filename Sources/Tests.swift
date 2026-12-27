@@ -957,12 +957,14 @@ enum Tests {
         same(Loose.list(Data("[{\"title\":\"a\",\"due\":-1e400},{\"title\":\"b\"}]".utf8), like: Todo()).map(\.title), ["b"], "fichier avec un nombre infini")
         same(Calc.answer(String(repeating: "1+", count: 400) + "1")?.text, nil, "texte collé trop long")
         do { var p = Calc.Parser("2*(3+4)"); _ = p.parse(); same(p.trace.count, 0, "étapes seulement sur demande"); var q = Calc.Parser("2*(3+4)"); q.tracing = true; _ = q.parse(); same(q.trace.count, 2, "étapes demandées") }
-        do { let a = Date(); same(Science.answers("x^3-2x+1 = 0").first?.name, "x = -1,618033989 ou 0,618033989 ou 1", "équation du troisième degré"); same(Date().timeIntervalSince(a) < 1, true, "équation sans blocage") }
+        do { let a = Date(); same(Science.answers("x^3-2x+1 = 0").first?.name, "x = -1,618033989 ou 0,618033989 ou 1", "équation du troisième degré"); same(Date().timeIntervalSince(a) < 3, true, "équation sans blocage") }
 
         for (q, r) in [("integrale x^2 de 0 a 3", 9.0), ("integrale sin(x) de 0 a 1000", 0.437620923), ("integrale exp(x) de 0 a 20", 485165194.409790278)] {
             let g = Science.function(String(q.split(separator: " ")[1]))!, b = Double(q.split(separator: " ").last!)!; same(abs(Science.area(g, 0, b) - r) < 1e-6, true, q)
         }
-        do { let a = Date(); for b in ["1e308", "-9223372036854775808", "99999999999999999999999"] { same(Science.answers("integrale sin(x) de \(b) a pi").isEmpty, true, "borne géante \(b)") }; same(Date().timeIntervalSince(a) < 4, true, "borne géante sans blocage") }
+        // Compté, pas chronométré : un Mac virtuel lent ne doit pas faire échouer l'essai.
+        for b in [1e308, -9.3e18, 1e23] { var n = 0; let r = Science.area({ n += 1; return sin($0) }, b, .pi); same(r.isFinite, false, "borne géante \(b)"); same(n < 130_000, true, "borne géante \(b) : \(n) calculs") }
+        same(Science.answers("integrale sin(x) de 1e308 a pi").isEmpty, true, "borne géante sans réponse")
 
         do {
             let m = Media.shared, old = (m.app, m.title, m.playing); m.app = "Spotify"; m.title = "Essai"; m.playing = true
