@@ -10,7 +10,8 @@ final class Agenda: ObservableObject {
     @Published var next: Next?
     @Published var today: [Item] = []
     @Published var reminders: [EKReminder] = []
-    let store = EKEventStore()
+    /// Ouvert à son premier usage : le dock n'attend pas le calendrier de macOS pour se dessiner.
+    lazy var store = EKEventStore()
 
     func start() {
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in self?.refresh() }
@@ -18,6 +19,9 @@ final class Agenda: ObservableObject {
     }
 
     func ask() {
+        #if DEBUG       // mesure du démarrage : ni question de macOS, ni effet hors de Bulle
+        if Unseen.on { return }
+        #endif
         guard EKEventStore.authorizationStatus(for: .event) == .notDetermined else {
             Run.settings("com.apple.preference.security?Privacy_Calendars")
             return

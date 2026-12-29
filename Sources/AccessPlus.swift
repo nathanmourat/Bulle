@@ -75,7 +75,7 @@ enum Access {
     static func oneHand(_ left: Bool) {
         let k = (left ? ["Q", "S", "D", "F", "W", "X", "C", "V"] : ["J", "K", "L", "M", "U", "I", "O", "P"]),
             d = ["Ouvrir la recherche", "Centre de contrôle", "Notes", "Capturer une zone", "zone:gauche", "zone:droite", "zone:plein", "Semaine"].filter { Deed.known($0) }
-        setOpt("auto.leaderKeys", zip(k, d).map { "\($0) = \($1)" }.joined(separator: "\n")); setOpt("auto.leader", left ? "⌃⌥A" : "⌃⌥L"); Leader.register()
+        setOpt("auto.leaderKeys", zip(k, d).map { "\($0) = \($1)" }.joined(separator: "\n")); setOpt("auto.leader", left ? "⌃⌥S" : "⌃⌥L"); Leader.register()
         Toast.show("keyboard", "Raccourci \(optS("auto.leader")), puis une lettre \(left ? "de gauche" : "de droite")", seconds: 5)
     }
 }

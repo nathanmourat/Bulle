@@ -14,12 +14,14 @@ struct Entry: Identifiable {
     var value = ""                       // texte à copier
     var clip: Clip?
     var run: (() -> Void)?
+    var keys: [String] = []              // noms sous lesquels une app se trouve
 }
 
 final class LauncherModel: ObservableObject {
     static let shared = LauncherModel()
     @Published var query = "" { didSet { if query != oldValue { moved = false; search() } } }
     @Published var apps: [Entry] = []
+    private(set) var extras: [Entry] = []                                    // Finder, Trousseaux… : trouvés par la recherche, absents de la grille
     @Published var recents: [Entry] = []
     @Published var results: [Entry] = []
     @Published var selection = 0
@@ -28,29 +30,31 @@ final class LauncherModel: ObservableObject {
     @Published var openCount = 0          // redonne le focus au champ à chaque ouverture
     var close: () -> Void = {}
     private(set) var moved = false        // l'utilisateur parcourt la liste : Espace montre un aperçu
-    private var process: Process?
+    private var spotlight: Spotlight?
     private var debounce: DispatchWorkItem?
 
     @Published var filters: Set<FileFilter> = [] { didSet { search() } }
     @Published var kind: ClipKind? { didSet { selection = 0; search() } }
     @Published var marked: Set<String> = []                                  // choisis avec ⌘ + clic
     private var base: [Entry] = [], tail: [Entry] = [], files: [Entry] = [], late: [String: [Entry]] = [:]
-    private func compose() { var ids = Set<String>(); results = (base + files + SearchMore.order.flatMap { late[$0] ?? [] } + tail).filter { ids.insert($0.id).inserted } }
+    private func compose() { var ids = Set<String>(); results = ((late["code"] ?? []) + base + files + SearchMore.order.flatMap { late[$0] ?? [] } + tail).filter { ids.insert($0.id).inserted } }
 
     var grid: Bool { query.isEmpty && !clips && filters.isEmpty }
     var visible: [Entry] { grid ? apps : results }
 
     private static let cache = Store.folder.appending(path: "apps.json")
 
-    /// Affiche tout de suite la liste gardée, puis la met à jour en arrière-plan.
-    func loadApps() {
+    /// Au lancement, affiche tout de suite la liste gardée, puis la met à jour en arrière-plan. À chaque ouverture ensuite, ne refait que les apps arrivées ou parties.
+    func loadApps(in roots: [String] = LauncherModel.roots, save: Bool = true) {
+        guard !scanning else { return }; scanning = true
+        let known = Dictionary((apps + extras).map { ($0.id, $0) }) { a, _ in a }
         DispatchQueue.global(qos: .userInitiated).async {
-            if let d = try? Data(contentsOf: Self.cache), let old = try? JSONDecoder().decode([[String]].self, from: d) {
-                let list = old.filter { $0.count == 2 && FileManager.default.fileExists(atPath: $0[1]) }.map { Self.app($0[0], $0[1]) }
-                DispatchQueue.main.async { if self.apps.isEmpty { self.apps = list } }
+            defer { DispatchQueue.main.async { self.scanning = false } }
+            if save, known.isEmpty, let d = try? Data(contentsOf: Self.cache), let old = try? JSONDecoder().decode([[String]].self, from: d) {
+                let list = old.filter { $0.count >= 2 && FileManager.default.fileExists(atPath: $0[1]) }.map { Self.app($0[0], $0[1], Array($0.dropFirst(2))) }
+                DispatchQueue.main.async { if self.apps.isEmpty { self.keep(list) } }
             }
-            let roots = ["/Applications", "/System/Applications", "/System/Cryptexes/App/System/Applications", NSHomeDirectory() + "/Applications"]
-            var found: [String: String] = [:]
+            var found: [String: String] = ["Finder": Self.aside + "Finder.app"]
             for root in roots {
                 guard let walker = FileManager.default.enumerator(at: URL(fileURLWithPath: root), includingPropertiesForKeys: nil, options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
                 for case let url as URL in walker {
@@ -61,25 +65,36 @@ final class LauncherModel: ObservableObject {
                     if found[name] == nil { found[name] = url.path }
                 }
             }
+            if !known.isEmpty, known.count == found.count, found.allSatisfy({ known[$0.value]?.name == $0.key }) { return }
             let sorted = found.sorted { $0.key.localizedStandardCompare($1.key) == .orderedAscending }
-            try? JSONEncoder().encode(sorted.map { [$0.key, $0.value] }).write(to: Self.cache, options: .atomic)
-            let list = sorted.map { Self.app($0.key, $0.value) }
-            DispatchQueue.main.async { if list.map(\.id) != self.apps.map(\.id) { self.apps = list } }
+            let list = sorted.map { n, p in known[p].flatMap { $0.name == n ? $0 : nil } ?? Self.app(n, p, AppNames.keys(n, p)) }
+            if save { try? JSONEncoder().encode(list.map { [$0.name, $0.id] + $0.keys }).write(to: Self.cache, options: .atomic) }
+            DispatchQueue.main.async { self.keep(list) }
         }
     }
 
-    private static func app(_ name: String, _ path: String) -> Entry { Entry(id: path, name: name, kind: .app, icon: NSWorkspace.shared.icon(forFile: path).fitted(58)) }
+    private(set) var scanning = false
+    private static let aside = "/System/Library/CoreServices/"
+    static let roots = ["/Applications", "/System/Applications", "/System/Cryptexes/App/System/Applications", NSHomeDirectory() + "/Applications", aside + "Applications"]
+    private static func app(_ name: String, _ path: String, _ keys: [String]) -> Entry {
+        Entry(id: path, name: name, kind: .app, icon: NSWorkspace.shared.icon(forFile: path).fitted(58), keys: keys.isEmpty ? AppNames.tidy(name, []) : keys)
+    }
+    func keep(_ list: [Entry]) {
+        let l = list.filter { !$0.id.hasPrefix(Self.aside) }; extras = list.filter { $0.id.hasPrefix(Self.aside) }
+        if l.map(\.id) != apps.map(\.id) || l.map(\.keys) != apps.map(\.keys) { apps = l; if shown, !query.isEmpty, !moved { search() } }
+    }
+    /// L'app qui porte ce nom, dans une langue ou une autre.
+    func named(_ s: String) -> Entry? { let q = Self.fold(s); return (apps + extras).first { Self.fold($0.name) == q } ?? (apps + extras).first { $0.keys.contains(q) || $0.keys.contains("~" + q) } }
 
     /// Fichiers ouverts ces derniers jours, relus à chaque ouverture.
     func loadRecents() {
-        Shell.run("/usr/bin/mdfind", ["-onlyin", NSHomeDirectory(), "kMDItemLastUsedDate >= $time.now(-604800) && kMDItemContentTypeTree != 'public.folder' && kMDItemContentTypeTree != 'com.apple.application'"], timeout: 4) { data in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let list = String(decoding: data ?? Data(), as: UTF8.self).rows.filter(Self.personal).compactMap { p -> (String, Date)? in
-                    guard let item = MDItemCreate(nil, p as CFString), let d = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date else { return nil }
-                    return (p, d)
-                }.sorted { $0.1 > $1.1 }.prefix(5).map { Self.file($0.0) }
-                DispatchQueue.main.async { if list.map(\.id) != self.recents.map(\.id) { self.recents = list } }
-            }
+        let recent = "kMDItemLastUsedDate >= $time.now(-604800) && kMDItemContentTypeTree != 'public.folder' && kMDItemContentTypeTree != 'com.apple.application'"
+        Spotlight.find(recent) { paths in
+            let list = paths.filter(Self.personal).compactMap { p -> (String, Date)? in
+                guard let item = MDItemCreate(nil, p as CFString), let d = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date else { return nil }
+                return (p, d)
+            }.sorted { $0.1 > $1.1 }.prefix(5).map { Self.file($0.0) }
+            DispatchQueue.main.async { if list.map(\.id) != self.recents.map(\.id) { self.recents = list } }
         }
     }
 
@@ -90,7 +105,9 @@ final class LauncherModel: ObservableObject {
     static func file(_ path: String) -> Entry { Entry(id: path, name: (path as NSString).lastPathComponent, kind: .file, icon: NSWorkspace.shared.icon(forFile: path).fitted(38)) }
 
     static func fold(_ s: String) -> String {
-        let t = s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        var t = s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+        // macOS écrit « Réglages Système » avec une espace insécable et « Moniteur d’activité » avec une apostrophe courbe, le clavier non.
+        if t.utf8.contains(0xC2) { t = t.replacingOccurrences(of: "\u{a0}", with: " ") }; if t.utf8.contains(0xE2) { t = t.replacingOccurrences(of: "\u{2019}", with: "'") }
         return t.utf8.contains(0xC5) || t.utf8.contains(0xC3) ? t.replacingOccurrences(of: "œ", with: "oe").replacingOccurrences(of: "æ", with: "ae") : t      // « coeur » trouve « cœur »
     }
 
@@ -123,11 +140,19 @@ final class LauncherModel: ObservableObject {
         return out
     }
 
+    /// Ce que la première lettre chargerait sinon : émojis (66 ms), index des commandes, expressions des calculs. Fait après l'affichage du dock.
+    static func warm() -> [() -> Void] {
+        [
+            { DispatchQueue.global(qos: .utility).async { Emoji.warm() } }, { _ = Command.index }, { _ = Science.answers("rien à calculer") },
+            { _ = Formulas.shared.matching("rien") }
+        ]
+    }
+
     func search() {
         selection = 0
         debounce?.cancel()
-        process?.terminate()
-        process = nil
+        spotlight?.stop()
+        spotlight = nil
         let raw = query.trimmingCharacters(in: .whitespaces), q = Self.fold(raw), board = Clipboard.shared
         if clips {
             if Safe.sharing { results = []; return }        // écran partagé : rien de copié à montrer
@@ -149,12 +174,20 @@ final class LauncherModel: ObservableObject {
         let panes = raw.count < 3 ? [] : MacPanes.matching(q).prefix(2).map { p in Entry(id: "reglage:" + p.id, name: "Réglage : " + p.name, kind: .command, symbol: "gearshape", detail: "Réglages Système") { Run.settings(p.id) } }
         let formulas = Formulas.shared.matching(raw).prefix(2).map { f in Entry(id: "formule:" + f.name, name: f.formula, kind: .command, symbol: "function", detail: f.name + " · " + f.note) { Clipboard.shared.copy(f.formula) } }
         let copied = raw.count < 2 ? [] : (board.pins + board.items).filter { Self.fold($0.text ?? $0.title).contains(q) }.prefix(2).map(Self.clip)
-        let commands = Command.matching(q).prefix(4).map { c in Entry(id: "cmd:" + c.name, name: tr(c.name), kind: .command, symbol: c.symbol, detail: "Commande", run: c.run) }
         let typos = opt("search.typos"), habits = opt("search.habits"), chosen = habits ? Habits.chosen(q) : nil
-        let ranked = apps.compactMap { a -> (Double, Entry)? in Match.rank(q, Self.fold(a.name), a.name, typos: typos).map { (a.id == chosen ? -10 : Double($0) - (habits ? min(Habits.score(a.id), 9) / 10 : 0), a) } }
-        let matches = special(raw) + (science.isEmpty ? calc : science) + ranked.sorted { $0.0 < $1.0 }.prefix(5).map(\.1) + commands + panes + formulas
+        let ranked = (apps + extras).compactMap { a -> (Double, Entry)? in Match.best(q, a.keys, a.name, typos: typos).map { (a.id == chosen ? -10 : $0 - (habits ? min(Habits.score(a.id), 9) / 10 : 0), a) } }
+        // Une réponse immédiate ouvre parfois la même fenêtre que la commande du même nom : une seule ligne suffit.
+        // Un émoji ou un signe du même nom se copie, lui : il ne remplace pas la commande.
+        let quick = SearchMore.instant(raw, q), drawn = quick.filter { $0.id.hasPrefix("emoji:") || $0.id.hasPrefix("signe:") }
+        let said = Set(quick.filter { e in !drawn.contains { $0.id == e.id } }.map(\.name))
+        let commands = Command.matching(q).lazy.map { ($0, tr($0.name)) }.filter { !said.contains($0.1) }.prefix(6).map { c, n in
+            Entry(id: "cmd:" + c.name, name: n, kind: .command, symbol: c.symbol, detail: "Commande", run: c.run)
+        }
+        let matches = special(raw) + (science.isEmpty ? calc : science) + ranked.sorted { ($0.0, $0.1.name.count) < ($1.0, $1.1.name.count) }.prefix(5).map(\.1) + commands + panes + formulas
         let web = Entry(id: "web", name: "Rechercher « \(raw) » sur le web", kind: .web)
-        base = SearchMore.instant(raw, q) + matches
+        // Une app passe devant les émojis et les signes, sauf si on les demande.
+        let signs = q.hasPrefix("emoji ") ? [] : drawn
+        base = quick.filter { e in !signs.contains { $0.id == e.id } } + matches + signs
         tail = copied + [Wish.entry(raw), SearchMore.last(raw)].compactMap { $0 } + [web]
         compose()
         guard raw.count >= 2 else { return }
@@ -165,7 +198,7 @@ final class LauncherModel: ObservableObject {
         let q = Self.fold(raw), current = { [weak self] in self.map { !$0.clips && $0.query.trimmingCharacters(in: .whitespaces) == raw } ?? false }
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            self.findFiles(raw) { l in if current() { self.files = l; self.compose() } }
+            if !SearchMore.secret(raw) { self.findFiles(raw) { l in if current() { self.files = l; self.compose() } } }
             if self.filters.isEmpty { SearchMore.later(raw, q) { k, l in if current() { self.late[k] = k == "onglets" ? (self.late[k] ?? []) + l : l; self.compose() } } }
         }
         debounce = work
@@ -179,22 +212,11 @@ final class LauncherModel: ObservableObject {
 
     /// Fichiers via l'index Spotlight.
     private func findFiles(_ q: String, then: @escaping ([Entry]) -> Void) {
-        let p = Process(), pipe = Pipe()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind")
         let many = !filters.isEmpty, habits = opt("search.habits"), away = optL("search.exclude"), folders = filters.contains(.folder)
-        p.arguments = ["-onlyin", FileFilter.root, FileFilter.query(q, filters, content: opt("search.content") || filters.contains(.content))]
-        p.standardOutput = pipe
-        p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return }
-        process = p
+        let p = Spotlight(FileFilter.query(q, filters, content: opt("search.content") || filters.contains(.content)), in: FileFilter.root, max: 2000)
+        spotlight = p
         DispatchQueue.global(qos: .userInitiated).async {
-            var data = Data()
-            while data.count < 200_000 {
-                let chunk = pipe.fileHandleForReading.availableData
-                if chunk.isEmpty { break }
-                data.append(chunk)
-            }
-            p.terminate()
+            let rows = p.paths()
             // En étapes typées : d'un seul tenant, certains compilateurs abandonnent.
             let library = NSHomeDirectory() + "/Library/"
             func kept(_ f: String) -> Bool {
@@ -205,7 +227,7 @@ final class LauncherModel: ObservableObject {
                 let used: Double = habits ? -8 * min(Habits.score(f), 9) : 0
                 return used + Double((f as NSString).lastPathComponent.count)
             }
-            let found: [String] = String(decoding: data, as: UTF8.self).rows.filter(kept)
+            let found: [String] = rows.filter(kept)
             let ranked: [(String, Double)] = found.map { (f: String) -> (String, Double) in (f, rank(f)) }
             let ordered = ranked.sorted { (a: (String, Double), b: (String, Double)) -> Bool in a.1 < b.1 }
             let paths: [String] = ordered.prefix(many ? 40 : 4).map { (x: (String, Double)) -> String in x.0 }

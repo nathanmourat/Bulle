@@ -24,13 +24,14 @@ enum Science {
         let s = raw.trimmingCharacters(in: .whitespaces)
         guard s.count > 1, s.count < 300 else { return [] }
         for r in rules { if let f = r(s) { return [f] } }
-        return tools(s)
+        let energy = EnergySearch.answers(s)
+        return energy.isEmpty ? tools(s) : energy
     }
 
     static func low(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR")) }
     static func f(_ v: Double) -> String { Calc.format(v, grouping: true) }
     private static func found(_ v: Double, _ unit: String, _ detail: String) -> Found { Calc.pending = v; return Found(name: f(v) + (unit.isEmpty ? "" : " " + unit), copy: Calc.format(v, grouping: false), detail: detail) }
-    static func numbers(_ s: String) -> [Double] { s.matches(of: /-?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?/).compactMap { Double(fr: String($0.0)) } }
+    static func numbers(_ s: String) -> [Double] { s.matches(of: once(/-?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?/)).compactMap { Double(fr: String($0.0)) } }
 
     /// « R=10k », « C = 100 nF » : valeur avec son préfixe.
     static func named(_ s: String, _ key: String) -> Double? {
@@ -44,12 +45,12 @@ enum Science {
     // MARK: Langage courant
 
     private static func percent(_ s: String) -> Found? {
-        if let m = s.wholeMatch(of: /(?i)\+?\s*([\d.,]+)\s*%\s*(?:de|sur)\s*([\d.,\s]+)/), let p = Double(fr: String(m.1)), let v = Double(fr: String(m.2)) { return found(v * p / 100, "", "\(f(p)) % de \(f(v))") }
-        if let m = s.wholeMatch(of: /([\d.,\s]+)([+-])\s*([\d.,]+)\s*%/), let v = Double(fr: String(m.1)), let p = Double(fr: String(m.3)) {
+        if let m = s.wholeMatch(of: once(/(?i)\+?\s*([\d.,]+)\s*%\s*(?:de|sur)\s*([\d.,\s]+)/)), let p = Double(fr: String(m.1)), let v = Double(fr: String(m.2)) { return found(v * p / 100, "", "\(f(p)) % de \(f(v))") }
+        if let m = s.wholeMatch(of: once(/([\d.,\s]+)([+-])\s*([\d.,]+)\s*%/)), let v = Double(fr: String(m.1)), let p = Double(fr: String(m.3)) {
             let k = m.2 == "+" ? 1.0 : -1
             return found(v * (1 + k * p / 100), "", "\(f(v)) \(m.2) \(f(p)) %")
         }
-        if let m = s.wholeMatch(of: /(?i)(?:evolution|évolution|variation)?\s*de\s*([\d.,\s]+?)\s*(?:à|a)\s*([\d.,\s]+?)\s*(?:en\s*%)?/), let a = Double(fr: String(m.1)),
+        if let m = s.wholeMatch(of: once(/(?i)(?:evolution|évolution|variation)?\s*de\s*([\d.,\s]+?)\s*(?:à|a)\s*([\d.,\s]+?)\s*(?:en\s*%)?/)), let a = Double(fr: String(m.1)),
             let b = Double(fr: String(m.2)), a != 0
         {
             return found((b / a - 1) * 100, "%", "de \(f(a)) à \(f(b))")
@@ -58,7 +59,7 @@ enum Science {
     }
 
     private static func vat(_ s: String) -> Found? {
-        guard let m = s.wholeMatch(of: /(?i)([\d.,\s]+?)\s*€?\s*(HT|TTC)(?:\s+(?:à|a)?\s*([\d.,]+)\s*%)?/), let v = Double(fr: String(m.1)) else { return nil }
+        guard let m = s.wholeMatch(of: once(/(?i)([\d.,\s]+?)\s*€?\s*(HT|TTC)(?:\s+(?:à|a)?\s*([\d.,]+)\s*%)?/)), let v = Double(fr: String(m.1)) else { return nil }
         let t = m.3.flatMap { Double(fr: String($0)) } ?? optN("calc.vat"), ht = m.2.uppercased() == "HT", r = ht ? v * (1 + t / 100) : v / (1 + t / 100)
         return Found(
             name: "\(String(format: "%.2f", r).replacingOccurrences(of: ".", with: ",")) € \(ht ? "TTC" : "HT")", copy: String(format: "%.2f", r).replacingOccurrences(of: ".", with: ","),
@@ -67,7 +68,7 @@ enum Science {
 
     /// Mensualité d'un prêt, ou valeur d'un placement.
     private static func loan(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(pret|credit|emprunt|placement|epargne)\s+([\d.,\s]+?)\s*€?\s*(?:sur|pendant)\s*([\d.,]+)\s*(ans?|mois)\s*a\s*([\d.,]+)\s*%/),
+        guard let m = low(s).wholeMatch(of: once(/(pret|credit|emprunt|placement|epargne)\s+([\d.,\s]+?)\s*€?\s*(?:sur|pendant)\s*([\d.,]+)\s*(ans?|mois)\s*a\s*([\d.,]+)\s*%/)),
             let c = Double(fr: String(m.2)), let n0 = Double(fr: String(m.3)), let t = Double(fr: String(m.5))
         else { return nil }
         let n = m.4 == "mois" ? n0 : n0 * 12, i = t / 1200
@@ -77,7 +78,7 @@ enum Science {
     }
 
     private static func statistics(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(moyenne|stats?|statistiques?|mediane|ecart type)\s*:?\s+(.+)/) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/(moyenne|stats?|statistiques?|mediane|ecart type)\s*:?\s+(.+)/)) else { return nil }
         let v = numbers(String(m.2).replacingOccurrences(of: ";", with: " "))
         guard v.count > 1, let st = Stats(v) else { return nil }
         let main = m.1 == "mediane" ? st.median : m.1 == "ecart type" ? st.deviation : st.mean
@@ -126,7 +127,7 @@ enum Science {
     }
 
     private static func association(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(serie|parallele)\s+(condensateurs?\s+)?(.+)/) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/(serie|parallele)\s+(condensateurs?\s+)?(.+)/)) else { return nil }
         let v = m.3.split(separator: " ").compactMap { prefixed(String($0)) }
         guard v.count > 1, v.allSatisfy({ $0 > 0 }) else { return nil }
         let cap = m.2 != nil, add = (m.1 == "serie") != cap, r = add ? v.reduce(0, +) : 1 / v.reduce(0) { $0 + 1 / $1 }
@@ -136,7 +137,7 @@ enum Science {
     /// « 4k7 », « 10k », « 100n »
     static func prefixed(_ s: String) -> Double? {
         let k: [Character: Double] = ["p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6]
-        if let m = s.wholeMatch(of: /(\d+)([kM])(\d+)/), let a = Double("\(m.1).\(m.3)"), let c = m.2.first { return a * k[c]! }
+        if let m = s.wholeMatch(of: once(/(\d+)([kM])(\d+)/)), let a = Double("\(m.1).\(m.3)"), let c = m.2.first { return a * k[c]! }
         let t = s.trimmingCharacters(in: CharacterSet(charactersIn: "ΩωohmfFhH,;"))
         if let v = Double(fr: s) ?? Double(fr: t) { return v }
         for (c, f) in k { if let i = s.firstIndex(of: c), let v = Double(fr: String(s[..<i])) { return v * f } }
@@ -178,10 +179,10 @@ enum Science {
     }
     private static func cable(_ s: String) -> Found? {
         let t = low(s)
-        guard t.hasPrefix("cable ") || t.hasPrefix("section "), let i = t.firstMatch(of: /([\d.,]+)\s*a\b/).flatMap({ Double(fr: String($0.1)) }),
-            let l = t.firstMatch(of: /([\d.,]+)\s*m\b/).flatMap({ Double(fr: String($0.1)) })
+        guard t.hasPrefix("cable ") || t.hasPrefix("section "), let i = t.firstMatch(of: once(/([\d.,]+)\s*a\b/)).flatMap({ Double(fr: String($0.1)) }),
+            let l = t.firstMatch(of: once(/([\d.,]+)\s*m\b/)).flatMap({ Double(fr: String($0.1)) })
         else { return nil }
-        let tri = t.contains("tri"), u = t.firstMatch(of: /([\d.,]+)\s*v\b/).flatMap { Double(fr: String($0.1)) } ?? (tri ? 400 : 230), d = t.firstMatch(of: /([\d.,]+)\s*%/).flatMap { Double(fr: String($0.1)) } ?? 3
+        let tri = t.contains("tri"), u = t.firstMatch(of: once(/([\d.,]+)\s*v\b/)).flatMap { Double(fr: String($0.1)) } ?? (tri ? 400 : 230), d = t.firstMatch(of: once(/([\d.,]+)\s*%/)).flatMap { Double(fr: String($0.1)) } ?? 3
         guard d > 0, u > 0 else { return nil }
         let r = cableSection(current: i, length: l, drop: d, volts: u, three: tri, aluminium: t.contains("alu"))
         return Found(
@@ -201,12 +202,12 @@ enum Science {
     }
 
     private static func chain(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /rendements?\s+(.+)/) else { return nil }
-        let p = m.1.matches(of: /([\d.,]+)\s*%/).compactMap { Double(fr: String($0.1)) }
+        guard let m = low(s).wholeMatch(of: once(/rendements?\s+(.+)/)) else { return nil }
+        let p = m.1.matches(of: once(/([\d.,]+)\s*%/)).compactMap { Double(fr: String($0.1)) }
         guard !p.isEmpty else { return nil }
         let e = p.reduce(1) { $0 * $1 / 100 }
         var d = "\(p.count) étage\(p.count > 1 ? "s" : "") · pertes \(f((1 - e) * 100)) %"
-        if let w = m.1.firstMatch(of: /([\d.,]+)\s*(k?w)\b/), let v = Double(fr: String(w.1)) {
+        if let w = m.1.firstMatch(of: once(/([\d.,]+)\s*(k?w)\b/)), let v = Double(fr: String(w.1)) {
             let a = v * (w.2 == "kw" ? 1000 : 1); d += " · entrée \(Quantity.pretty(a, "W")) → sortie \(Quantity.pretty(a * e, "W")), \(Quantity.pretty(a * (1 - e), "W")) perdus"
         }
         return found(e * 100, "%", d)
@@ -215,7 +216,7 @@ enum Science {
     // MARK: Thermique et fluides
 
     private static func carnot(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(carnot|cop)\s+(.+)/) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/(carnot|cop)\s+(.+)/)) else { return nil }
         var v = numbers(String(m.2))
         guard v.count >= 2 else { return nil }
         if !m.2.contains("k") { v = v.map { $0 + 273.15 } }
@@ -239,14 +240,14 @@ enum Science {
         return [t, 101325 / (287.05 * k), 1006, 0.0241 * pow(k / 273.15, 1.5) * (273.15 + 194) / (k + 194), 1.716e-2 * pow(k / 273.15, 1.5) * (273.15 + 110.4) / (k + 110.4)]
     }
     private static func fluid(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(eau|air)\s+(?:a\s+)?(-?[\d.,]+)\s*°?c?/), let t = Double(fr: String(m.2)), t > -100, t < 500, let p = m.1 == "eau" ? waterAt(t) : airAt(t) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/(eau|air)\s+(?:a\s+)?(-?[\d.,]+)\s*°?c?/)), let t = Double(fr: String(m.2)), t > -100, t < 500, let p = m.1 == "eau" ? waterAt(t) : airAt(t) else { return nil }
         let txt = "ρ = \(Fmt.n(p[1], 4)) kg/m³ · cp = \(Fmt.n(p[2], 4)) J/(kg·K) · λ = \(Fmt.n(p[3], 3)) W/(m·K) · μ = \(Fmt.n(p[4], 3)) mPa·s"
         return Found(name: txt, copy: txt, detail: "\(m.1 == "eau" ? "Eau liquide" : "Air sec") à \(f(t)) °C, pression atmosphérique · Pr = \(Fmt.n(p[2] * p[4] / 1000 / p[3], 3))", symbol: "drop")
     }
 
     private static func reynolds(_ s: String) -> Found? {
         guard low(s).hasPrefix("reynolds"), let v = named(s, "v") ?? named(s, "V"), let d = named(s, "D") ?? named(s, "d") else { return nil }
-        let t = low(s).firstMatch(of: /(-?[\d.,]+)\s*°?c\b/).flatMap { Double(fr: String($0.1)) } ?? 20, air = low(s).contains("air")
+        let t = low(s).firstMatch(of: once(/(-?[\d.,]+)\s*°?c\b/)).flatMap { Double(fr: String($0.1)) } ?? 20, air = low(s).contains("air")
         guard let p = air ? airAt(t) : waterAt(t) else { return nil }
         let re = p[1] * v * d / (p[4] / 1000)
         return found(re.rounded(), "", "Reynolds, \(air ? "air" : "eau") à \(f(t)) °C : régime \(re < 2300 ? "laminaire" : re < 4000 ? "de transition" : "turbulent") en conduite")
@@ -258,7 +259,7 @@ enum Science {
         return (q * 3600, (4 * q / (.pi * 0.7)).squareRoot() * 1000)
     }
     private static func heating(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /chauffage\s+([\d.,]+)\s*(k?w)\s+(?:dt|δt|delta)?\s*([\d.,]+).*/), let p = Double(fr: String(m.1)), let d = Double(fr: String(m.3)), d > 0 else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/chauffage\s+([\d.,]+)\s*(k?w)\s+(?:dt|δt|delta)?\s*([\d.,]+).*/)), let p = Double(fr: String(m.1)), let d = Double(fr: String(m.3)), d > 0 else { return nil }
         let r = heatingFlow(watts: p * (m.2 == "kw" ? 1000 : 1), delta: d), dn = [10.0, 13, 16, 20, 25, 32, 40, 50, 65, 80, 100, 125, 150].first { $0 >= r.mm }
         return Found(name: "\(Fmt.n(r.m3h, 3)) m³/h", copy: Fmt.n(r.m3h, 3), detail: "eau, ΔT \(f(d)) K · diamètre intérieur \(Fmt.n(r.mm, 3)) mm à 0,7 m/s\(dn.map { ", soit \(f($0)) mm ou plus" } ?? "")", symbol: "heater.vertical")
     }
@@ -266,7 +267,7 @@ enum Science {
     /// Ordres de grandeur de l'ADEME (Base Empreinte), en kgCO2e par kWh, combustion et amont.
     static let factors: [(String, Double)] = [("gaz", 0.227), ("fioul", 0.324), ("propane", 0.272), ("charbon", 0.385), ("bois", 0.03), ("granules", 0.03), ("essence", 0.314), ("gazole", 0.311)]
     private static func co2(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /co2\s+([\d.,\s]+)\s*(kwh|mwh)\s*(.*)/), let v = Double(fr: String(m.1)) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/co2\s+([\d.,\s]+)\s*(kwh|mwh)\s*(.*)/)), let v = Double(fr: String(m.1)) else { return nil }
         let e = v * (m.2 == "mwh" ? 1000 : 1), k = factors.first { m.3.contains($0.0) }
         return found(e * (k?.1 ?? optN("calc.co2") / 1000), "kg CO2e", k.map { "\($0.0) : \(f($0.1)) kg/kWh, ordre de grandeur ADEME" } ?? "électricité : \(f(optN("calc.co2"))) g/kWh, réglable dans les options")
     }
@@ -300,7 +301,7 @@ enum Science {
         return m
     }
     private static func molar(_ s: String) -> Found? {
-        guard let m = s.wholeMatch(of: /(?:M\(|(?i:masse molaire)\s+)([A-Za-z0-9()\[\].·]+?)\)?/) else { return nil }
+        guard let m = s.wholeMatch(of: once(/(?:M\(|(?i:masse molaire)\s+)([A-Za-z0-9()\[\].·]+?)\)?/)) else { return nil }
         var t = String(m.1)
         if t.filter({ $0 == "(" }).count > t.filter({ $0 == ")" }).count { t += ")" }
         return molarMass(t).map { found(($0 * 1000).rounded() / 1000, "g/mol", "masse molaire de \(t)") }
@@ -310,11 +311,11 @@ enum Science {
 
     private static func decibel(_ s: String) -> Found? {
         let t = low(s)
-        if let m = t.wholeMatch(of: /(-?[\d.,]+)\s*dbm(?:\s+en\s+m?w)?/), let v = Double(fr: String(m.1)) {
+        if let m = t.wholeMatch(of: once(/(-?[\d.,]+)\s*dbm(?:\s+en\s+m?w)?/)), let v = Double(fr: String(m.1)) {
             let w = pow(10, v / 10) / 1000; return Found(name: Quantity.pretty(w, "W"), copy: Calc.format(w, grouping: false), detail: "\(f(v)) dBm")
         }
-        if let m = t.wholeMatch(of: /(-?[\d.,]+)\s*db(?:\s+en\s+rapport)?/), let v = Double(fr: String(m.1)) { return found(pow(10, v / 10), "", "rapport de puissance ; en tension : \(Fmt.n(pow(10, v / 20), 5))") }
-        if let m = t.wholeMatch(of: /(?:rapport\s+)?([\d.,]+)\s+en\s+db/), let v = Double(fr: String(m.1)), v > 0 { return found(10 * log10(v), "dB", "rapport de puissance ; en tension : \(Fmt.n(20 * log10(v), 5)) dB") }
+        if let m = t.wholeMatch(of: once(/(-?[\d.,]+)\s*db(?:\s+en\s+rapport)?/)), let v = Double(fr: String(m.1)) { return found(pow(10, v / 10), "", "rapport de puissance ; en tension : \(Fmt.n(pow(10, v / 20), 5))") }
+        if let m = t.wholeMatch(of: once(/(?:rapport\s+)?([\d.,]+)\s+en\s+db/)), let v = Double(fr: String(m.1)), v > 0 { return found(10 * log10(v), "dB", "rapport de puissance ; en tension : \(Fmt.n(20 * log10(v), 5)) dB") }
         return nil
     }
 
@@ -325,15 +326,15 @@ enum Science {
     private static func allBases(_ v: Int) -> String { "déc. \(v) · hex. 0x\(String(v, radix: 16, uppercase: true)) · bin. 0b\(String(v, radix: 2)) · oct. 0o\(String(v, radix: 8))" }
     private static func bases(_ s: String) -> Found? {
         let t = low(s)
-        if let m = t.wholeMatch(of: /(\S+)\s+en\s+(hex\w*|bin\w*|oct\w*|dec\w*)/), let v = integer(String(m.1)) {
+        if let m = t.wholeMatch(of: once(/(\S+)\s+en\s+(hex\w*|bin\w*|oct\w*|dec\w*)/)), let v = integer(String(m.1)) {
             let r = m.2.hasPrefix("hex") ? "0x" + String(v, radix: 16, uppercase: true) : m.2.hasPrefix("bin") ? "0b" + String(v, radix: 2) : m.2.hasPrefix("oct") ? "0o" + String(v, radix: 8) : String(v)
             return Found(name: r, copy: r, detail: allBases(v))
         }
-        if t.wholeMatch(of: /0[xbo][0-9a-f_]+/) != nil, let v = integer(t) { return Found(name: String(v), copy: String(v), detail: allBases(v)) }
+        if t.wholeMatch(of: once(/0[xbo][0-9a-f_]+/)) != nil, let v = integer(t) { return Found(name: String(v), copy: String(v), detail: allBases(v)) }
         return nil
     }
     private static func bitwise(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /(\S+)\s*(&|\||<<|>>|\bxor\b|\band\b|\bor\b|\bet\b|\bou\b)\s*(\S+)/), let a = integer(String(m.1)), let b = integer(String(m.3)) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/(\S+)\s*(&|\||<<|>>|\bxor\b|\band\b|\bor\b|\bet\b|\bou\b)\s*(\S+)/)), let a = integer(String(m.1)), let b = integer(String(m.3)) else { return nil }
         let r: Int
         switch m.2 {
         case "&", "and", "et": r = a & b
@@ -349,8 +350,8 @@ enum Science {
 
     static func minutes(_ s: String) -> Int? {
         let t = low(s).replacingOccurrences(of: " ", with: "")
-        if let m = t.wholeMatch(of: /(\d{1,3})(?:h|:)(\d{2})?(?:min)?/), let a = Int(m.1) { let b = m.2.flatMap { Int($0) } ?? 0; return b < 60 ? a * 60 + b : nil }
-        if let m = t.wholeMatch(of: /(\d{1,4})min/) { return Int(m.1) }
+        if let m = t.wholeMatch(of: once(/(\d{1,3})(?:h|:)(\d{2})?(?:min)?/)), let a = Int(m.1) { let b = m.2.flatMap { Int($0) } ?? 0; return b < 60 ? a * 60 + b : nil }
+        if let m = t.wholeMatch(of: once(/(\d{1,4})min/)) { return Int(m.1) }
         return nil
     }
     static let zones = [
@@ -362,11 +363,11 @@ enum Science {
     ]
     private static func clock(_ s: String) -> Found? {
         let t = low(s)
-        if let m = t.wholeMatch(of: /(.+?)\s*([+-])\s*(.+)/), let a = minutes(String(m.1)), let b = minutes(String(m.3)) {
+        if let m = t.wholeMatch(of: once(/(.+?)\s*([+-])\s*(.+)/)), let a = minutes(String(m.1)), let b = minutes(String(m.3)) {
             let r = m.2 == "+" ? a + b : a - b, txt = "\(r < 0 ? "-" : "")\(abs(r) / 60) h \(String(format: "%02d", abs(r) % 60))"
             return Found(name: txt, copy: txt, detail: r >= 1440 ? "soit \(r / 1440) j et \(r / 60 % 24) h \(String(format: "%02d", r % 60))" : "\(r) minutes", symbol: "clock")
         }
-        guard let m = t.wholeMatch(of: /(?:heure|(\d{1,2}(?:h|:)\d{0,2}))\s+(?:a\s+)?(.+?)(?:\s+(?:a|en|vers)\s+(.+))?/) else { return nil }
+        guard let m = t.wholeMatch(of: once(/(?:heure|(\d{1,2}(?:h|:)\d{0,2}))\s+(?:a\s+)?(.+?)(?:\s+(?:a|en|vers)\s+(.+))?/)) else { return nil }
         let from = m.3 == nil ? TimeZone.current : zones[String(m.2)].flatMap { TimeZone(identifier: $0) }, to = zones[String(m.3 ?? m.2)].flatMap { TimeZone(identifier: $0) }
         guard let from, let to else { return nil }
         var c = Calendar(identifier: .gregorian)
@@ -379,11 +380,11 @@ enum Science {
 
     private static func days(_ s: String) -> Found? {
         let t = low(s)
-        if let m = t.wholeMatch(of: /(?:jours\s+)?(?:du|entre(?:\s+le)?)\s+(.+?)\s+(?:au|et(?:\s+le)?)\s+(.+)/), let a = When.day(String(m.1)), let b = When.day(String(m.2)) {
+        if let m = t.wholeMatch(of: once(/(?:jours\s+)?(?:du|entre(?:\s+le)?)\s+(.+?)\s+(?:au|et(?:\s+le)?)\s+(.+)/)), let a = When.day(String(m.1)), let b = When.day(String(m.2)) {
             let c = Calendar.current, n = c.dateComponents([.day], from: a, to: b).day ?? 0, w = When.workdays(a, b)
             return Found(name: "\(n) jours", copy: "\(n)", detail: "\(w) jours ouvrés, premier et dernier jour compris, fériés français retirés · \(Fmt.n(Double(n) / 7, 3)) semaines", symbol: "calendar")
         }
-        if let m = t.wholeMatch(of: /(?:dans|\+)\s*(\d{1,5})\s*(jours?|semaines?|mois|ans?)/), let n = Int(m.1) {
+        if let m = t.wholeMatch(of: once(/(?:dans|\+)\s*(\d{1,5})\s*(jours?|semaines?|mois|ans?)/)), let n = Int(m.1) {
             let u: Calendar.Component = m.2.hasPrefix("j") ? .day : m.2.hasPrefix("s") ? .day : m.2 == "mois" ? .month : .year
             guard let d = Calendar.current.date(byAdding: u, value: m.2.hasPrefix("s") ? n * 7 : n, to: Date()) else { return nil }
             let r = d.formatted(.dateTime.weekday(.wide).day().month(.wide).year().locale(Locale(identifier: "fr_FR")))
@@ -397,7 +398,7 @@ enum Science {
     /// Écarts-types combinés : chaque « a ± b » est une variable indépendante.
     static func propagate(_ s: String) -> (value: Double, error: Double)? {
         var expr = s.replacingOccurrences(of: "+/-", with: "±"), vars: [(name: String, v: Double, e: Double)] = []
-        while let m = expr.firstMatch(of: /(\d+(?:[.,]\d+)?(?:[eE]-?\d+)?)\s*±\s*(\d+(?:[.,]\d+)?(?:[eE]-?\d+)?)/) {
+        while let m = expr.firstMatch(of: once(/(\d+(?:[.,]\d+)?(?:[eE]-?\d+)?)\s*±\s*(\d+(?:[.,]\d+)?(?:[eE]-?\d+)?)/)) {
             guard let v = Double(fr: String(m.1)), let e = Double(fr: String(m.2)), vars.count < 12 else { return nil }
             let n = "zz" + String(UnicodeScalar(UInt8(97 + vars.count)))
             vars.append((n, v, e))
@@ -458,12 +459,12 @@ enum Science {
     private static func clean(_ v: Double) -> Double { abs(v) < 1e-10 ? 0 : (v * 1e9).rounded() / 1e9 }
 
     private static func derivative(_ s: String) -> Found? {
-        guard let m = s.wholeMatch(of: /(?i)d[ée]riv[ée]e?\s+(?:de\s+)?(.+?)\s+(?:en|à)\s+(?:x\s*=\s*)?(\S+)/), let g = function(String(m.1)), let x = value(String(m.2)) else { return nil }
+        guard let m = s.wholeMatch(of: once(/(?i)d[ée]riv[ée]e?\s+(?:de\s+)?(.+?)\s+(?:en|à)\s+(?:x\s*=\s*)?(\S+)/)), let g = function(String(m.1)), let x = value(String(m.2)) else { return nil }
         let d = slope(g, x)
         return d.isFinite ? found(clean(d), "", "dérivée numérique de \(m.1) en x = \(f(x))") : nil
     }
     private static func integral(_ s: String) -> Found? {
-        guard let m = s.wholeMatch(of: /(?i)int[ée]gr\w+\s+(?:de\s+)?(.+?)\s+(?:de|entre)\s+(\S+)\s+(?:à|a|et)\s+(\S+)/), let g = function(String(m.1)), let a = value(String(m.2)), let b = value(String(m.3)) else { return nil }
+        guard let m = s.wholeMatch(of: once(/(?i)int[ée]gr\w+\s+(?:de\s+)?(.+?)\s+(?:de|entre)\s+(\S+)\s+(?:à|a|et)\s+(\S+)/)), let g = function(String(m.1)), let a = value(String(m.2)), let b = value(String(m.3)) else { return nil }
         let r = area(g, a, b)
         return r.isFinite ? found(clean(r), "", "intégrale numérique de \(m.1) entre \(f(a)) et \(f(b))") : nil
     }
@@ -578,7 +579,7 @@ enum Science {
     private static func text(_ m: M) -> String { "[" + m.map { $0.map(f).joined(separator: "  ") }.joined(separator: " ; ") + "]" }
     private static func matrix(_ s: String) -> Found? {
         guard s.contains("[") else { return nil }
-        if let m = s.wholeMatch(of: /(?i)(det|inv|transpos[ée]e)\s*\(?\s*(\[.+?\])\s*\)?/), let a = parseMatrix(String(m.2)) {
+        if let m = s.wholeMatch(of: once(/(?i)(det|inv|transpos[ée]e)\s*\(?\s*(\[.+?\])\s*\)?/)), let a = parseMatrix(String(m.2)) {
             if m.1.lowercased() == "det" { return determinant(a).map { found($0, "", "déterminant \(a.count) × \(a.count)") } }
             if m.1.lowercased() == "inv" {
                 return inverse(a).map { Found(name: text($0), copy: text($0), detail: "matrice inverse", symbol: "squareshape.split.3x3") }
@@ -587,7 +588,7 @@ enum Science {
             let t = a[0].indices.map { j in a.map { $0[j] } }
             return Found(name: text(t), copy: text(t), detail: "transposée", symbol: "squareshape.split.3x3")
         }
-        if let m = s.wholeMatch(of: /(\[.+?\])\s*([*×+-])\s*(\[.+?\])/), let a = parseMatrix(String(m.1)), let b = parseMatrix(String(m.3)) {
+        if let m = s.wholeMatch(of: once(/(\[.+?\])\s*([*×+-])\s*(\[.+?\])/)), let a = parseMatrix(String(m.1)), let b = parseMatrix(String(m.3)) {
             let r: M? = m.2 == "*" || m.2 == "×" ? product(a, b) : a.count == b.count && a[0].count == b[0].count ? zip(a, b).map { zip($0, $1).map { m.2 == "+" ? $0 + $1 : $0 - $1 } } : nil
             return r.map { Found(name: text($0), copy: text($0), detail: "\($0.count) × \($0[0].count)", symbol: "squareshape.split.3x3") }
                 ?? Found(name: "Tailles incompatibles", copy: "", detail: "\(a.count)×\(a[0].count) et \(b.count)×\(b[0].count)")
@@ -632,14 +633,14 @@ enum Science {
         return v
     }
     private static func complex(_ s: String) -> Found? {
-        guard s.wholeMatch(of: /[\d\s.,+\-*×\/()^ij]+/) != nil, s.contains("i") || s.contains("j"), s.contains(where: \.isNumber), let v = complexValue(s) else { return nil }
+        guard s.wholeMatch(of: once(/[\d\s.,+\-*×\/()^ij]+/)) != nil, s.contains("i") || s.contains("j"), s.contains(where: \.isNumber), let v = complexValue(s) else { return nil }
         let a = clean(v.re), b = clean(v.im), t = b == 0 ? f(a) : "\(a == 0 ? "" : f(a) + (b < 0 ? " - " : " + "))\(a == 0 && b < 0 ? "-" : "")\(abs(b) == 1 ? "" : f(abs(b)))i"
         return Found(name: t, copy: t, detail: "module \(Fmt.n(v.module, 6)) · argument \(Fmt.n(v.argument * 180 / .pi, 6))° (\(Fmt.n(v.argument, 5)) rad)", symbol: "angle")
     }
 
     /// Un écart de température ne se convertit pas comme une température.
     private static func gap(_ s: String) -> Found? {
-        guard let m = low(s).wholeMatch(of: /ecart\s+(-?[\d.,]+)\s*°?\s*([cfk])\s+en\s+°?\s*([cfk])/), let v = Double(fr: String(m.1)) else { return nil }
+        guard let m = low(s).wholeMatch(of: once(/ecart\s+(-?[\d.,]+)\s*°?\s*([cfk])\s+en\s+°?\s*([cfk])/)), let v = Double(fr: String(m.1)) else { return nil }
         let k = (m.2 == "f" ? 5.0 / 9 : 1) / (m.3 == "f" ? 5.0 / 9 : 1)
         return found(v * k, m.3 == "k" ? "K" : "°\(m.3.uppercased())", "écart de température")
     }
@@ -651,197 +652,3 @@ enum Science {
 }
 
 // MARK: - Grandeurs : les unités suivent tout le calcul
-
-struct Quantity {
-    var v: Double
-    var d: [Double]                      // m, kg, s, A, K, mol
-    static let base = ["m", "kg", "s", "A", "K", "mol"]
-    private static let none = [0.0, 0, 0, 0, 0, 0]
-
-    static let units: [String: Quantity] = {
-        var u: [String: Quantity] = [:]
-        func add(_ names: String, _ f: Double, _ d: [Double], prefixes: Bool = false) {
-            for n in names.split(separator: "|").map(String.init) {
-                u[n] = Quantity(v: f, d: d)
-                guard prefixes else { continue }
-                for (p, k) in [("p", 1e-12), ("n", 1e-9), ("µ", 1e-6), ("u", 1e-6), ("m", 1e-3), ("k", 1e3), ("M", 1e6), ("G", 1e9), ("T", 1e12)] where u[p + n] == nil { u[p + n] = Quantity(v: f * k, d: d) }
-            }
-        }
-        add("m", 1, [1, 0, 0, 0, 0, 0], prefixes: true); add("cm", 0.01, [1, 0, 0, 0, 0, 0]); add("dm", 0.1, [1, 0, 0, 0, 0, 0])
-        add("g", 1e-3, [0, 1, 0, 0, 0, 0], prefixes: true); add("t", 1e3, [0, 1, 0, 0, 0, 0])
-        add("s", 1, [0, 0, 1, 0, 0, 0], prefixes: true); add("min", 60, [0, 0, 1, 0, 0, 0]); add("h", 3600, [0, 0, 1, 0, 0, 0]); add("j|jour|jours", 86400, [0, 0, 1, 0, 0, 0]); add("an|ans", 31557600, [0, 0, 1, 0, 0, 0])
-        add("A", 1, [0, 0, 0, 1, 0, 0], prefixes: true); add("Ah", 3600, [0, 0, 1, 1, 0, 0], prefixes: true); add("K", 1, [0, 0, 0, 0, 1, 0]); add("mol", 1, [0, 0, 0, 0, 0, 1], prefixes: true)
-        add("N", 1, [1, 1, -2, 0, 0, 0], prefixes: true); add("Pa", 1, [-1, 1, -2, 0, 0, 0], prefixes: true); add("bar", 1e5, [-1, 1, -2, 0, 0, 0], prefixes: true)
-        add("atm", 101325, [-1, 1, -2, 0, 0, 0]); add("mCE", 9806.65, [-1, 1, -2, 0, 0, 0]); add("psi", 6894.757, [-1, 1, -2, 0, 0, 0]); add("mmHg", 133.322, [-1, 1, -2, 0, 0, 0])
-        let e = [2.0, 1, -2, 0, 0, 0]
-        add("J", 1, e, prefixes: true); add("Wh", 3600, e, prefixes: true); add("cal", 4.184, e, prefixes: true); add("eV", 1.602176634e-19, e, prefixes: true); add("tep", 4.1868e10, e); add("th|thermie", 4.1868e6, e)
-        add("W|VA|var|Wc", 1, [2, 1, -3, 0, 0, 0], prefixes: true); add("ch|cv", 735.49875, [2, 1, -3, 0, 0, 0])
-        add("V", 1, [2, 1, -3, -1, 0, 0], prefixes: true); add("Ω|ohm", 1, [2, 1, -3, -2, 0, 0], prefixes: true); add("S", 1, [-2, -1, 3, 2, 0, 0], prefixes: true)
-        add("F", 1, [-2, -1, 4, 2, 0, 0], prefixes: true); add("H", 1, [2, 1, -2, -2, 0, 0], prefixes: true); add("C", 1, [0, 0, 1, 1, 0, 0], prefixes: true); add("Wb", 1, [2, 1, -2, -1, 0, 0])
-        add("T", 1, [0, 1, -2, -1, 0, 0]); add("Hz", 1, [0, 0, -1, 0, 0, 0], prefixes: true)
-        add("L|l", 1e-3, [3, 0, 0, 0, 0, 0], prefixes: true); add("cL", 1e-5, [3, 0, 0, 0, 0, 0]); add("ha", 1e4, [2, 0, 0, 0, 0, 0])
-        return u
-    }()
-    /// Unité proposée quand rien n'est demandé.
-    private static let natural = ["W", "J", "V", "Ω", "N", "Pa", "F", "H", "C", "T", "Hz", "m", "s", "A", "K", "mol", "S"]
-
-    static func pretty(_ v: Double, _ unit: String) -> String {
-        guard v != 0, v.isFinite else { return "\(Calc.format(v, grouping: true)) \(unit)" }
-        let e = min(12, max(-12, Int(floor(log10(abs(v)) / 3 + 1e-12)) * 3)), p = [-12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G", 12: "T"][e]!
-        return "\(Calc.format(v / pow(10, Double(e)), grouping: true, digits: min(optI("calc.digits"), 6))) \(p)\(unit)"
-    }
-
-    struct Result { let text: String, copy: String, detail: String }
-    static func evaluate(_ raw: String) -> Result? {
-        var s = raw, target: (String, Quantity)?
-        if let r = s.range(of: " en ", options: .backwards) {
-            let t = s[r.upperBound...].trimmingCharacters(in: .whitespaces)
-            var p = Reader(t); p.bare = true
-            guard let q = p.all(), t.first?.isNumber != true else { return nil }
-            target = (t, q); s = String(s[..<r.lowerBound])
-        }
-        var p = Reader(s)
-        guard let q = p.all(), p.units > 0, p.operations > 0 || target != nil, q.v.isFinite else { return nil }
-        if let (name, t) = target {
-            guard zip(q.d, t.d).allSatisfy({ abs($0 - $1) < 1e-9 }) else { return Result(text: "Unités incompatibles", copy: "", detail: "le résultat est en \(symbol(q.d))") }
-            let v = q.v / t.v
-            Calc.pending = v
-            return Result(text: "\(Calc.format(v, grouping: true)) \(name)", copy: Calc.format(v, grouping: false), detail: raw)
-        }
-        Calc.pending = q.v
-        if q.d == none { return Result(text: Calc.format(q.v, grouping: true), copy: Calc.format(q.v, grouping: false), detail: "sans unité") }
-        if let n = natural.first(where: { units[$0]!.d == q.d }) { let t = pretty(q.v, n); return Result(text: t, copy: t, detail: "\(Calc.format(q.v, grouping: true)) \(n)") }
-        if q.d == units["g"]!.d { return Result(text: "\(Calc.format(q.v, grouping: true)) kg", copy: Calc.format(q.v, grouping: false), detail: "") }
-        let t = "\(Calc.format(q.v, grouping: true)) \(symbol(q.d))"
-        return Result(text: t, copy: t, detail: "unités de base")
-    }
-    static func symbol(_ d: [Double]) -> String {
-        let sup: [Character: Character] = ["0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "-": "⁻", ".": "·"]
-        func power(_ e: Double) -> String { let t: String = e == e.rounded() && abs(e) < 1e9 ? String(Int(e)) : String(e); return String(t.map { sup[$0] ?? $0 }) }
-        var parts: [String] = []
-        for (n, e) in zip(base, d) where e != 0 { parts.append(e == 1 ? n : n + power(e)) }
-        return parts.joined(separator: "·")
-    }
-
-    /// Même grammaire que les calculs, une unité collée à son nombre.
-    struct Reader {
-        private let c: [Character]
-        private var i = 0
-        var operations = 0, units = 0, bare = false
-        init(_ s: String) { c = Array(s.replacingOccurrences(of: "²", with: "^2").replacingOccurrences(of: "³", with: "^3")).filter { !$0.isWhitespace } }
-        mutating func all() -> Quantity? { guard !c.isEmpty, let q = sum(), i == c.count else { return nil }; return q }
-        private mutating func take(_ s: String) -> Character? { guard i < c.count, s.contains(c[i]) else { return nil }; i += 1; return c[i - 1] }
-        private mutating func sum() -> Quantity? {
-            guard var a = product() else { return nil }
-            while let o = take("+-−") { guard let b = product(), zip(a.d, b.d).allSatisfy({ abs($0 - $1) < 1e-9 }) else { return nil }; a.v += o == "+" ? b.v : -b.v; operations += 1 }
-            return a
-        }
-        private mutating func product() -> Quantity? {
-            guard var a = power() else { return nil }
-            while let o = take("*×·./÷") { guard let b = power() else { return nil }; let k = "/÷".contains(o) ? -1.0 : 1; a = Quantity(v: k > 0 ? a.v * b.v : a.v / b.v, d: zip(a.d, b.d).map { $0 + k * $1 }); operations += 1 }
-            return a
-        }
-        private mutating func power() -> Quantity? {
-            if take("-−") != nil { return power().map { Quantity(v: -$0.v, d: $0.d) } }
-            guard var a = atom() else { return nil }
-            while i < c.count, unitAhead() { guard let u = unit() else { return nil }; a = Quantity(v: a.v * u.v, d: zip(a.d, u.d).map(+)) }
-            if take("^") != nil { guard let n = number(signed: true) else { return nil }; a = Quantity(v: pow(a.v, n), d: a.d.map { $0 * n }); operations += 1 }
-            return a
-        }
-        private func unitAhead() -> Bool { c[i].isLetter || c[i] == "Ω" || c[i] == "°" }
-        private mutating func atom() -> Quantity? {
-            if take("(") != nil { guard let q = sum(), take(")") != nil else { return nil }; return q }
-            if i < c.count, unitAhead() {
-                if c[i...].starts(with: Array("sqrt(")) { i += 5; guard let q = sum(), take(")") != nil else { return nil }; operations += 1; return Quantity(v: q.v.squareRoot(), d: q.d.map { $0 / 2 }) }
-                if c[i...].starts(with: Array("pi")) { i += 2; return Quantity(v: .pi, d: none) }
-                return bare || i > 0 ? unit() : nil
-            }
-            return number(signed: false).map { Quantity(v: $0, d: none) }
-        }
-        /// Nom d'unité le plus long, avec son exposant : m2, m^2, cm3.
-        private mutating func unit() -> Quantity? {
-            var j = i
-            while j < c.count, c[j].isLetter || c[j] == "Ω" || c[j] == "°" { j += 1 }
-            guard var u = Quantity.units[String(c[i..<j])] else { return nil }
-            i = j
-            units += 1
-            if i < c.count, "23".contains(c[i]), i + 1 == c.count || !c[i + 1].isNumber { let n = Double(String(c[i]))!; i += 1; u = Quantity(v: pow(u.v, n), d: u.d.map { $0 * n }) }
-            else if i + 1 < c.count, c[i] == "^" { i += 1; guard let n = number(signed: true) else { return nil }; u = Quantity(v: pow(u.v, n), d: u.d.map { $0 * n }) }
-            return u
-        }
-        private mutating func number(signed: Bool) -> Double? {
-            var s = ""
-            if signed, take("-−") != nil { s = "-" }
-            while i < c.count, c[i].isASCII && c[i].isNumber || (c[i] == "," || c[i] == ".") && i + 1 < c.count && c[i + 1].isNumber && !s.contains(".") { s.append(c[i] == "," ? "." : c[i]); i += 1 }
-            if i + 1 < c.count, c[i] == "e" || c[i] == "E", c[i + 1].isNumber || c[i + 1] == "-" { s.append("e"); i += 1; repeat { s.append(c[i]); i += 1 } while i < c.count && c[i].isNumber }
-            return Double(s)
-        }
-    }
-}
-
-// MARK: - Dates en français
-
-enum When {
-    static let months = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"]
-    static let week = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"]
-
-    /// « 3 mars », « 12/04/2027 », « demain », « lundi », « dans 3 jours »
-    static func day(_ raw: String, from now: Date = Date()) -> Date? {
-        let s = Science.low(raw).trimmingCharacters(in: .whitespaces), c = Calendar.current, today = c.startOfDay(for: now)
-        if s == "aujourd'hui" || s == "ce soir" { return today }
-        if s == "demain" { return c.date(byAdding: .day, value: 1, to: today) }
-        if s == "apres-demain" || s == "apres demain" { return c.date(byAdding: .day, value: 2, to: today) }
-        if let i = week.firstIndex(where: { s == $0 || s == $0 + " prochain" }) { return c.nextDate(after: today, matching: DateComponents(weekday: i + 1), matchingPolicy: .nextTime) }
-        if let m = s.wholeMatch(of: /dans\s+(\d{1,5})\s+(jours?|semaines?|mois)/), let n = Int(m.1) { return c.date(byAdding: m.2 == "mois" ? .month : .day, value: m.2.hasPrefix("s") ? n * 7 : n, to: today) }
-        func make(_ d: Int, _ m: Int, _ y: Int?) -> Date? {
-            guard (1...31).contains(d), (1...12).contains(m) else { return nil }
-            let year = y.map { $0 < 100 ? 2000 + $0 : $0 } ?? c.component(.year, from: now)
-            guard let r = c.date(from: DateComponents(year: year, month: m, day: d)), c.component(.day, from: r) == d else { return nil }
-            // Sans année, une date déjà passée depuis plus de 6 mois est celle de l'an prochain.
-            return y == nil && r < c.date(byAdding: .month, value: -6, to: today)! ? c.date(byAdding: .year, value: 1, to: r) : r
-        }
-        if let m = s.wholeMatch(of: /(\d{1,2})(?:er)?\s+([a-z]+)(?:\s+(\d{4}))?/), let k = months.firstIndex(where: { $0 == m.2 || (m.2.count >= 3 && $0.hasPrefix(m.2)) }), let d = Int(m.1) { return make(d, k + 1, m.3.flatMap { Int($0) }) }
-        if let m = s.wholeMatch(of: /(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/), let d = Int(m.1), let k = Int(m.2) { return make(d, k, m.3.flatMap { Int($0) }) }
-        return nil
-    }
-
-    /// Onze jours fériés français, plus le 20 décembre à La Réunion.
-    static func holidays(_ y: Int) -> Set<DateComponents> {
-        // Pâques, calcul grégorien anonyme.
-        let a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4, f = (b + 8) / 25, g = (b - f + 1) / 3, h = (19 * a + b - d - g + 15) % 30, i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451
-        let easter = Calendar.current.date(from: DateComponents(year: y, month: (h + l - 7 * m + 114) / 31, day: (h + l - 7 * m + 114) % 31 + 1))!
-        var out = [(1, 1), (5, 1), (5, 8), (7, 14), (8, 15), (11, 1), (11, 11), (12, 25)].map { DateComponents(year: y, month: $0.0, day: $0.1) }
-        for n in [1, 39, 50] { out.append(Calendar.current.dateComponents([.year, .month, .day], from: Calendar.current.date(byAdding: .day, value: n, to: easter)!)) }
-        if TimeZone.current.identifier == "Indian/Reunion" { out.append(DateComponents(year: y, month: 12, day: 20)) }
-        return Set(out)
-    }
-    static func workdays(_ a: Date, _ b: Date) -> Int {
-        let c = Calendar.current
-        var d = min(a, b), n = 0, off: [Int: Set<DateComponents>] = [:]
-        let end = max(a, b)
-        while d <= end, n < 100_000 {
-            let k = c.dateComponents([.year, .month, .day], from: d), y = k.year!
-            if off[y] == nil { off[y] = holidays(y) }
-            if ![1, 7].contains(c.component(.weekday, from: d)), !off[y]!.contains(DateComponents(year: y, month: k.month, day: k.day)) { n += 1 }
-            d = c.date(byAdding: .day, value: 1, to: d)!
-        }
-        return n
-    }
-}
-
-// MARK: - Éléments
-
-struct Element { let z: Int, symbol: String, name: String, mass: Double, group: Int, period: Int
-    /// Masses atomiques standard abrégées ; pour les éléments sans isotope stable, nombre de masse le plus long.
-    static let all: [Element] = {
-        let raw =
-            "H Hydrogène 1.008|He Hélium 4.0026|Li Lithium 6.94|Be Béryllium 9.0122|B Bore 10.81|C Carbone 12.011|N Azote 14.007|O Oxygène 15.999|F Fluor 18.998|Ne Néon 20.180|Na Sodium 22.990|Mg Magnésium 24.305|Al Aluminium 26.982|Si Silicium 28.085|P Phosphore 30.974|S Soufre 32.06|Cl Chlore 35.45|Ar Argon 39.95|K Potassium 39.098|Ca Calcium 40.078|Sc Scandium 44.956|Ti Titane 47.867|V Vanadium 50.942|Cr Chrome 51.996|Mn Manganèse 54.938|Fe Fer 55.845|Co Cobalt 58.933|Ni Nickel 58.693|Cu Cuivre 63.546|Zn Zinc 65.38|Ga Gallium 69.723|Ge Germanium 72.630|As Arsenic 74.922|Se Sélénium 78.971|Br Brome 79.904|Kr Krypton 83.798|Rb Rubidium 85.468|Sr Strontium 87.62|Y Yttrium 88.906|Zr Zirconium 91.224|Nb Niobium 92.906|Mo Molybdène 95.95|Tc Technétium 98|Ru Ruthénium 101.07|Rh Rhodium 102.91|Pd Palladium 106.42|Ag Argent 107.87|Cd Cadmium 112.41|In Indium 114.82|Sn Étain 118.71|Sb Antimoine 121.76|Te Tellure 127.60|I Iode 126.90|Xe Xénon 131.29|Cs Césium 132.91|Ba Baryum 137.33|La Lanthane 138.91|Ce Cérium 140.12|Pr Praséodyme 140.91|Nd Néodyme 144.24|Pm Prométhium 145|Sm Samarium 150.36|Eu Europium 151.96|Gd Gadolinium 157.25|Tb Terbium 158.93|Dy Dysprosium 162.50|Ho Holmium 164.93|Er Erbium 167.26|Tm Thulium 168.93|Yb Ytterbium 173.05|Lu Lutécium 174.97|Hf Hafnium 178.49|Ta Tantale 180.95|W Tungstène 183.84|Re Rhénium 186.21|Os Osmium 190.23|Ir Iridium 192.22|Pt Platine 195.08|Au Or 196.97|Hg Mercure 200.59|Tl Thallium 204.38|Pb Plomb 207.2|Bi Bismuth 208.98|Po Polonium 209|At Astate 210|Rn Radon 222|Fr Francium 223|Ra Radium 226|Ac Actinium 227|Th Thorium 232.04|Pa Protactinium 231.04|U Uranium 238.03|Np Neptunium 237|Pu Plutonium 244|Am Américium 243|Cm Curium 247|Bk Berkélium 247|Cf Californium 251|Es Einsteinium 252|Fm Fermium 257|Md Mendélévium 258|No Nobélium 259|Lr Lawrencium 262|Rf Rutherfordium 267|Db Dubnium 268|Sg Seaborgium 269|Bh Bohrium 270|Hs Hassium 269|Mt Meitnérium 278|Ds Darmstadtium 281|Rg Roentgenium 282|Cn Copernicium 285|Nh Nihonium 286|Fl Flérovium 289|Mc Moscovium 290|Lv Livermorium 293|Ts Tennesse 294|Og Oganesson 294"
-        let noble = [2, 10, 18, 36, 54, 86, 118]
-        return raw.split(separator: "|").enumerated().map { i, e in
-            let p = e.split(separator: " ").map(String.init), z = i + 1, period = noble.firstIndex { z <= $0 }! + 1, last = noble[period - 1], left = last - z
-            let group: Int = z == 1 ? 1 : period <= 3 ? (left < 6 ? 18 - left : z - (period == 1 ? 0 : noble[period - 2])) : period <= 5 ? z - noble[period - 2] : { let k = z - noble[period - 2]; return k <= 2 ? k : k <= 17 ? 0 : k - 14 }()
-            return Element(z: z, symbol: p[0], name: p[1], mass: Double(p[2])!, group: group, period: period)
-        }
-    }()
-    static let bySymbol = Dictionary(uniqueKeysWithValues: all.map { ($0.symbol, $0) })
-}

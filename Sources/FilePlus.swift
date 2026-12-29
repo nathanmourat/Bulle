@@ -119,15 +119,24 @@ enum FileOps {
     static func duplicates(in dir: URL) -> [[URL]] {
         let l = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey], options: .skipsHiddenFiles)) ?? []
         let bySize = Dictionary(grouping: l.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true && size($0) > 0 }, by: size)
-        return bySize.values.filter { $0.count > 1 }.flatMap { g in Dictionary(grouping: g, by: hash).filter { $0.key != nil }.values }.filter { $0.count > 1 }.map {
+        return bySize.values.filter { $0.count > 1 }.flatMap { g in Dictionary(grouping: g) { hash($0) }.filter { $0.key != nil }.values }.filter { $0.count > 1 }.map {
             $0.sorted { ($0.lastPathComponent.count, $0.path) < ($1.lastPathComponent.count, $1.path) }
         }
     }
-    private static func hash(_ u: URL) -> String? {
+    /// Empreinte SHA-256, lue par morceaux : un gros fichier ne remplit pas la mémoire. `go` rend faux pour s'arrêter en route.
+    static func hash(_ u: URL, go: () -> Bool = { true }) -> String? {
         guard let h = try? FileHandle(forReadingFrom: u) else { return nil }
         defer { try? h.close() }
-        var s = SHA256()
-        while let d = try? h.read(upToCount: 1 << 20), !d.isEmpty { s.update(data: d) }
+        var s = SHA256(), more = true
+        while more {
+            guard go() else { return nil }
+            let ok = autoreleasepool { () -> Bool in
+                // À la fin du fichier, macOS rend nil et non un morceau vide ; une vraie erreur de lecture, elle, est levée.
+                do { if let d = try h.read(upToCount: 1 << 20), !d.isEmpty { s.update(data: d) } else { more = false } } catch { return false }
+                return true
+            }
+            guard ok else { return nil }
+        }
         return s.finalize().map { String(format: "%02x", $0) }.joined()
     }
     static func kind(_ u: URL) -> String {
@@ -171,6 +180,7 @@ enum FileActions {
         else { m.add("Renommer en série…", symbol: "pencil") { series(l); done() } }
         m.add("Envoyer par AirDrop", symbol: "dot.radiowaves.left.and.right") { NSSharingService(named: .sendViaAirDrop)?.perform(withItems: l) }
         m.add("Garder sur l'étagère", symbol: "tray.and.arrow.down") { IslandModel.shared.add(l) }
+        pdfMenu(m, l, done); phoneMenu(m, l); dataMenu(m, l); codeMenu(m, l)
         m.sub("Étiquettes") { s in
             let now = FileOps.tags(f)
             for t in FileOps.tags { s.add(t, now.contains(t)) { l.forEach { u in var x = FileOps.tags(u); if now.contains(t) { x.removeAll { $0 == t } } else if !x.contains(t) { x.append(t) }; FileOps.setTags(u, x) }; done() } }
@@ -342,14 +352,11 @@ enum SmartFolder {
         ("Présentations", "kMDItemContentTypeTree == 'public.presentation'"), ("Tableaux", "kMDItemContentTypeTree == 'public.spreadsheet'")
     ]
     static func files(_ q: String) -> [URL] {
-        let p = Process(), pipe = Pipe()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/mdfind"); p.arguments = ["-onlyin", NSHomeDirectory(), q]; p.standardOutput = pipe; p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return [] }
-        let kill = DispatchWorkItem { p.terminate() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 6, execute: kill)
-        let d = pipe.fileHandleForReading.readDataToEndOfFile()
-        kill.cancel()
-        return String(decoding: d, as: UTF8.self).rows.filter { !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") && !$0.contains("/node_modules/") }.prefix(400).map { URL(fileURLWithPath: $0) }
+        let p = Spotlight(q, in: NSHomeDirectory())
+        let late = DispatchWorkItem { p.stop() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 6, execute: late)
+        defer { late.cancel() }
+        return p.paths().filter { !$0.hasPrefix(NSHomeDirectory() + "/Library/") && !$0.contains("/.") && !$0.contains("/node_modules/") }.prefix(400).map { URL(fileURLWithPath: $0) }
     }
     static func menu(_ m: Pop) {
         ready.forEach { r in m.add(r.0) { DockModel.shared.setFolder("smart:\(r.0)|\(r.1)", true) } }

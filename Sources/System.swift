@@ -183,6 +183,9 @@ final class Status: ObservableObject {
 
     /// Hors du fil principal : l'appel attend la réponse à la demande d'autorisation de macOS.
     private func readBluetooth() {
+        #if DEBUG       // mesure du démarrage : ni question de macOS, ni effet hors de Bulle
+        if Unseen.on { return }
+        #endif
         guard !btBusy else { return }
         btBusy = true
         btQueue.async {
@@ -241,6 +244,9 @@ enum Run {
 
     /// AppleScript hors du fil principal ; renvoie nil si l'autorisation est refusée.
     static func script(_ source: String, then: ((NSAppleEventDescriptor?) -> Void)? = nil) {
+        #if DEBUG       // mesure du démarrage : ni question de macOS, ni effet hors de Bulle
+        if Unseen.on { then?(nil); return }
+        #endif
         scriptQueue.async {
             var error: NSDictionary?
             let result = NSAppleScript(source: source)?.executeAndReturnError(&error)

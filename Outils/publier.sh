@@ -29,3 +29,11 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" Info.plist
 trap - ZERR
 git tag "v$v"; git push -q origin main "v$v"
 gh release create "v$v" "build/Bulle-$v.dmg" "build/Bulle-$v.zip" --repo "$repo" --title "Bulle $v" --notes-file "$notes"
+# Le site garde une copie des chiffres de la dernière version, pour les jours où GitHub ne répond pas.
+if Outils/secours.py --ecrire; then
+  git commit -q -m "Site : version $v
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" docs/js/versions.js; git push -q origin main
+else
+  echo "Version publiée, mais le site n'est pas à jour : relance Outils/secours.py --ecrire, puis envoie docs/js/versions.js."
+fi

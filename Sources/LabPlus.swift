@@ -20,7 +20,7 @@ enum Cost {
     struct Line { var n = 0, total = 0.0, worst = 0.0 }
     private(set) static var lines: [String: Line] = [:]; static let since = Date(); private(set) static var last = "affichage"
     static func time(_ name: String, _ f: () -> Void) {
-        let t = CACurrentMediaTime(); last = name; f(); let d = CACurrentMediaTime() - t; var l = lines[name] ?? Line(); l.n += 1; l.total += d; l.worst = max(l.worst, d); lines[name] = l
+        _ = since; let t = CACurrentMediaTime(); last = name; f(); let d = CACurrentMediaTime() - t; var l = lines[name] ?? Line(); l.n += 1; l.total += d; l.worst = max(l.worst, d); lines[name] = l
         last = "affichage"
         if d > 0.02, opt("lab.dev") { Journal.note("Travail", "\(name) : \(Int(d * 1000)) ms") } }
     /// Mémoire réellement prise à macOS et temps de processeur du programme.
@@ -89,6 +89,14 @@ enum WinList {
         lock.lock(); defer { lock.unlock() }; let t = CACurrentMediaTime(); if !fresh, t - cache.at < 0.08 { return cache.list }
         cache = (t, CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []); return cache.list
     }
+    /// La même lecture hors du fil principal : macOS met plusieurs millisecondes à répondre, assez pour manquer une image.
+    /// Si quelqu'un a relu la liste entre-temps, la sienne est plus récente et celle-ci est oubliée.
+    static func later(_ then: @escaping ([[String: Any]]) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let list = get(fresh: true), mine = lock.withLock { cache.at }
+            DispatchQueue.main.async { if lock.withLock({ cache.at }) == mine { then(list) } }
+        }
+    }
     /// Part visible d'un rectangle sous des fenêtres, sur une grille de 36 points.
     static func seen(_ r: CGRect, under l: [CGRect]) -> Double {
         var n = 0
@@ -99,10 +107,12 @@ enum WinList {
 }
 /// Rend la mémoire inutile quand macOS en manque.
 enum Pressure {
+    /// macOS manque de mémoire : chaque fenêtre rend ce qu'elle peut recalculer.
+    static let tight = Notification.Name("bulle.memoire")
     private static var source: DispatchSourceMemoryPressure?
     static func start() { let s = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main); s.setEventHandler { free() }; s.resume(); source = s }
     static func free() {
-        let a = Cost.usage.memory; Thumbs.forget(); URLCache.shared.removeAllCachedResponses(); Shared.trim(); malloc_zone_pressure_relief(nil, 0)
+        let a = Cost.usage.memory; Thumbs.forget(); SmallImage.forget(); NotificationCenter.default.post(name: tight, object: nil); URLCache.shared.removeAllCachedResponses(); Shared.trim(); malloc_zone_pressure_relief(nil, 0)
         Journal.note("Mémoire", "\(Fmt.bytes(max(0, a - Cost.usage.memory))) rendus à macOS")
     }
     static var hot: Bool { opt("lab.hot") && [.serious, .critical].contains(ProcessInfo.processInfo.thermalState) }

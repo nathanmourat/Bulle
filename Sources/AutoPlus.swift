@@ -7,10 +7,10 @@ let autoOptions = OptGroup(name: "Automatisation", symbol: "bolt", list: [
     tog("auto.paused", "Suspendre toutes les règles"),
     tog("auto.told", "Afficher un message quand une règle se déclenche"),
     tog("auto.habits", "Proposer des règles selon mes habitudes", "Bulle compte les apps ouvertes à chaque heure, sur ce Mac seulement.", then: { Routine.reset() }),
-    field("auto.leader", "Raccourci en deux temps", "Une combinaison, puis une lettre.", "", "⌃⌥A", then: { Leader.register() }),
+    field("auto.leader", "Raccourci en deux temps", "Une combinaison, puis une lettre.", "", "⌃⌥L", then: { Leader.changed() }),
     rows("auto.leaderKeys", "Lettres du raccourci en deux temps", "Lettre = action.", "N = Nouvelle note…\nC = Capturer une zone\nS = Semaine"),
     tog("auto.caps", "Verr. Maj ouvre le raccourci en deux temps", "La touche ne verrouille plus les majuscules tant que Bulle tourne. Tout revient à la fermeture de Bulle.", then: { Leader.register() }),
-    field("auto.radial", "Raccourci du menu circulaire", "", "", "⌃⌥R", then: { Leader.register() }),
+    field("auto.radial", "Raccourci du menu circulaire", "", "", "⌃⌥R", then: { Leader.changed() }),
         rows(
             "auto.radialKeys", "Actions du menu circulaire", "Huit au plus, une par ligne. Nom = action, ou l'action seule.",
             "Centre = zone:centre\nCapture = Capturer une zone\nNotes = Notes\nTexte = Copier le texte d'une zone de l'écran\nSemaine = Semaine"),
@@ -275,7 +275,12 @@ struct ProfileExtraRows: View {
                 Text("Tous").tag(0); ForEach(1..<max(Desk.state?.count ?? 1, Desk.number(x[id].when)) + 1, id: \.self) { Text("Bureau \($0)").tag($0) }
             }.help("Ce dock s'affiche seulement sur ce bureau. Ailleurs, le précédent revient.")
         TextField("L'activer quand", text: b(\.when), prompt: Text("ecran:LG ou evenement:cours")).foregroundStyle(Cond.valid(x[id].when) ? Color.primary : .bad)
-        LabeledContent("Raccourci") { KeyRecorder(value: Shortcut(key: x[id].key, mods: x[id].mods)) { s in x[id].key = s.key; x[id].mods = s.mods; x.register() } }
+        LabeledContent("Raccourci") {
+            HStack {
+                KeyAlertAlone(id: "profil:\(id)")
+                KeyRecorder(value: Shortcut(key: x[id].key, mods: x[id].mods)) { s in x[id].key = s.key; x[id].mods = s.mods; x.register() }
+            }
+        }
             Picker("Symbole", selection: b(\.symbol)) {
                 Text("Aucun").tag("")
                 ForEach(["house", "briefcase", "graduationcap", "book", "gamecontroller", "moon", "paintbrush", "hammer", "music.note", "leaf"], id: \.self) {
@@ -302,7 +307,17 @@ enum Leader {
         var m = 0, r = s.trimmingCharacters(in: .whitespaces); for (c, v) in [("⌃", controlKey), ("⌥", optionKey), ("⇧", shiftKey), ("⌘", cmdKey)] where r.contains(c) { m |= v; r = r.replacingOccurrences(of: c, with: "") }
         guard r.count == 1, m != 0, r.first!.isLetter || r.first!.isNumber else { return nil }; return Shortcut(key: Shortcut.key(r.uppercased()), mods: m)
     }
+    /// Le raccourci de la sélection cède ⌃⌥A au raccourci en deux temps, et le reprend. macOS refuse deux fois la même combinaison :
+    /// les raccourcis de Bulle sont donc refaits entre le moment où celui-ci est rendu et celui où il est redemandé.
+    static func changed() {
+        ids.forEach(HotKeys.unregister); ids = []
+        Prefs.shared.shortcutsChanged()
+        register()
+    }
     static func register() {
+        #if DEBUG
+        if Unseen.on { return }      // un essai ne prend aucune touche au Mac
+        #endif
         ids.forEach(HotKeys.unregister); ids = []
         if let k = parse(optS("auto.leader")), k.key >= 0 { ids.append(HotKeys.register(k.key, k.mods, start)) }; if let k = parse(optS("auto.radial")), k.key >= 0 { ids.append(HotKeys.register(k.key, k.mods, Radial.show)) }
         caps(opt("auto.caps")); if capsOn { ids.append(HotKeys.register(kVK_F18, 0, start)) }
@@ -390,9 +405,14 @@ enum Remote {
     #!/bin/zsh
     # Lance une action de Bulle : bulle "Note du jour", bulle profil:Travail, bulle --liste
     dossier="$HOME/Library/Application Support/Bulle"
-    if [[ -z "$1" || "$1" == "--aide" ]]; then echo 'Usage : bulle "action" | --liste | --fini commande'; exit 0; fi
+    if [[ -z "$1" || "$1" == "--aide" ]]; then echo 'Usage : bulle "action" | suivre <pid> | --liste | --fini commande'; exit 0; fi
     if [[ "$1" == "--liste" ]]; then cat "$dossier/commandes.txt"; exit 0; fi
     if [[ "$1" == "--fini" ]]; then shift; debut=$SECONDS; "$@"; code=$?; set -- "message:$1 : $([[ $code == 0 ]] && echo terminé || echo "échec, code $code") en $((SECONDS - debut)) s"; fi
+    if [[ "$1" == "suivre" ]]; then
+      [[ "$2" == <1-> ]] || { echo 'Usage : bulle suivre <pid>   (le numéro donné par « ps » ou « pgrep »)' >&2; exit 2 }
+      kill -0 "$2" 2>/dev/null || { echo "Aucun de tes programmes en cours ne porte le numéro $2" >&2; exit 1 }
+      set -- "suivre:$2"
+    fi
     action=$(printf '%s' "$1" | /usr/bin/xxd -p | tr -d '\\n' | sed 's/../%&/g')
     /usr/bin/open -g "bulle://do?cle=$(<"$dossier/cle-terminal")&action=$action"
     exit ${code:-0}
@@ -406,7 +426,7 @@ enum Remote {
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path)
             ToolText.show(
                 "Commande « bulle »",
-                "Installée dans ~/.local/bin/bulle.\n\nbulle \"Note du jour\"\nbulle profil:Travail\nbulle --fini make        prévient à la fin d'une longue commande\nbulle --liste\n\nSi le terminal ne la trouve pas, ajoute ce dossier à ton PATH :\nexport PATH=\"$HOME/.local/bin:$PATH\"",
+                "Installée dans ~/.local/bin/bulle.\n\nbulle \"Note du jour\"\nbulle profil:Travail\nbulle --fini make        prévient à la fin d'une longue commande, avec son code de sortie\nbulle suivre 1234        prévient à la fin d'un programme déjà lancé\nbulle --liste\n\nSi le terminal ne la trouve pas, ajoute ce dossier à ton PATH :\nexport PATH=\"$HOME/.local/bin:$PATH\"",
                 mono: true)
         } catch { Toast.show("xmark.octagon", "Installation impossible") }
     }

@@ -23,7 +23,7 @@ final class Power: ObservableObject {
             if let c { Unmanaged<Power>.fromOpaque(c).takeUnretainedValue().refresh() }
         }, context)?.takeRetainedValue() { CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes) }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
-            self?.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            self?.set(\.lowPower, ProcessInfo.processInfo.isLowPowerModeEnabled)
         }
         refresh()
     }

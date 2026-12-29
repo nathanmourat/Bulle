@@ -71,7 +71,7 @@ struct Style {
         s.season = optI("look.season"); s.labelFont = optI("look.labelFont")
         s.closed = optN("look.closed") / 100; s.badge = optN("look.badgeSize") / 100; s.label = optN("look.labelSize"); s.time = optS("look.time"); s.date = optS("look.date")
         let f = (optS("look.background") as NSString).expandingTildeInPath
-        if !f.isEmpty { s.background = NSImage(contentsOfFile: f) }
+        if !f.isEmpty { s.background = SmallImage.read(URL(fileURLWithPath: f), side: NSScreen.screens.map(\.frame.width).max() ?? 2000) }
         return s
     }
     /// Cases touchées de chaque côté du curseur.
@@ -287,7 +287,7 @@ struct ThemesSection: View {
 enum StatusPieces {
     /// Ordre d'origine. Les autres thèmes ajoutent les leurs, masqués tant qu'on ne les active pas.
     static let standard: [(id: String, name: String)] = [
-        ("menus", "Menus de l'app"), ("buttons", "Boutons de l'app"), ("title", "App et document"), ("music", "Lecture"), ("agenda", "Prochain événement"), ("exam", "Examen"), ("weather", "Météo"),
+        ("menus", "Menus de l'app"), ("buttons", "Boutons de l'app"), ("title", "App et document"), ("music", "Lecture"), ("agenda", "Prochain événement"), ("exam", "Examen"), ("weather", "Météo"), ("follow", "Programme suivi"),
         ("rate", "Débit"), ("wifi", "Wi-Fi"), ("sound", "Son"), ("battery", "Batterie"), ("clock", "Heure")
     ]
     static var order: [String] {

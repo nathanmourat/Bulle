@@ -96,20 +96,19 @@ enum Recall {
 /// Derniers fichiers ouverts avec une app, d'après Spotlight.
 enum RecentDocs {
     static func find(_ app: URL, _ limit: Int = 8, then: @escaping ([URL]) -> Void) {
-        Shell.run("/usr/bin/mdfind", ["-onlyin", NSHomeDirectory(), "kMDItemLastUsedDate >= $time.today(-30) && kMDItemContentTypeTree != 'public.folder' && kMDItemContentTypeTree != 'com.apple.application'"], timeout: 5) { d in
-            let paths = String(decoding: d ?? Data(), as: UTF8.self).rows.filter { !$0.contains("/Library/") && !$0.contains("/.") }.prefix(600)
-            DispatchQueue.global(qos: .userInitiated).async {
-                // L'app par défaut de chaque extension n'est cherchée qu'une fois.
-                var opener: [String: Bool] = [:], out: [(URL, Date)] = []
-                for p in paths {
-                    let u = URL(fileURLWithPath: p), e = u.pathExtension.lowercased()
-                    let ok = opener[e] ?? (NSWorkspace.shared.urlForApplication(toOpen: u)?.standardizedFileURL == app.standardizedFileURL)
-                    opener[e] = ok
-                    if ok, let m = MDItemCreate(nil, p as CFString), let t = MDItemCopyAttribute(m, kMDItemLastUsedDate) as? Date { out.append((u, t)) }
-                }
-                let l = out.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
-                DispatchQueue.main.async { then(l) }
+        let recent = "kMDItemLastUsedDate >= $time.today(-30) && kMDItemContentTypeTree != 'public.folder' && kMDItemContentTypeTree != 'com.apple.application'"
+        Spotlight.find(recent) { l in
+            let paths = l.filter { !$0.contains("/Library/") && !$0.contains("/.") }.prefix(600)
+            // L'app par défaut de chaque extension n'est cherchée qu'une fois.
+            var opener: [String: Bool] = [:], out: [(URL, Date)] = []
+            for p in paths {
+                let u = URL(fileURLWithPath: p), e = u.pathExtension.lowercased()
+                let ok = opener[e] ?? (NSWorkspace.shared.urlForApplication(toOpen: u)?.standardizedFileURL == app.standardizedFileURL)
+                opener[e] = ok
+                if ok, let m = MDItemCreate(nil, p as CFString), let t = MDItemCopyAttribute(m, kMDItemLastUsedDate) as? Date { out.append((u, t)) }
             }
+            let found = out.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
+            DispatchQueue.main.async { then(found) }
         }
     }
     static func last(_ a: DockApp) {

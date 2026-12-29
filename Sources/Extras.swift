@@ -187,7 +187,8 @@ struct Command {
         { widgetCommands }, { studyCommands }, { dockCommands }, { lookCommands }, { fileCommands }, { placeCommands }, { switchCommands }, { menuCommands }, { searchCommands }, { calcCommands },
         { clipCommands }, { systemCommands }, { powerCommands }, { netCommands }, { accessoryCommands }, { soundCommands }, { screenCommands }, { classCommands }, { planCommands }, { safetyCommands },
         { captureCommands }, { autoCommands }, { messageCommands }, { accessCommands }, { workspaceCommands }, { shareCommands }, { findCommands }, { clipAutoCommands }, { filingCommands },
-        { qualityCommands }, { hungryCommands }, { vaultCommands }, { taskCommands }, { ruleCommands }, { devCommands }, { assistantCommands }, { labCommands }
+        { qualityCommands }, { hungryCommands }, { vaultCommands }, { taskCommands }, { ruleCommands }, { devCommands }, { assistantCommands }, { labCommands },
+        { selectionCommands }, { pdfCommands }, { phoneCommands }, { energyCommands }, { oralCommands }, { codeCommands }, { audioCommands }
     ]
     static var all: [Command] {
         var list: [Command] = [
@@ -197,7 +198,7 @@ struct Command {
             Command(name: "Éteindre…", symbol: "power", words: "eteindre arreter shutdown") { Session.shutDown() },
             Command(name: "Vider la corbeille…", symbol: "trash", words: "vider corbeille trash") { Trash.shared.empty() },
             Command(name: "Afficher le bureau", symbol: "menubar.dock.rectangle", words: "bureau desktop") { Private.showDesktop() },
-            Command(name: "Copier le texte d'une zone de l'écran", symbol: "text.viewfinder", words: "texte ocr capture") { ScreenText.copy() },
+            Command(name: "Copier le texte d'une zone de l'écran", symbol: "text.viewfinder", words: "ocr texte capture") { ScreenText.copy() },
             Command(name: "Couper ou activer le micro", symbol: "mic.slash.fill", words: "micro mute") { Sound.shared.toggleMic() },
             Command(name: "Activer ou couper le Wi-Fi", symbol: "wifi", words: "wifi wi-fi") { Status.shared.toggleWifi() },
             Command(name: "Réglages de Bulle", symbol: "gearshape.fill", words: "reglages bulle preferences options theme") { Command.settings() },
@@ -218,18 +219,115 @@ struct Command {
         return list
     }
 
-    private static var cache: (at: Double, list: [(command: Command, words: String, name: String)]) = (0, [])
-    /// Index gardé quelques secondes : la liste entière n'est pas refaite à chaque lettre tapée.
-    static var index: [(command: Command, words: String, name: String)] {
-        let t = CACurrentMediaTime()
-        if cache.list.isEmpty || t - cache.at > 5 { cache = (t, all.map { c in (c, LauncherModel.fold(c.name + " " + (Lang.french ? "" : tr(c.name) + " ") + c.words), LauncherModel.fold(c.name)) }) }
+    /// `words` : nom et mots clés. `name` : le nom seul. `heads` et `keys` : les mêmes, un mot après l'autre, pour classer les réponses.
+    typealias Known = (command: Command, words: String, name: String, heads: [UInt8], keys: [UInt8])
+    private static var cache: (at: Double, list: [Known]) = (0, [])
+    /// Index gardé quelques secondes. Passé ce délai, la lettre tapée se sert encore de l'ancien, et il se refait juste après, entre deux frappes.
+    static var index: [Known] {
+        let age = CACurrentMediaTime() - cache.at
+        if cache.list.isEmpty || age > 60 {
+            build()
+        } else if age > 5, !renewing {
+            renewing = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { build() }
+        }
         return cache.list
     }
+    private static var renewing = false
+    private static func build() {
+        renewing = false
+        cache = (CACurrentMediaTime(), all.map { c in
+            let r = reading(c)
+            return (c, r.words, r.name, r.heads, r.keys)
+        })
+    }
     static func forget() { cache = (0, []) }
+    /// La liste change (un appareil, une disposition), les textes d'une commande non : ils ne sont préparés qu'une fois.
+    private typealias Reading = (words: String, name: String, heads: [UInt8], keys: [UInt8])
+    private static var readings: [String: Reading] = [:]
+    private static func reading(_ c: Command) -> Reading {
+        let key = c.name + "\u{1}" + c.words
+        if let r = readings[key] { return r }
+        let name = LauncherModel.fold(c.name), other = Lang.french ? "" : LauncherModel.fold(tr(c.name))
+        let r: Reading = (
+            LauncherModel.fold(c.name + " " + (Lang.french ? "" : tr(c.name) + " ") + c.words), name,
+            spaced(name) + (other.isEmpty ? [] : [10] + spaced(other)), spaced(LauncherModel.fold(c.words))
+        )
+        if readings.count > 5000 { readings = [:] }
+        readings[key] = r
+        return r
+    }
+
+    /// Une espace avant chaque mot. Les apostrophes et la ponctuation séparent aussi : « l'espace » se trouve en tapant « espace ».
+    static func spaced(_ s: String) -> [UInt8] {
+        var out: [UInt8] = []
+        for w in s.unicodeScalars.split(whereSeparator: { !CharacterSet.alphanumerics.contains($0) }) { out += [32] + Array(String(w).utf8) }
+        return out
+    }
+    /// Mots trop courants pour compter, sauf si on ne tape qu'eux.
+    private static let small: Set<String> = [
+        "a", "au", "aux", "avec", "c", "ce", "ces", "cet", "cette", "d", "dans", "de", "des", "du", "en", "et", "l", "la", "le", "les", "ma", "mes", "mon",
+        "ou", "par", "pour", "sur", "un", "une", "the", "of", "to", "and", "for", "el", "los", "las", "del", "y"
+    ]
+    /// 2 : le mot entier est là, au pluriel aussi. 1 : un mot commence ainsi. 0 : absent.
+    private static func hit(_ word: [UInt8], _ text: [UInt8]) -> Int {
+        text.withUnsafeBytes { all in
+            guard let base = all.baseAddress else { return 0 }
+            var at = 0, best = 0
+            while at < all.count, let p = memmem(base + at, all.count - at, word, word.count) {
+                at = base.distance(to: UnsafeRawPointer(p)) + word.count
+                let end = at < all.count && (all[at] == 115 || all[at] == 120) ? at + 1 : at  // s ou x
+                if end >= all.count || all[end] == 32 || all[end] == 10 { return 2 }
+                best = 1
+            }
+            return best
+        }
+    }
+    /// Un nombre d'abord, aucun mot, ou une monnaie : c'est un prix, une mesure ou un calcul en cours, comme « 19 € », « 10 min » ou « 2 × ».
+    /// Une ou deux lettres et des signes, comme « c++ », ne disent rien non plus.
+    /// Seul un nom qui contient exactement ce texte répond, comme « 1920 », « 2/6 » ou une disposition « 2 écrans ». Nil : une recherche ordinaire.
+    private static func literal(_ q: String, _ typed: [[UInt8]]) -> [Command]? {
+        let number = typed.first?.dropFirst().allSatisfy { (48...57).contains($0) } == true, words = q.contains(where: \.isLetter)
+        let short = typed.reduce(0) { $0 + String(decoding: $1.dropFirst(), as: UTF8.self).count } < 3
+        guard number || !words || short || q.unicodeScalars.contains(where: { $0.properties.generalCategory == .currencySymbol }) else { return nil }
+        if !words, let last = q.last, "×*+-−/÷=^".contains(last) { return [] }
+        // Un nombre seul est entier : « 108 » n'est pas « 1080 ».
+        let t = Array((" " + q).utf8), least = words ? 1 : 2
+        return index.filter { c in
+            hit(t, Array((" " + c.name).utf8)) >= least || !Lang.french && hit(t, Array((" " + LauncherModel.fold(tr(c.command.name))).utf8)) >= least
+        }.map(\.command)
+    }
+    /// Commandes qui contiennent chaque mot tapé, dans n'importe quel ordre. Les meilleures d'abord :
+    /// le nom commence par ce qui est tapé, puis tous les mots sont dans le nom, puis une partie, puis seulement les mots clés.
     static func matching(_ q: String) -> [Command] {
         guard q.count >= 3 else { return [] }
-        let middle = " " + q
-        return index.filter { $0.words.hasPrefix(q) || $0.words.contains(middle) }.map(\.command)
+        let whole = spaced(q), typed = whole.split(separator: 32).map { [32] + $0 }
+        if let l = literal(q, typed) { return l }
+        let real = typed.filter { !small.contains(String(decoding: $0.dropFirst(), as: UTF8.self)) }
+        // « ports » trouve aussi « port », mais pas « portail ».
+        let words = (real.isEmpty ? typed : real).map { w in (w, w.count > 4 && w.last == 115 ? Array(w.dropLast()) : nil) }
+        guard !words.isEmpty, words.count <= 12 else { return [] }
+        func seek(_ w: (whole: [UInt8], one: [UInt8]?), _ text: [UInt8]) -> Int {
+            let n = hit(w.whole, text)
+            return n == 0 && w.one.map { hit($0, text) == 2 } == true ? 1 : n
+        }
+        var found: [(rank: Int, at: Int, command: Command)] = []
+        for (i, c) in index.enumerated() {
+            var named = 0, exact = 0, all = true
+            for w in words {
+                let a = seek(w, c.heads), b = a == 2 ? 0 : seek(w, c.keys)
+                guard a + b > 0 else { all = false; break }
+                if a > 0 { named += 1 }
+                if max(a, b) == 2 { exact += 1 }
+            }
+            guard all else { continue }
+            let first = c.heads.split(separator: 10).contains { $0.starts(with: whole) }
+            let group = first ? 0 : named == words.count ? 1 : named > 0 ? 2 : 3
+            // Dans un même groupe : un mot entier passe devant un mot commencé, puis le premier mot clé devant les suivants, puis l'ordre des listes.
+            let lead = words.contains { c.keys.starts(with: $0.0) }
+            found.append((group * 4 + (exact == words.count ? 0 : 2) + (lead ? 0 : 1), i, c.command))
+        }
+        return found.sorted { ($0.rank, $0.at) < ($1.rank, $1.at) }.map(\.command)
     }
 }
 

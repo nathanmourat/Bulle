@@ -125,6 +125,8 @@ final class Prefs: ObservableObject {
         "relances", "historiqueBatterie", "autorisationsVues", "appsRecentes", "demarrages", "demarrage", "macosVu", "minuteursEnCours", "accueilVu", "sansEchec", "habitudes", "habitudesDites",
         "notifs", "matchVu", "conseilVu"
     ]
+    /// Protection qu'un fichier peut allumer mais jamais couper : la couper demande Touch ID, dans les réglages.
+    private static let guarded = "o.pdf.signLock"
 
     private static func portable(_ d: [String: Any]) -> [String: Any] { d.filter { !local.contains($0.key) && !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") } }
     static func pack(_ d: UserDefaults, _ domain: String) throws -> Data {
@@ -133,11 +135,11 @@ final class Prefs: ObservableObject {
     /// Contenu d'un export, ou nil si le fichier vient d'ailleurs.
     static func unpack(_ data: Data) -> [String: Any]? {
         guard let d = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any], d["exportBulle"] != nil || d["profiles"] is Data else { return nil }
-        return portable(d).filter { $0.key != "exportBulle" }
+        return portable(d).filter { $0.key != "exportBulle" && ($0.key != guarded || $0.value as? Bool == true) }
     }
-    /// Remplace vraiment : un réglage absent du fichier revient à sa valeur d'origine.
+    /// Remplace vraiment : un réglage absent du fichier revient à sa valeur d'origine, sauf la protection de la signature.
     static func restore(_ new: [String: Any], _ d: UserDefaults, _ domain: String) {
-        for k in portable(d.persistentDomain(forName: domain) ?? [:]).keys where new[k] == nil { d.removeObject(forKey: k) }
+        for k in portable(d.persistentDomain(forName: domain) ?? [:]).keys where new[k] == nil && k != guarded { d.removeObject(forKey: k) }
         for (k, v) in new { d.set(v, forKey: k) }
     }
     private static var domain: String { Bundle.main.bundleIdentifier ?? "" }
@@ -228,10 +230,10 @@ struct Shortcut: Codable, Equatable {
 }
 
 enum Action: String, CaseIterable, Identifiable {
-    case search, menus, switcher, control, clipboard, note, text, mic, headphones, desktop, widgets, pomodoro
+    case search, menus, switcher, control, clipboard, selection, note, text, mic, headphones, desktop, widgets, pomodoro
     case left, right, top, bottom, full, center, topLeft, topRight, bottomLeft, bottomRight
     var id: String { rawValue }
-    static let general: [Action] = [.search, .menus, .switcher, .control, .clipboard, .note, .text, .mic, .headphones, .desktop, .widgets, .pomodoro]
+    static let general: [Action] = [.search, .menus, .switcher, .control, .clipboard, .selection, .note, .text, .mic, .headphones, .desktop, .widgets, .pomodoro]
     static let windows: [Action] = [.left, .right, .top, .bottom, .full, .center, .topLeft, .topRight, .bottomLeft, .bottomRight]
 
     var name: String {
@@ -241,6 +243,7 @@ enum Action: String, CaseIterable, Identifiable {
         case .switcher: "Passer d'une fenêtre à l'autre"
         case .control: "Centre de contrôle"
         case .clipboard: "Presse-papiers"
+        case .selection: "Agir sur le texte sélectionné"
         case .note: "Note rapide"
         case .text: "Copier le texte d'une zone de l'écran"
         case .mic: "Couper le micro"
@@ -269,6 +272,8 @@ enum Action: String, CaseIterable, Identifiable {
         case .switcher: return .init(key: kVK_Tab, mods: optionKey)
         case .control: return .init(key: kVK_Space, mods: co)
         case .clipboard: return .init(key: Shortcut.key("V"), mods: co)
+        // Le raccourci en deux temps a pu recevoir ⌃⌥A avant que cette action existe : il le garde.
+        case .selection: let a = Shortcut(key: Shortcut.key("A"), mods: co); return [optS("auto.leader"), optS("auto.radial")].contains { Leader.parse($0) == a } ? .none : a
         case .note: return .init(key: Shortcut.key("N"), mods: co)
         case .text: return .init(key: Shortcut.key("T"), mods: co)
         case .mic: return .init(key: Shortcut.key("M"), mods: co)

@@ -22,12 +22,21 @@ elif [[ "$1" == universel ]]; then
 else
   swiftc $flags $common Sources/*.swift -o build/Bulle.app/Contents/MacOS/Bulle
 fi
+# Les noms internes ne servent qu'à lire un rapport de plantage : l'app part sans eux, deux fois plus légère, et la version complète reste ici.
+if [[ "$1" != debug && "$1" != vite ]]; then
+  mkdir -p build/symboles; cp build/Bulle.app/Contents/MacOS/Bulle build/symboles/Bulle
+  strip -x build/Bulle.app/Contents/MacOS/Bulle
+fi
 cp Info.plist build/Bulle.app/Contents/
 plutil -replace BulleDate -string "$(date +%d/%m/%Y)" build/Bulle.app/Contents/Info.plist
 cp README.md build/Bulle.app/Contents/Resources/
 cp -R Partage build/Bulle.app/Contents/Resources/
 for l in Langues/*.strings; do d=build/Bulle.app/Contents/Resources/${l:t:r}.lproj; mkdir -p $d; cp $l $d/Localizable.strings; done; mkdir -p build/Bulle.app/Contents/Resources/fr.lproj; echo "/* textes écrits dans le code */" > build/Bulle.app/Contents/Resources/fr.lproj/Localizable.strings
-if [[ "$1" == debug || "$1" == vite ]]; then plutil -remove LSUIElement build/Bulle.app/Contents/Info.plist; fi
+if [[ "$1" == debug || "$1" == vite ]]; then
+  plutil -remove LSUIElement build/Bulle.app/Contents/Info.plist
+  # Un autre identifiant : la version d'essai a ses propres réglages et ne touche jamais à ceux de l'app installée.
+  plutil -replace CFBundleIdentifier -string local.bulle.dock.essai build/Bulle.app/Contents/Info.plist
+fi
 if [[ -f AppIcon.icns ]]; then cp AppIcon.icns build/Bulle.app/Contents/Resources/; fi
 # Signature fixe : macOS garde les autorisations d'une version à l'autre. Sans le trousseau, signature ad hoc.
 sig="$HOME/Library/Application Support/Bulle/signature"

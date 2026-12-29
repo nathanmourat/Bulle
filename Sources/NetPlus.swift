@@ -82,15 +82,12 @@ enum NetTools {
 
     // MARK: Diagnostic
 
-    static func gateway(_ then: @escaping (String?) -> Void) { Shell.run("/sbin/route", ["-n", "get", "default"]) { d in then(String(decoding: d ?? Data(), as: UTF8.self).firstMatch(of: /gateway: (\S+)/).map { String($0.1) }) } }
-    /// Temps moyen en millisecondes et part de paquets perdus.
-    static func parsePing(_ s: String) -> (ms: Double?, loss: Double) { ((s.firstMatch(of: /= [\d.]+\/([\d.]+)\//)?.1).flatMap { Double($0) }, (s.firstMatch(of: /([\d.]+)% packet loss/)?.1).flatMap { Double($0) } ?? 100) }
     static func valid(_ h: String) -> Bool { h.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9.:-]{0,252}/) != nil }
+    /// Temps moyen en millisecondes et part de paquets perdus.
     static func ping(_ host: String, _ n: Int = 4) async -> (ms: Double?, loss: Double) {
         guard valid(host) else { return (nil, 100) }
-        return await withCheckedContinuation { c in
-            Shell.run("/bin/sh", ["-c", "/sbin/ping -c \(n) -i 0.3 -t 6 \(host); true"], timeout: 12) { c.resume(returning: parsePing(String(decoding: $0 ?? Data(), as: UTF8.self))) }
-        }
+        let r = await Echo.measure(host, count: n, every: 0.3)
+        return (r.loss < 100 ? r.ms : nil, r.loss)
     }
     static func captive() async -> Bool { guard let t = await Web.text(URL(string: "http://captive.apple.com/hotspot-detect.html")!, "portail de connexion") else { return false }; return !t.contains("Success") }
 
@@ -100,7 +97,7 @@ enum NetTools {
         Task { @MainActor in
             let ok = Status.shared.wifiOn && Status.shared.wifiRSSI != 0, ip = Net.shared.ip
             b.v[0] = ("Wi-Fi ou câble", ip == nil ? "Aucune adresse : le Mac n'est relié à rien" : ok ? "Relié, signal \(Status.shared.wifiRSSI) dBm" : "Relié par câble", ip != nil)
-            let g: String? = await withCheckedContinuation { c in gateway { c.resume(returning: $0) } }
+            let g = Route.now?.gateway
             if let g { let r = await ping(g); b.v[1] = ("Box", r.ms.map { "Répond en \(Fmt.n($0, 3)) ms" } ?? "Ne répond pas (certaines box l'interdisent)", r.ms != nil) } else { b.v[1] = ("Box", "Aucune box trouvée", false) }
             let i = await ping("1.1.1.1"); b.v[2] = ("Internet", i.ms.map { "Répond en \(Fmt.n($0, 3)) ms, \(Int(i.loss)) % de pertes" } ?? "Injoignable", i.ms != nil)
             let t = Date(),
@@ -144,10 +141,8 @@ enum NetTools {
 
     /// Nom macOS du service relié en ce moment (« Wi-Fi », « Ethernet »…).
     static func service(_ then: @escaping (String?) -> Void) {
-        Shell.run("/sbin/route", ["-n", "get", "default"]) { r in
-            let dev = String(decoding: r ?? Data(), as: UTF8.self).firstMatch(of: /interface: (\S+)/).map { String($0.1) } ?? device
-            Shell.run("/usr/sbin/networksetup", ["-listnetworkserviceorder"]) { then(service(String(decoding: $0 ?? Data(), as: UTF8.self), dev)) }
-        }
+        let dev = Route.now?.device ?? device
+        Shell.run("/usr/sbin/networksetup", ["-listnetworkserviceorder"]) { then(service(String(decoding: $0 ?? Data(), as: UTF8.self), dev)) }
     }
     static func service(_ s: String, _ dev: String) -> String? { let l = s.rows; for (a, b) in zip(l, l.dropFirst()) where b.contains("Device: \(dev))") { return a.replacing(#/^\([\d*]+\)\s*/#, with: "") }; return nil }
     static func quoted(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }

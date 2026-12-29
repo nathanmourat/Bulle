@@ -24,7 +24,7 @@ func quote(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\\", with
 
 let fm = FileManager.default
 var all: Set<String> = []
-for f in try fm.contentsOfDirectory(atPath: "Sources") where f.hasSuffix(".swift") && !["Tests.swift", "Essais.swift", "Bench.swift", "Album.swift"].contains(f) { all.formUnion(literals(try String(contentsOfFile: "Sources/" + f, encoding: .utf8)).filter(shown)) }
+for f in try fm.contentsOfDirectory(atPath: "Sources") where f.hasSuffix(".swift") && !["Essais.swift", "Bench.swift", "Album.swift"].contains(f) && !f.hasPrefix("Tests") { all.formUnion(literals(try String(contentsOfFile: "Sources/" + f, encoding: .utf8)).filter(shown)) }
 print(all.count, "textes")
 for lang in CommandLine.arguments.count > 1 ? Array(CommandLine.arguments.dropFirst()) : ["en", "es"] {
     let path = "Langues/\(lang).strings"

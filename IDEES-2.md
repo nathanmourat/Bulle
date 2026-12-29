@@ -1,6 +1,6 @@
 # Bulle : 949 nouvelles idées
 
-Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ possibles sur ce Mac sont faites ; les autres ne sont pas commencées. Les numéros continuent à partir de 1001.
+Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ possibles sur ce Mac sont faites, et 71 autres depuis la version 6.0, dont 6 en partie. Le reste n'est pas commencé. Les numéros continuent à partir de 1001.
 
 ## Lire la liste
 
@@ -87,12 +87,12 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1036. Proposer des étiquettes pour une note
 1037. Renommer un fichier selon ce qu'il contient, après accord
 1038. Proposer un dossier de rangement pour chaque fichier de Téléchargements
-1039. Expliquer un message d'erreur affiché à l'écran
-1040. Expliquer une commande du terminal avant de la lancer
+1039. Expliquer un message d'erreur affiché à l'écran → ✅
+1040. Expliquer une commande du terminal avant de la lancer → ✅
 1041. Écrire une commande du terminal à partir d'une phrase, à valider
 1042. Écrire une formule Excel à partir d'une phrase
-1043. Expliquer une formule Excel copiée
-1044. Expliquer un morceau de code copié
+1043. Expliquer une formule Excel copiée → ✅
+1044. Expliquer un morceau de code copié → ✅
 1045. Résumer les notifications manquées
 1046. Résumer la journée en deux phrases le soir
 1047. Préparer la réunion suivante à partir des notes et de l'agenda
@@ -111,8 +111,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1060. Trouver le réglage qui répond à une plainte, par exemple « le dock est trop gros »
 1061. Proposer un nom et une couleur pour un nouveau profil
 1062. Classer les copies par thème automatiquement
-1063. Repérer qu'un texte copié contient des données personnelles
-1064. Remplacer les noms et numéros d'un texte avant de le partager
+1063. Repérer qu'un texte copié contient des données personnelles → ✅
+1064. Remplacer les noms et numéros d'un texte avant de le partager → ✅ 🔸 les noms sont devinés par macOS : à relire avant d'envoyer
 1065. Traduire en gardant la mise en forme
 1066. Adapter un texte à une limite de caractères
 1067. Écrire un message de commit à partir des changements
@@ -150,7 +150,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1096. Fiches de révision trouvables dans Spotlight
 1097. Notifications de macOS pour les alertes importantes, en plus des messages de Bulle
 1098. Menu Services : envoyer le texte sélectionné vers une note
-1099. Menu Services : calculer le texte sélectionné
+1099. Menu Services : calculer le texte sélectionné → 🟡 en partie : calcul sur place par raccourci et par la recherche, pas dans le menu Services de macOS
 1100. Menu Services : traduire le texte sélectionné
 1101. Ouvrir les fichiers de thème, de profil et de widget par un double-clic
 1102. Vignettes de ces fichiers dans le Finder 🧰
@@ -199,9 +199,9 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1142. Lancer une app sans connexion à Internet ❓
 1143. Forcer une app en mode clair ou sombre
 1144. Faire clignoter l'icône quand une fenêtre finit de charger
-1145. Montrer le volume de chaque app sur son icône
-1146. Régler le volume d'une app avec la molette sur son icône
-1147. Montrer quelle app utilise le micro directement sur son icône
+1145. Montrer le volume de chaque app sur son icône → ✅ 🔸 seulement quand le volume de l'app a changé ; vu sur une image d'exemple
+1146. Régler le volume d'une app avec la molette sur son icône → ✅ 🔸 essayé avec un faux moteur audio
+1147. Montrer quelle app utilise le micro directement sur son icône → ✅ 🔸 pas essayé avec un vrai micro
 1148. Montrer quelle app consomme le plus sur son icône
 1149. Mettre une app en pause depuis son icône
 1150. Durée d'ouverture de l'app au survol
@@ -272,7 +272,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1209. ★ Créer un widget sans coder : texte, image, donnée et action → ✅
 1210. ★ Widgets partagés par d'autres, installés en un clic après contrôle → ✅ 🔸 la bibliothèque n'est en ligne qu'après l'envoi du code
 1211. Widget qui montre une cellule d'un fichier Excel
-1212. Widget graphique à partir d'un CSV mis à jour
+1212. Widget graphique à partir d'un CSV mis à jour → ✅
 1213. Widget jauge à partir d'un nombre dans un fichier
 1214. Widget de courbe à partir d'une formule
 1215. Widget carte avec un lieu et le trajet
@@ -367,7 +367,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1301. Fenêtre centrée avec une largeur confortable pour lire
 1302. Fenêtre temporaire qui revient à sa place après usage
 1303. Fenêtre « tiroir » qui sort du bord avec un raccourci
-1304. Terminal qui descend du haut de l'écran
+1304. Terminal qui descend du haut de l'écran → ✅ 🔸 vrai zsh en texte simple : ni couleurs, ni programmes plein écran, ni complétion
 1305. Fenêtre de n'importe quelle app en tiroir
 1306. Fenêtre réduite en bulle flottante
 1307. Découper une partie de fenêtre et la garder à l'écran
@@ -378,7 +378,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1312. Fermer les fenêtres oubliées, après accord
 1313. Historique des tailles d'une fenêtre
 1314. Replacer les fenêtres après un changement de résolution
-1315. Replacer les fenêtres après débranchement d'un écran
+1315. Replacer les fenêtres après débranchement d'un écran → ✅ 🔸 pas essayé avec un vrai écran externe ; bureau affiché seulement
 1316. Enregistrer une disposition par nombre d'écrans
 1317. Proposer la disposition selon l'heure habituelle
 1318. Animation douce pendant le placement
@@ -404,7 +404,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1335. Recherche dans les pages de manuel du terminal
 1336. Recherche dans les raccourcis de toutes les apps
 1337. Recherche dans tes captures par leur texte
-1338. Recherche dans tes enregistrements par leur transcription
+1338. Recherche dans tes enregistrements par leur transcription → ✅ 🔸 enregistrements déjà transcrits seulement ; transcription réelle non essayée
 1339. Recherche dans les métadonnées des photos
 1340. Recherche de fichiers par personne qui les a créés
 1341. Recherche de fichiers par site d'origine
@@ -435,15 +435,15 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1366. Indicatifs téléphoniques et fuseaux d'un pays
 1367. Informations sur un pays
 1368. Taille d'un fichier après compression estimée
-1369. Somme de contrôle d'un fichier
-1370. Encoder et décoder en base 64
-1371. Encoder et décoder une adresse web
-1372. Mettre en forme du JSON
-1373. Convertir entre JSON, YAML et CSV
-1374. Tester une expression régulière
-1375. Convertir une date technique en date lisible
-1376. Trouver l'app qui occupe un port
-1377. Trouver l'app qui utilise un fichier
+1369. Somme de contrôle d'un fichier → ✅ 🔸 SHA-256 seulement
+1370. Encoder et décoder en base 64 → ✅
+1371. Encoder et décoder une adresse web → ✅
+1372. Mettre en forme du JSON → ✅
+1373. Convertir entre JSON, YAML et CSV → 🟡 en partie : JSON et CSV dans les deux sens, pas YAML
+1374. Tester une expression régulière → ✅
+1375. Convertir une date technique en date lisible → ✅
+1376. Trouver l'app qui occupe un port → ✅ 🔸 programmes de ton compte seulement
+1377. Trouver l'app qui utilise un fichier → ✅ 🔸 programmes de ton compte seulement
 1378. Lire les informations d'une adresse IP
 1379. Lancer une commande sur un serveur favori
 1380. Lancer un environnement Python avec un mot
@@ -465,31 +465,31 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1393. Garder les fichiers copiés dans l'historique
 1394. Épingler une copie dans le dock
 1395. Recherche dans le texte des images copiées
-1396. Coller en tapant lettre par lettre, pour les champs qui refusent de coller
+1396. Coller en tapant lettre par lettre, pour les champs qui refusent de coller → ✅ 🔸 aucune vraie touche envoyée pendant les essais
 1397. Coller une date du jour dans le format choisi
-1398. Coller un tableau transposé
-1399. Coller un tableau en Markdown
-1400. Coller un tableau en LaTeX
+1398. Coller un tableau transposé → ✅ 🔸 collage dans une vraie app non essayé
+1399. Coller un tableau en Markdown → ✅ 🔸 collage dans une vraie app non essayé
+1400. Coller un tableau en LaTeX → ✅ 🔸 collage dans une vraie app non essayé
 1401. Coller en citation numérotée
-1402. Nettoyer les espaces et caractères invisibles
-1403. Remplacer les guillemets droits par des guillemets français
-1404. Ajouter les espaces insécables du français
-1405. Trier les lignes copiées
-1406. Retirer les lignes en double
+1402. Nettoyer les espaces et caractères invisibles → ✅
+1403. Remplacer les guillemets droits par des guillemets français → ✅
+1404. Ajouter les espaces insécables du français → ✅
+1405. Trier les lignes copiées → ✅
+1406. Retirer les lignes en double → ✅
 1407. Numéroter les lignes copiées
 1408. Extraire tous les liens d'un texte
-1409. Extraire tous les nombres d'un texte et les additionner
+1409. Extraire tous les nombres d'un texte et les additionner → ✅
 1410. Rechercher et remplacer dans une copie
 1411. Convertir du Markdown en texte mis en forme
 1412. Convertir du texte mis en forme en Markdown
-1413. Convertir un point décimal en virgule dans un tableau
+1413. Convertir un point décimal en virgule dans un tableau → ✅
 1414. Abréviations avec la date, l'heure ou le curseur placé au bon endroit
 1415. Abréviations propres à une app
 1416. Abréviations importées d'un fichier
 1417. Statistiques des abréviations les plus utiles
 1418. Voir d'où vient chaque copie, avec le lien de la page
 1419. Copie sensible reconnue et jamais gardée
-1420. Coller une signature manuscrite scannée
+1420. Coller une signature manuscrite scannée → ✅ 🔸 détourage essayé sur une photo fabriquée
 1421. Dictionnaire de termes personnels appliqué à la copie
 1422. Mesurer le temps de lecture d'un texte
 
@@ -500,7 +500,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1425. ★ Annuler le dernier rangement en un clic → ✅
 1426. Comparer deux dossiers et voir les différences
 1427. Synchroniser deux dossiers, avec confirmation
-1428. Carte de l'espace disque en rectangles
+1428. Carte de l'espace disque en rectangles → ✅ 🔸 les dossiers fermés par macOS ne sont pas comptés, mais signalés
 1429. Trouver les fichiers en double sur tout le Mac
 1430. Trouver les photos presque identiques
 1431. Trouver les dossiers vides
@@ -511,23 +511,23 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1436. Convertir un document Word en PDF
 1437. Convertir un fichier audio
 1438. Extraire le son d'une vidéo
-1439. Extraire des pages d'un PDF
-1440. Réordonner les pages d'un PDF
-1441. Tourner les pages d'un PDF
+1439. Extraire des pages d'un PDF → ✅
+1440. Réordonner les pages d'un PDF → ✅
+1441. Tourner les pages d'un PDF → ✅
 1442. Ajouter une page de garde à un PDF
-1443. Numéroter les pages d'un PDF
+1443. Numéroter les pages d'un PDF → ✅
 1444. Ajouter un filigrane à un PDF
-1445. Rendre un PDF scanné cherchable
+1445. Rendre un PDF scanné cherchable → ✅ 🔸 seulement les pages sans aucun texte ; essayé sur des scans fabriqués
 1446. Protéger un PDF par mot de passe
-1447. Signer un PDF avec une signature enregistrée
+1447. Signer un PDF avec une signature enregistrée → ✅ 🔸 une image, sans valeur de signature électronique certifiée
 1448. Remplir un formulaire PDF
-1449. Extraire les images d'un PDF
-1450. Extraire les tableaux d'un PDF vers Excel
+1449. Extraire les images d'un PDF → ✅ 🔸 sauf les encres spéciales d'imprimerie
+1450. Extraire les tableaux d'un PDF vers Excel → ✅ 🔸 cases sur deux lignes et titres étalés mal rendus
 1451. Mettre plusieurs diapos par page pour imprimer
-1452. Retirer la position et les données cachées d'une photo
+1452. Retirer la position et les données cachées d'une photo → ✅ 🔸 PDF, JPEG, PNG, HEIC, WebP et TIFF ; ni GIF, ni RAW
 1453. Chiffrer un dossier dans une image disque
-1454. Partager un fichier sur le réseau local par un code QR
-1455. Recevoir un fichier du téléphone par une page locale
+1454. Partager un fichier sur le réseau local par un code QR → ✅ 🔸 jamais essayé avec un vrai téléphone
+1455. Recevoir un fichier du téléphone par une page locale → ✅ 🔸 jamais essayé avec un vrai téléphone
 1456. Versions précédentes d'un fichier dans le dossier
 1457. Verrouiller un fichier contre les modifications
 1458. Créer un fichier vide de n'importe quel type
@@ -739,8 +739,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1643. Série de jours de révision
 1644. Examen blanc chronométré
 1645. Emploi du temps imprimable
-1646. Notes de cours synchronisées avec l'enregistrement audio
-1647. Marquer un moment important pendant un cours
+1646. Notes de cours synchronisées avec l'enregistrement audio → ✅ 🔸 essayé avec un enregistrement simulé, pas avec le micro
+1647. Marquer un moment important pendant un cours → ✅
 1648. Diapos du cours reliées à la note
 1649. Carte mentale simple
 1650. Tableau blanc infini
@@ -764,28 +764,28 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1668. Équations différentielles résolues numériquement
 1669. Ajustement d'une courbe non linéaire
 1670. Interpolation à partir de points
-1671. Transformée de Fourier d'un fichier de mesures
+1671. Transformée de Fourier d'un fichier de mesures → ✅
 1672. Filtrer un signal de mesure
 1673. Test statistique guidé
-1674. Boîte à moustaches et histogramme
-1675. Diagramme de Sankey à partir d'un texte
-1676. Diagramme psychrométrique de l'air
+1674. Boîte à moustaches et histogramme → ✅
+1675. Diagramme de Sankey à partir d'un texte → ✅
+1676. Diagramme psychrométrique de l'air → ✅
 1677. Diagramme enthalpique d'un fluide frigorigène
 1678. Cycle frigorifique tracé et chiffré
 1679. Cycle de Rankine tracé et chiffré
 1680. Pompe et réseau : point de fonctionnement
 1681. Pertes de charge d'un réseau de conduites
-1682. Échangeur : méthode du nombre d'unités de transfert
+1682. Échangeur : méthode du nombre d'unités de transfert → ✅ 🔸 efficacité à partir du nombre d'unités de transfert, dans la recherche
 1683. Transfert de chaleur dans un mur, heure par heure
 1684. Déperditions et consommation annuelle d'un logement
-1685. Dimensionnement d'une installation solaire avec batterie
-1686. Productible solaire heure par heure à partir de données publiques
+1685. Dimensionnement d'une installation solaire avec batterie → ✅ 🔸 bilan d'énergie seulement : ni chaînes, ni câbles, ni protections
+1686. Productible solaire heure par heure à partir de données publiques → 🟡 en partie : lecture de PVGIS écrite, jamais essayée sur une vraie réponse : le service était en panne ; calcul de secours sur le Mac
 1687. Ombrage simple sur un panneau
 1688. Courbe caractéristique d'un panneau solaire
-1689. Courbe de charge : pointe, talon et facteur de charge
-1690. Autoconsommation et autoproduction calculées
-1691. Coût actualisé de l'énergie
-1692. Temps de retour et valeur actuelle nette
+1689. Courbe de charge : pointe, talon et facteur de charge → ✅
+1690. Autoconsommation et autoproduction calculées → ✅
+1691. Coût actualisé de l'énergie → ✅
+1692. Temps de retour et valeur actuelle nette → ✅
 1693. Bilan carbone d'un projet simple
 1694. Production d'une éolienne à partir d'une distribution de vent
 1695. Potentiel hydraulique d'une chute
@@ -811,8 +811,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1715. Rapport de stage : journal rempli chaque jour
 1716. Comparer des offres de stage dans un tableau
 1717. Préparer un entretien avec des questions minutées
-1718. Minuteur de soutenance avec temps par diapo
-1719. Répéter une soutenance et s'enregistrer
+1718. Minuteur de soutenance avec temps par diapo → ✅ 🔸 compte les touches : une animation compte comme une diapo
+1719. Répéter une soutenance et s'enregistrer → ✅ 🔸 enregistrement réel de la voix non essayé
 
 ### Agenda, tâches et notes
 
@@ -880,7 +880,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1778. Commandes personnalisées sur un clavier de macros 🔌
 1779. Stream Deck reconnu 🔌
 1780. Molette ou bouton physique relié au volume 🔌
-1781. Mini-télécommande sur le téléphone par une page locale
+1781. Mini-télécommande sur le téléphone par une page locale → ✅ 🔸 jamais essayé avec un vrai téléphone ; pas de vibration sur iPhone
 1782. Page locale pour voir l'état du Mac depuis le téléphone
 1783. Actions par gestes de la main devant la caméra ❓
 1784. Commande par claquement de doigts ❓
@@ -889,7 +889,7 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1787. Touches tenues avec une autre action qu'un appui court
 1788. Touche de commande unique qui rassemble toutes les commandes
 1789. Remplacer une touche seulement dans une app
-1790. Afficher les raccourcis en conflit avec d'autres apps
+1790. Afficher les raccourcis en conflit avec d'autres apps → 🟡 en partie : entre les actions de Bulle et avec macOS ; macOS ne donne pas les raccourcis des autres apps
 1791. Statistiques des touches, sans garder le texte
 1792. Entraîneur de raccourcis avec petits défis
 
@@ -900,13 +900,13 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1795. Compilation GitHub affichée dans le dock
 1796. Demandes de fusion à relire
 1797. Notifications GitHub dans la pastille
-1798. Changer de branche depuis le dock
-1799. Nettoyer les dossiers de compilation, avec confirmation
-1800. Mettre un minuteur sur une commande longue
-1801. Terminal rapide dans le dossier du Finder
+1798. Changer de branche depuis le dock → ✅
+1799. Nettoyer les dossiers de compilation, avec confirmation → ✅
+1800. Mettre un minuteur sur une commande longue → 🟡 en partie : durée et message de fin d'un programme déjà lancé ; son code de sortie demande « bulle --fini commande »
+1801. Terminal rapide dans le dossier du Finder → ✅
 1802. Lancer un notebook Jupyter en un clic
 1803. Lancer un script Python en glissant des données dessus
-1804. Voir le contenu d'un fichier de données sans l'ouvrir
+1804. Voir le contenu d'un fichier de données sans l'ouvrir → ✅
 1805. Coloration de code dans l'aperçu des fichiers
 1806. Bibliothèque de morceaux de code
 1807. Tester une adresse web et voir la réponse
@@ -1025,8 +1025,8 @@ Suite de [IDEES.md](IDEES.md), qui contient les 1000 premières. Les idées ★ 
 1902. Widget iPhone avec la batterie du Mac 🧰
 1903. App Apple Watch pour les minuteurs et la musique 🧰
 1904. App iPad qui sert de panneau de commandes 🧰
-1905. Presse-papiers partagé avec l'iPhone par une page locale
-1906. Envoyer une photo du téléphone vers l'étagère
+1905. Presse-papiers partagé avec l'iPhone par une page locale → 🟡 en partie : échange à la demande dans les deux sens, pas de presse-papiers synchronisé en continu
+1906. Envoyer une photo du téléphone vers l'étagère → ✅ 🔸 jamais essayé avec un vrai téléphone
 1907. Notes de Bulle lisibles sur le téléphone par iCloud Drive
 1908. Continuer un minuteur commencé sur un autre Mac
 1909. Deux Mac avec un seul dock partagé ❓

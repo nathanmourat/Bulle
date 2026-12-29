@@ -6,7 +6,7 @@ struct CardFace: View {
     let text: String, pic: String
     var body: some View {
         VStack(spacing: 10) {
-            if !pic.isEmpty, let i = NSImage(contentsOf: Anki.pictures.appending(path: pic)) { Image(nsImage: i).resizable().scaledToFit().frame(maxHeight: 170).accessibilityLabel("Image de la fiche") }
+            if !pic.isEmpty, let i = SmallImage.read(Anki.pictures.appending(path: pic), side: 400) { Image(nsImage: i).resizable().scaledToFit().frame(maxHeight: 170).accessibilityLabel("Image de la fiche") }
             if !text.isEmpty { Text(text).multilineTextAlignment(.center).minimumScaleFactor(0.6) }
         }
     }

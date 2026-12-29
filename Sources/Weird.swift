@@ -73,6 +73,9 @@ enum Weird {
         "{\"roots\":{\"bar\":{\"children\":[{\"type\":\"url\",\"name\":\"a\",\"url\":\"https://a.fr\"},{\"type\":\"folder\",\"children\":[]}]}}}", "[1,2,{\"a\":null}]", "{\"nom\":\"Essai\",\"blocs\":[{\"type\":\"texte\",\"valeur\":\"{cpu}\",\"taille\":12}]}"]
 
     static var targets: [Target] {
+        first + TestsSelection.weird + TestsPDF.weird + TestsPhone.weird + TestsEnergy.weird + TestsOral.weird + TestsCode.weird + TestsAudio.weird
+    }
+    private static var first: [Target] {
         [
             Target(name: "calcul", seeds: calcs) { _ = Calc.answer($0) },
             Target(name: "sciences", seeds: calcs, share: 0.4) { _ = Science.answers($0) },
@@ -98,7 +101,7 @@ enum Weird {
             Target(name: "champs", seeds: ["Bonjour {nom}, le {date}", "{date:+3j} {heure} {copie}", "{{a}} {b"]) { _ = Snippets.filled($0, ask: { $0 }) },
             Target(name: "secrets", seeds: [text, "FR76 3000 6000 0112 3456 7890 189", "4111 1111 1111 1111", "192.168.1.20"], share: 0.1) { _ = Editor.secret($0); _ = Reader.join($0.components(separatedBy: "\n")); _ = Reader.link($0); _ = Reader.number($0) },
             Target(name: "reseau", seeds: ["round-trip min/avg/max/stddev = 9.1/10.2/12.0/0.5 ms\n5 packets transmitted, 5 packets received, 0.0% packet loss", "? (192.168.1.1) at a4:3e:51:0:1:2 on en0 ifscope [ethernet]", "AA:BB:CC:DD:EE:FF", "exemple.fr"], share: 0.5) {
-                _ = NetTools.parsePing($0); _ = NetTools.valid($0); _ = NetTools.magic($0); _ = NetTools.parseArp($0); _ = NetWatch.parse($0); _ = NetTools.qr($0, $0); _ = Quality.parse($0); _ = NetTools.service($0, "en0")
+                _ = NetTools.valid($0); _ = NetTools.magic($0); _ = NetTools.parseArp($0); _ = NetWatch.parse($0); _ = NetTools.qr($0, $0); _ = NetTools.service($0, "en0")
             },
             Target(name: "encre", seeds: ["marker-names=black,cyan\nmarker-levels=50,20", "G 80 % · D 75 % · boîtier 40 %", "0x1234"]) { _ = Printers.parseInk($0); _ = AirPanel.parts($0) },
             Target(name: "alertes", seeds: [xml, "2.4.1", "3.0-beta2", "v10.0"], share: 0.3) { _ = Msg.warnings($0, "La Réunion"); _ = Updates.feed($0); _ = Updates.newer($0, than: "2.4"); _ = Versions.newer($0, than: "5.0"); _ = Msg.carrier($0); _ = Arrivals.airdrop($0) },
@@ -114,7 +117,7 @@ enum Weird {
             Target(name: "systeme", seeds: ["  123   1  12.5  3.2 /Applications/Safari.app/Contents/MacOS/Safari", "p123\ncnode\nn*:3000", "a\tb\tc\n1\t2\t3"], share: 0.5) { _ = Machine.parse($0); _ = Server.parse($0); _ = Tabs.parse($0); _ = ButtonSets.parse($0); _ = MenuWords.tip($0) },
             Target(name: "actions", seeds: ["app:Safari", "message:a ; url:https://a.fr", "attendre:3", "texte:x", "inconnu"], share: 0.1) { _ = Deed.describe($0); _ = Deed.find($0); _ = DockDeed.parts($0); _ = Made.steps($0) },
             Target(name: "fichiers", seeds: ["photo {n}.jpg", "{nom}-{n:3}", "Facture 2026"], share: 0.5) { _ = FileOps.series(["a.png", "b.txt", "c"], $0); _ = FileFilter.query($0, [], content: false); _ = SmartFolder.parts("smart:" + $0); _ = CourseFiles.name($0, course: $0, Date()) },
-            Target(name: "rapprochement", seeds: ["safari", "vs code", "Réglages Système", "coeur"], share: 0.5) { let q = LauncherModel.fold($0); _ = Match.rank(q, LauncherModel.fold("Visual Studio Code"), "Visual Studio Code", typos: true); _ = Match.initials($0); _ = Currency.code($0); _ = Emoji.matching(q); _ = Symbols.matching(q); _ = MacPanes.matching(q) },
+            Target(name: "rapprochement", seeds: ["safari", "vs code", "Réglages Système", "coeur"], share: 0.5) { let q = LauncherModel.fold($0); _ = Match.best(q, ["visual studio code", "vs code", "system settings"], "Visual Studio Code", typos: true); _ = Match.pieces(q, q); _ = Match.rank(q, LauncherModel.fold("Visual Studio Code"), "Visual Studio Code", typos: true); _ = Match.initials($0); _ = Currency.code($0); _ = Emoji.matching(q); _ = Symbols.matching(q); _ = MacPanes.matching(q) },
             Target(name: "verbes", seeds: ["manger", "finir", "être", "appeler", "s'asseoir"], share: 0.3) { if let t = Verbs.table($0) { _ = Verbs.text(t); _ = Verbs.short(t) } },
             Target(name: "recherche", seeds: calcs + days + ["conj manger", "rdv dentiste jeudi 14h30", "tache rapport demain", "raccourci a : b", "brew install a", "note x", "emoji coeur", "> ls"], share: 0.02) { _ = SearchMore.instant($0, LauncherModel.fold($0)) },
         ]

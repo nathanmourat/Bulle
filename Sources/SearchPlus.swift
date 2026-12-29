@@ -56,16 +56,29 @@ enum Match {
         for c in name { if c.isLetter || c.isNumber, !(before.isLetter || before.isNumber) || c.isUppercase && before.isLowercase { out.append(c) }; before = c }
         return LauncherModel.fold(out)
     }
+    /// Ce qui ne dépend que du nom : calculé à la première recherche, puis gardé.
+    private struct Ready { let words: [Substring], letters: [[Character]], initials: String }
+    private static var ready: [String: Ready] = [:]
+    private static func prepare(_ n: String, _ name: String) -> Ready {
+        let key = n + "\u{1}" + name
+        if let r = ready[key] { return r }
+        if ready.count > 20_000 { ready = [:] }
+        let w = n.split(whereSeparator: { " -".contains($0) }), r = Ready(words: w, letters: w.map(Array.init) + [Array(n)], initials: initials(name))
+        ready[key] = r
+        return r
+    }
     /// 0 : meilleur. nil : aucun rapport. `q` et `n` déjà sans accents ni majuscules.
     static func rank(_ q: String, _ n: String, _ name: String, typos: Bool) -> Int? {
         if n.hasPrefix(q) { return 0 }
-        let words = n.split(whereSeparator: { " -".contains($0) })
-        if words.contains(where: { $0.hasPrefix(q) }) { return 1 }
-        if q.count >= 2, initials(name).hasPrefix(q) { return 1 }
+        let known = prepare(n, name), long = q.count
+        if known.words.contains(where: { $0.hasPrefix(q) }) { return 1 }
+        if long >= 2, known.initials.hasPrefix(q) { return 1 }
         if n.contains(q) { return 2 }
-        guard typos, q.count >= 4 else { return nil }
-        let max = q.count >= 8 ? 2 : 1, a = Array(q)
-        return (words.map(Array.init) + [Array(n)]).contains { w in w.count >= 3 && (distance(a, w, max: max) <= max || w.count > a.count && distance(a, Array(w.prefix(a.count)), max: max) <= max) } ? 3 : nil
+        guard typos, long >= 4 else { return nil }
+        let max = long >= 8 ? 2 : 1, a = Array(q)
+        return known.letters.contains { w in
+            w.count >= 3 && (distance(a, w, max: max) <= max || w.count > a.count && distance(a, Array(w.prefix(a.count)), max: max) <= max)
+        } ? 3 : nil
     }
 }
 
@@ -92,7 +105,7 @@ final class SearchHistory: ObservableObject {
     @Published private(set) var list = UserDefaults.standard.stringArray(forKey: "recherches") ?? []
     func note(_ q: String) {
         let t = q.trimmingCharacters(in: .whitespaces)
-        guard opt("search.history"), t.count > 2 else { return }
+        guard opt("search.history"), t.count > 2, !SearchMore.secret(t) else { return }
         list = Array(([t] + list.filter { $0 != t }).prefix(30)); UserDefaults.standard.set(list, forKey: "recherches")
     }
     func clear() { list = []; UserDefaults.standard.removeObject(forKey: "recherches"); Habits.forget() }
@@ -140,7 +153,7 @@ enum SearchMore {
     }
 
     static func instant(_ raw: String, _ q: String) -> [Entry] {
-        var out = Chain.entries(raw)
+        var out = Chain.entries(raw) + SelectionSearch.entries(raw, q) + CodeSearch.entries(raw, q)
         let p = raw.split(separator: " ", maxSplits: 1).map(String.init); guard !p.isEmpty else { return out }
         let head = LauncherModel.fold(p[0]), rest = p.count > 1 ? p[1] : ""
         for (k, v) in optPairs("search.aliases") where LauncherModel.fold(k) == q { if let e = target(k, v) { out.append(e) } }
@@ -160,7 +173,7 @@ enum SearchMore {
             out.append(entry("raccourci", "Raccourci « \(a[0]) »", "square.stack.3d.up", a.count > 1 ? "Avec le texte : \(a[1])" : "Ajoute « : texte » pour lui donner un texte") { Console.shortcut(a[0], a[safe: 1]) })
         case "brew":
             let a = rest.split(separator: " ").map(String.init)
-            if a.allSatisfy({ $0.wholeMatch(of: /[A-Za-z0-9@._\/+-]+/) != nil }) { out.append(entry("brew", "brew " + rest, "mug", "Entrée pour lancer Homebrew") { Console.brew(a) }) }
+            if a.allSatisfy({ $0.wholeMatch(of: once(/[A-Za-z0-9@._\/+-]+/)) != nil }) { out.append(entry("brew", "brew " + rest, "mug", "Entrée pour lancer Homebrew") { Console.brew(a) }) }
         case "conjuguer", "conj":
             if let t = Verbs.table(rest.lowercased()) {
                 out.append(entry("conj", Verbs.short(t), "text.book.closed", "Entrée pour tous les temps") { ToolText.show("Conjugaison de \(rest.lowercased())", Verbs.text(t)) })
@@ -198,7 +211,7 @@ enum SearchMore {
         if v.hasPrefix("http"), let u = URL(string: v) { return entry("alias:" + k, k, "link", v) { NSWorkspace.shared.open(u) } }
         let path = (v as NSString).expandingTildeInPath
         if path.hasPrefix("/"), FileManager.default.fileExists(atPath: path) { return LauncherModel.file(path) }
-        return LauncherModel.shared.apps.first { LauncherModel.fold($0.name) == LauncherModel.fold(v) }
+        return LauncherModel.shared.named(v)
     }
     /// Émojis, caractères et couleurs.
     private static func codes(_ raw: String, _ q: String) -> [Entry] {
@@ -219,8 +232,20 @@ enum SearchMore {
 
     // MARK: Réponses qui arrivent un peu après
 
+    /// Premiers mots suivis d'un texte personnel : à masquer, à taper, à corriger, à coder.
+    /// Ce texte ne part pas vers les suggestions du web, ne se cherche pas dans les fichiers et ne reste pas dans l'historique des recherches.
+    private static let secrets: Set<String> = ["anonymiser", "taper", "typo", "base64", "b64"]
+    static func secret(_ raw: String) -> Bool { starts(raw, secrets) }
+    /// Le premier mot est dans la liste, et un texte le suit.
+    private static func starts(_ raw: String, _ l: Set<String>) -> Bool {
+        let t = raw.drop { $0 == " " }
+        guard let i = t.firstIndex(of: " "), t.utf8.distance(from: t.startIndex, to: i) <= 20 else { return false }
+        return l.contains(LauncherModel.fold(String(t[..<i]))) && t[i...].contains { $0 != " " }
+    }
+
     static let order = ["trad", "fenetres", "onglets", "favoris", "images", "historique", "contacts", "agenda", "suggestions"]
     static func later(_ raw: String, _ q: String, _ put: @escaping (String, [Entry]) -> Void) {
+        if CodeSearch.later(raw, { put("code", $0) }) || secret(raw) { return }
         let p = raw.split(separator: " ", maxSplits: 1).map(String.init)
         if p.count == 2, ["trad", "traduire", "traduis"].contains(LauncherModel.fold(p[0])) {
             Task { @MainActor in
@@ -311,7 +336,8 @@ enum SearchMore {
                 }) }
             }
         }
-        if opt("search.suggest"), !raw.hasPrefix(">") {
+        // Chercher dans ses propres enregistrements ne regarde pas le web non plus.
+        if opt("search.suggest"), !raw.hasPrefix(">"), !starts(raw, SelectionSearch.recordings) {
             Task { @MainActor in
                 guard let u = Web.url("https://suggestqueries.google.com/complete/search", ["client": "firefox", "hl": "fr", "q": raw]),
                     let r = await Web.json(u, "suggestions de recherche") as? [Any], let l = r[safe: 1] as? [String]
@@ -425,16 +451,31 @@ enum Console {
 // MARK: - Émojis, caractères, couleurs
 
 enum Emoji {
-    /// Noms français fournis par macOS.
-    private static let all: [(String, String, String)] = {
+    /// Noms français fournis par macOS. `words` : chaque mot précédé d'un zéro, en octets, pour chercher un début de mot sans découper à chaque lettre.
+    private struct Known { let sign, name: String; let plain, words: [UInt8]; let length: Int }
+    private static let all: [Known] = {
         let f = "/System/Library/PrivateFrameworks/CoreEmoji.framework/Resources/fr.lproj/AppleName.strings"
-        return ((NSDictionary(contentsOfFile: f) as? [String: String]) ?? [:]).map { ($0.key, $0.value, LauncherModel.fold($0.value)) }.sorted { $0.1.count < $1.1.count }
+        return ((NSDictionary(contentsOfFile: f) as? [String: String]) ?? [:]).map { k, v in
+            let p = LauncherModel.fold(v)
+            return Known(sign: k, name: v, plain: Array(p.utf8), words: p.split(whereSeparator: { !$0.isLetter }).flatMap { [0] + Array($0.utf8) }, length: p.count)
+        }.sorted { ($0.name.count, $0.sign) < ($1.name.count, $1.sign) }
     }()
+    static func warm() { _ = all.count }
     static func matching(_ q: String) -> [(String, String)] {
-        all.filter { e in e.2.split(whereSeparator: { !$0.isLetter }).contains { $0.hasPrefix(q) } || q.contains(" ") && e.2.contains(q) }.sorted {
-            ($0.2.hasPrefix(q) ? 0 : 1, $0.2.count) < ($1.2.hasPrefix(q) ? 0 : 1, $1.2.count)
-        }.map { ($0.0, $0.1) }
+        // Un mot ne contient que des lettres : un chiffre ou un signe tapé n'en commence aucun.
+        let word = !q.isEmpty && q.allSatisfy(\.isLetter) ? [0] + Array(q.utf8) : nil, loose = q.contains(" ")
+        guard word != nil || loose else { return [] }
+        // Rang et place seulement : trier les fiches entières coûtait plus que les trouver.
+        let typed = Array(q.utf8)
+        var found: [(rank: Int, at: Int)] = []
+        for (i, e) in all.enumerated() where word.map({ Bytes.holds(e.words, $0) }) ?? false || loose && Bytes.holds(e.plain, typed) {
+            found.append((e.length + (e.plain.starts(with: typed) ? 0 : 10_000), i))
+        }
+        return found.sorted { ($0.rank, $0.at) < ($1.rank, $1.at) }.prefix(40).map { (all[$0.at].sign, all[$0.at].name) }
     }
+}
+enum Bytes {
+    static func holds(_ all: [UInt8], _ part: [UInt8]) -> Bool { !part.isEmpty && memmem(all, all.count, part, part.count) != nil }
 }
 enum Symbols {
     static let table: [(String, String)] = """
@@ -460,8 +501,8 @@ enum Colors {
     static func find(_ raw: String) -> (name: String, rgb: RGB)? {
         let q = LauncherModel.fold(raw)
         if let n = names.first(where: { LauncherModel.fold($0.0) == q }), let c = Opts.rgb(n.1) { return (n.0.prefix(1).uppercased() + n.0.dropFirst(), c) }
-        if let m = raw.wholeMatch(of: /#([0-9A-Fa-f]{6})/), let c = Opts.rgb(String(m.1)) { return ("Couleur " + raw.uppercased(), c) }
-        if let m = q.wholeMatch(of: /rgb\(?\s*(\d{1,3})[ ,;]+(\d{1,3})[ ,;]+(\d{1,3})\s*\)?/), let r = Double(m.1), let g = Double(m.2), let b = Double(m.3), max(r, g, b) <= 255 {
+        if let m = raw.wholeMatch(of: once(/#([0-9A-Fa-f]{6})/)), let c = Opts.rgb(String(m.1)) { return ("Couleur " + raw.uppercased(), c) }
+        if let m = q.wholeMatch(of: once(/rgb\(?\s*(\d{1,3})[ ,;]+(\d{1,3})[ ,;]+(\d{1,3})\s*\)?/)), let r = Double(m.1), let g = Double(m.2), let b = Double(m.3), max(r, g, b) <= 255 {
             return ("Couleur", RGB(r: r / 255, g: g / 255, b: b / 255))
         }
         return nil

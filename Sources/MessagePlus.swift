@@ -383,10 +383,9 @@ enum Builds {
     }
     static func minute() {
         guard opt("msg.build") else { seen = [:]; return }
-        Shell.run("/bin/ps", ["-Axco", "comm"]) { d in
-            guard let d else { return }; let r = step(seen, Set(String(decoding: d, as: UTF8.self).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }).intersection(names), Date())
-            seen = r.0; for (n, t) in r.1 { Toast.show("hammer", "\(n) : terminé après environ \(Fmt.hm(max(1, t / 60)))", seconds: 10) }
-        }
+        let r = step(seen, Running.names.intersection(names), Date())
+        seen = r.0
+        for (n, t) in r.1 { Toast.show("hammer", "\(n) : terminé après environ \(Fmt.hm(max(1, t / 60)))", seconds: 10) }
     }
 }
 

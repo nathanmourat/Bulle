@@ -232,43 +232,7 @@ enum Wish {
     }
 }
 
-// MARK: - Texte sélectionné dans une autre app
-
-enum Selected {
-    struct Spot { let app: NSRunningApplication; let element: AXUIElement?; let text: String }
-    private static func get(_ e: AXUIElement, _ k: String) -> CFTypeRef? { var v: CFTypeRef?; return AXUIElementCopyAttributeValue(e, k as CFString, &v) == .success ? v : nil }
-    /// Lit la sélection par l'accessibilité, sinon par une copie, puis remet le presse-papiers comme avant.
-    @MainActor static func read() async -> Spot? {
-        guard AXIsProcessTrusted() else { Toast.show("hand.raised", "Autorise d'abord Bulle dans Accessibilité"); return nil }
-        guard let app = AppMenus.app else { return nil }
-        let e = get(AXUIElementCreateApplication(app.processIdentifier), kAXFocusedUIElementAttribute).map { $0 as! AXUIElement }
-        if let e {
-            if get(e, kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole { Toast.show("lock", "Bulle ne lit pas les mots de passe"); return nil }
-            if let t = get(e, kAXSelectedTextAttribute) as? String, !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return Spot(app: app, element: e, text: t) }
-        }
-        let b = NSPasteboard.general
-        guard Clipboard.allowed else { return nil }
-        let old = (b.pasteboardItems ?? []).map { i in i.types.compactMap { t in i.data(forType: t).map { (t, $0) } } }, n = b.changeCount
-        Keystroke.send("⌘C", to: app.processIdentifier)
-        for _ in 0..<20 where b.changeCount == n { try? await Task.sleep(for: .milliseconds(30)) }
-        guard b.changeCount != n else { return nil }
-        let t = b.string(forType: .string)
-        b.clearContents()
-        b.writeObjects(old.map { l in let i = NSPasteboardItem(); l.forEach { i.setData($0.1, forType: $0.0) }; return i })
-        return t.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : Spot(app: app, element: nil, text: $0) }
-    }
-    /// Remplace la sélection si elle n'a pas changé entre-temps. Sinon, le texte est seulement copié.
-    static func replace(_ s: Spot, _ new: String) {
-        if let e = s.element, get(e, kAXSelectedTextAttribute) as? String == s.text,
-           AXUIElementSetAttributeValue(e, kAXSelectedTextAttribute as CFString, new as CFString) == .success {
-            let now = get(e, kAXValueAttribute) as? String
-            if now == nil || now!.contains(new) { Toast.show("checkmark", "Texte remplacé", seconds: 2); return }
-        }
-        Clipboard.shared.copy(new)
-        s.app.activate()
-        Toast.show("doc.on.doc", "Texte corrigé copié : colle-le avec ⌘V", seconds: 5)
-    }
-}
+// Le texte sélectionné dans une autre app est lu et remplacé par Selected.swift.
 
 /// Différences mot à mot.
 enum WordDiff {
@@ -318,7 +282,7 @@ enum Assistant {
     static func event(_ t: String) { ToolWindow.show("Nouvel événement", CGSize(width: 460, height: 460)) { EventView(source: t) } }
     static func fix() {
         ok { Task { @MainActor in
-            guard let s = await Selected.read() else { Toast.show("text.cursor", "Sélectionne d'abord un texte"); return }
+            guard let s = await Selected.read() else { return }
             guard s.text.count <= 6000 else { Toast.show("text.badge.xmark", "Sélection trop longue : 6000 caractères au plus"); return }
             ToolWindow.show("Correction", CGSize(width: 560, height: 460)) { FixView(spot: s) }
         } }

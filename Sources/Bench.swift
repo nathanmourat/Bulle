@@ -4,10 +4,39 @@ import Metal
 import QuartzCore
 import SwiftUI
 
+/// Pendant un essai, rien ne se voit à l'écran : toute fenêtre reste transparente, où qu'elle s'ouvre et quoi qu'elle demande.
+enum Unseen {
+    private(set) static var on = false
+    static func start() {
+        guard !on else { return }; on = true
+        for (a, b) in [
+            (#selector(setter: NSWindow.alphaValue), #selector(NSWindow.unseenAlpha(_:))), (#selector(NSWindow.orderFrontRegardless), #selector(NSWindow.unseenFront)),
+            (#selector(NSWindow.makeKeyAndOrderFront(_:)), #selector(NSWindow.unseenKey(_:))), (#selector(NSWindow.orderFront(_:)), #selector(NSWindow.unseenOrder(_:))),
+            (#selector(NSWindow.orderBack(_:)), #selector(NSWindow.unseenBack(_:))), (#selector(NSWindow.order(_:relativeTo:)), #selector(NSWindow.unseenPlace(_:_:)))
+        ] { if let x = class_getInstanceMethod(NSWindow.self, a), let y = class_getInstanceMethod(NSWindow.self, b) { method_exchangeImplementations(x, y) } }
+    }
+}
+extension NSWindow {
+    // Les méthodes sont échangées : chacune appelle ici celle de macOS.
+    @objc fileprivate func unseenAlpha(_ v: CGFloat) { unseenAlpha(0) }
+    @objc fileprivate func unseenFront() { alphaValue = 0; unseenFront() }
+    @objc fileprivate func unseenKey(_ s: Any?) { alphaValue = 0; unseenKey(s) }
+    @objc fileprivate func unseenOrder(_ s: Any?) { alphaValue = 0; unseenOrder(s) }
+    @objc fileprivate func unseenBack(_ s: Any?) { alphaValue = 0; unseenBack(s) }
+    @objc fileprivate func unseenPlace(_ m: NSWindow.OrderingMode, _ n: Int) { alphaValue = 0; unseenPlace(m, n) }
+}
+
 /// Mesures sans le dock, pour comparer deux versions de Bulle : `Bulle --mesures …`.
 enum Bench {
     static func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
     static var megabytes: Double { Cost.usage.memory / 1_048_576 }
+    /// Surfaces des fenêtres affichées. macOS en garde environ 47 Mo un moment après leur fermeture, puis les reprend : comptées à part.
+    static var graphics: Double {
+        var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / 4)
+        _ = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+        return Double(i.ledger_tag_graphics_footprint) / 1_048_576
+    }
+    static var steady: Double { megabytes - graphics }
     static func window(_ v: NSView, _ size: CGSize) -> NSWindow {
         let w = NSWindow(contentRect: NSRect(origin: CGPoint(x: -30_000, y: -30_000), size: size), styleMask: .borderless, backing: .buffered, defer: false)
         w.isReleasedWhenClosed = false
@@ -20,9 +49,19 @@ enum Bench {
         Countdown.silent = true
         switch a.first {
         case "gif": if let f = a[safe: 1] { gif(URL(fileURLWithPath: f), Int(a[safe: 2] ?? "") ?? 996) }
-        case "panneaux": panels(references: a.contains("--references"))
-        case "usure": wear(Int(a[safe: 1] ?? "") ?? 24)
+        case "panneaux": OptRows.first = .max; panels(references: a.contains("--references"))
+        case "usure": OptRows.first = .max; wear(Int(a[safe: 1] ?? "") ?? 24)
+        case "loupe": magnify(Int(a[safe: 1] ?? "") ?? 40)
         case "repos": rest(Int(a[safe: 1] ?? "") ?? 0, Int(a[safe: 2] ?? "") ?? 1)
+        case "lignes": lines()
+        case "cherche":
+            let m = LauncherModel.shared; m.loadApps(); wait(4); print(m.apps.count, "apps,", m.extras.count, "en plus")
+            for q in a.dropFirst() where !q.hasPrefix("--") {
+                let t = CACurrentMediaTime(); m.query = q; let d = (CACurrentMediaTime() - t) * 1000
+                print("\(q) (\(Fmt.n(d, 2)) ms) : " + m.results.prefix(7).map { ($0.kind == .app ? "" : "[") + $0.name.prefix(26) + ($0.kind == .app ? "" : "]") }.joined(separator: ", "))
+            }
+        case "frappe": typing(Int(a[safe: 1] ?? "") ?? 6)
+        case "gros": heavy()
         case "clics": Clicks.run()
         case "assistant": assistant()
         default: print("Mesure inconnue")
@@ -140,10 +179,10 @@ enum Bench {
                 let t = CACurrentMediaTime(), h = NSHostingView(rootView: v.frame(width: size.width, height: size.height))
                 h.sizingOptions = []
                 let w = window(h, size)
-                h.layoutSubtreeIfNeeded()
-                if let r = h.bitmapImageRepForCachingDisplay(in: h.bounds) { h.cacheDisplay(in: h.bounds, to: r) }
+                // Comme à l'écran. Copier la vue en image coûtait 19 ms par interrupteur et faussait la mesure.
+                h.layoutSubtreeIfNeeded(); w.orderFrontRegardless(); w.displayIfNeeded(); CATransaction.flush()
                 best = min(best, (CACurrentMediaTime() - t) * 1000)
-                w.contentView = nil
+                w.orderOut(nil); w.contentView = nil
             }
         }
         wait(0.01)
@@ -162,7 +201,7 @@ enum Bench {
                 Album.add("Recherche : \(q.isEmpty ? "vide" : q)", LauncherFrame.size, LauncherView())
             }
             for d in Album.tools { Deed.find(d)?.run() }
-            for (i, g) in Opts.groups.enumerated() where !g.list.isEmpty && settings(i) {
+            for (i, g) in Opts.groups.enumerated() where !g.list.isEmpty && g.name != widgetOptions.name && settings(i) {
                 SettingsTab.shared.v = .group(g.name)
                 Album.add("Réglages : \(g.name)", CGSize(width: 900, height: 660), SettingsView())
             }
@@ -179,19 +218,25 @@ enum Bench {
         all { n, s, v in if references || old[n] != nil { let m = megabytes; ms[n] = open(s, v); grew.append((n, megabytes - m)) } }
         // Sans ce rappel, les pages déjà libérées comptent encore, et le total varie de 30 Mo selon l'état du Mac.
         wait(1); malloc_zone_pressure_relief(nil, 0); wait(0.2)
-        ms["mémoire (Mo)"] = megabytes
+        ms["mémoire (Mo)"] = steady
         if references {
             let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
             try? e.encode(ms.mapValues { ($0 * 10).rounded() / 10 }).write(to: reference)
         } else {
             all { n, s, v in if old[n] == nil { let m = megabytes; ms[n] = open(s, v); grew.append((n, megabytes - m)) } }
         }
+        // Le Mac travaille aussi pour d'autres apps : un panneau trop lent se remesure, et seul un panneau lent à chaque fois est refusé.
+        func limit(_ n: String, _ o: Double) -> Double { n.hasPrefix("mémoire") ? o * 1.2 + 10 : max(o * 2.5, o + 30) }
+        for _ in 0..<3 {
+            let late = Set(ms.filter { n, v in !n.hasPrefix("mémoire") && old[n].map { v > limit(n, $0) } ?? false }.keys)
+            guard !late.isEmpty else { break }
+            wait(2); all { n, s, v in if late.contains(n) { ms[n] = min(ms[n]!, open(s, v)) } }
+        }
         if CommandLine.arguments.contains("--detail") { for (n, m) in grew.sorted(by: { $0.1 > $1.1 }).prefix(14) { print("  garde \(Fmt.n(m, 3)) Mo : \(n)") } }
         var bad = 0
         for (n, v) in ms.sorted(by: { $0.value > $1.value }) {
             guard let o = old[n] else { if !references { print("nouveau : \(n), \(Int(v))") }; continue }
-            let limit = n.hasPrefix("mémoire") ? o * 1.2 + 10 : max(o * 2.5, o + 30)
-            if v > limit { bad += 1; print("TROP : \(n), \(Int(v)) au lieu de \(Int(o))") }
+            if v > limit(n, o) { bad += 1; print("TROP : \(n), \(Int(v)) au lieu de \(Int(o))") }
         }
         let slow = ms.filter { !$0.key.hasPrefix("mémoire") }.max { $0.value < $1.value }
         print("\(ms.count - 1) panneaux, le plus lent : \(slow?.key ?? "?") (\(Int(slow?.value ?? 0)) ms), mémoire \(Int(ms["mémoire (Mo)"] ?? 0)) Mo, \(bad) au-dessus de la limite")
@@ -220,17 +265,42 @@ enum Bench {
         exit(bad.isEmpty ? 0 : 1)
     }
 
-    /// Ouvre et ferme tout, encore et encore : la mémoire doit se stabiliser.
+    /// Ce qu'on ressent en vrai : première ouverture des réglages, puis passage d'un onglet à l'autre dans la même fenêtre.
+    private static func lines() {
+        let size = CGSize(width: 900, height: 660); SettingsTab.shared.v = .look
+        func now() -> Double { CACurrentMediaTime() * 1000 }
+        let t0 = now(), h = NSHostingView(rootView: SettingsView()); h.sizingOptions = []; let w = window(h, size)
+        h.layoutSubtreeIfNeeded(); w.orderFrontRegardless(); w.displayIfNeeded(); CATransaction.flush(); print("première ouverture : \(Int(now() - t0)) ms"); wait(0.5)
+        for round in ["premier passage", "deuxième passage"] {
+            var l: [(name: String, first: Double, whole: Double)] = []
+            for g in Opts.groups where !g.list.isEmpty && g.name != widgetOptions.name {
+                func draw() { RunLoop.main.run(mode: .default, before: Date()); h.layoutSubtreeIfNeeded(); w.displayIfNeeded(); CATransaction.flush() }
+                let a = now(); SettingsTab.shared.v = .group(g.name); draw(); let one = now() - a, busy0 = busy
+                wait(0.06); draw(); l.append((g.name, one, one + (busy - busy0) * 1000)); wait(0.1)          // les lignes du bas arrivent 0,03 s après
+            }
+            func mean(_ k: KeyPath<(name: String, first: Double, whole: Double), Double>) -> Int { Int(l.map { $0[keyPath: k] }.reduce(0, +) / Double(l.count)) }
+            print(round, ": première image \(mean(\.first)) ms, page complète \(mean(\.whole)) ms ;", l.sorted { $0.first > $1.first }.prefix(5).map { "\($0.name) \(Int($0.first)) puis \(Int($0.whole))" }.joined(separator: ", "))
+        }
+    }
+    /// Mémoire des objets encore vivants. Le total du programme compte aussi des pages à moitié vides que macOS ne reprend pas : il monte de 30 Mo sans aucune fuite.
+    static var alive: Double { var s = malloc_statistics_t(); malloc_zone_statistics(nil, &s); return Double(s.size_in_use) / 1_048_576 }
+    /// Ouvre et ferme tout, encore et encore : les objets vivants doivent se stabiliser, et le total rester raisonnable.
     private static func wear(_ rounds: Int) {
         Album.folder = Store.folder
-        var seen: [Double] = []
+        var seen: [Double] = [], total = 0.0, glass = 0.0
         for k in 0..<rounds {
             autoreleasepool { all(settings: { $0 % 8 == k % 8 }) { _, s, v in _ = open(s, v, times: 1) } }
-            seen.append(megabytes)
+            // Les lectures lancées par les fenêtres comptent tant qu'elles ne sont pas finies : on attend que la mémoire ne baisse plus.
+            wait(0.4); var now = alive
+            for _ in 0..<16 { wait(0.25); let next = alive; if next > now - 0.05 { break }; now = next }
+            seen.append(min(now, alive)); total = max(total, steady); glass = max(glass, graphics)
+            if CommandLine.arguments.contains("--detail") { print("tour \(k + 1) : \(Fmt.n(alive, 3)) Mo vivants, \(Int(steady)) en tout, \(Int(graphics)) graphiques"); fflush(stdout) }
         }
-        let half = seen.count / 2, a = seen[half], z = seen[seen.count - 1], per = (z - a) / Double(max(1, seen.count - 1 - half))
-        print("mémoire : \(seen.enumerated().filter { $0.offset % max(1, rounds / 8) == 0 }.map { "\(Int($0.element))" }.joined(separator: " → ")) → \(Int(z)) Mo, \(Fmt.n(per, 2)) Mo par tour à la fin")
-        exit(per < 1 ? 0 : 1)
+        // Une page de réglages sur huit s'ouvre à chaque tour : on compare des tours pareils, à huit d'écart.
+        let gap = rounds >= 16 ? 8 : max(1, rounds / 2), late = Array(seen.suffix(gap)), early = Array(seen.dropLast(gap).suffix(gap))
+        let per = zip(late, early).map { ($0 - $1) / Double(gap) }.reduce(0, +) / Double(max(1, min(late.count, early.count)))
+        print("mémoire vivante : \(seen.enumerated().filter { $0.offset % max(1, rounds / 8) == 0 }.map { "\(Int($0.element))" }.joined(separator: " → ")) → \(Int(seen.last ?? 0)) Mo, \(Fmt.n(per, 2)) Mo par tour à la fin ; au plus \(Int(total)) Mo en tout et \(Int(glass)) Mo graphiques")
+        exit(per < 0.5 && total < 220 && glass < 150 ? 0 : 1)
     }
 }
 
@@ -274,7 +344,9 @@ enum Clicks {
         guard let root = w.contentView, let v = root.hitTest(root.superview?.convert(p, from: nil) ?? p) else { return check(false, "« \(n.label) » n'est pas touchable dans « \(w.title) »") }
         if let f = v as? NSTextField, f.acceptsFirstResponder { w.makeFirstResponder(f); return pump(0.05) }
         if n.role == "AXTextArea" { w.makeFirstResponder(v); return pump(0.05) }
-        let ok = AXUIElementPerformAction(n.element, kAXPressAction as CFString) == .success
+        let r = AXUIElementPerformAction(n.element, kAXPressAction as CFString)
+        // La première fois qu'un appui change le texte d'un TextEditor, SwiftUI répond « échec » alors que l'action a eu lieu : la vérification qui suit tranche.
+        let ok = r == .success || r == .failure && tree(w).contains { $0.role == "AXTextArea" } || r == .failure && !w.isVisible
         check(ok, "appui sur « \(n.label) » dans « \(w.title) »")
         pump(0.15)
     }
@@ -305,6 +377,8 @@ enum Clicks {
         pump(0.4)
         let w = NSApp.windows.first { $0 is ToolWindow && $0.isVisible && !before.contains(ObjectIdentifier($0)) }
         check(w != nil, "fenêtre « \(name) » : \(NSApp.windows.filter { $0 is ToolWindow }.map { "\($0.title) \($0.isVisible)" })")
+        // SwiftUI ne remplit l'arbre d'accessibilité qu'après une première demande, quand la vue a changé depuis son ouverture.
+        if let w { _ = tree(w); pump(0.1) }
         return w
     }
 
@@ -317,6 +391,7 @@ enum Clicks {
         work()
         files()
         if Brain.ready { assistant() }
+        for f in [TestsSelection.clicks, TestsPDF.clicks, TestsPhone.clicks, TestsEnergy.clicks, TestsOral.clicks, TestsCode.clicks, TestsAudio.clicks] { f() }
         sweep()
         print("\(good)/\(good + bad) essais de clics réussis")
         exit(bad == 0 ? 0 : 1)
@@ -334,7 +409,7 @@ enum Clicks {
             w.close()
         }
     }
-    private static func pick(_ w: NSWindow, _ name: String) {
+    static func pick(_ w: NSWindow, _ name: String) {
         var e = tree(w).first { $0.label == name || $0.value == name }?.element
             while let x = e {
                 var v: CFTypeRef?; AXUIElementCopyAttributeValue(x, kAXRoleAttribute as CFString, &v); if v as? String == "AXRow" { break }; var p: CFTypeRef?
@@ -372,7 +447,7 @@ enum Clicks {
         TidyRules.shared.list = rules; try? fm.removeItem(at: top)
     }
     /// Attend que le modèle ait fini, vingt secondes au plus.
-    private static func until(_ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(20); while Date() < end { if ok() { return true }; pump(0.2) }; return ok() }
+    static func until(_ ok: () -> Bool) -> Bool { let end = Date().addingTimeInterval(20); while Date() < end { if ok() { return true }; pump(0.2) }; return ok() }
     private static func assistant() {
         func made(_ title: String, _ run: () -> Void) -> NSWindow? { run(); pump(0.4); let w = NSApp.windows.first { $0.title == title && $0.isVisible }; check(w != nil, "fenêtre « \(title) »"); return w }
         if let w = made("Demander à Bulle", { Assistant.ask("verrouille mon mac") }) {

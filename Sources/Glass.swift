@@ -161,3 +161,18 @@ final class GlassPanel: NSPanel {
         setFrame(frame, display: false)
     }
 }
+
+/// Panneau construit à sa première ouverture, puis gardé.
+final class LatePanel {
+    private let make: () -> GlassPanel
+    /// Nil tant que personne ne l'a ouvert.
+    private(set) var made: GlassPanel?
+    init(_ make: @escaping () -> GlassPanel) { self.make = make }
+    var panel: GlassPanel {
+        if let made { return made }
+        let p = make()
+        p.acceptsMouseMovedEvents = true
+        made = p
+        return p
+    }
+}

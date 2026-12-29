@@ -16,7 +16,8 @@ final class Hungry: ObservableObject {
     let book = Stored<Use>("energie-apps", like: Use())
     private var last: [Mark: UInt64] = [:], at: Date?, today: [String: (wh: Double, battery: Double)] = [:], day = "", beats = 0, since: [String: Date] = [:], said: [String: Date] = [:]
 
-    private static let owner: (@convention(c) (pid_t) -> pid_t)? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid").map { unsafeBitCast($0, to: (@convention(c) (pid_t) -> pid_t).self) }
+    /// Le programme qui répond d'un autre : l'onglet de Chrome pour Chrome, le lecteur de Safari pour Safari.
+    static let owner: (@convention(c) (pid_t) -> pid_t)? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid").map { unsafeBitCast($0, to: (@convention(c) (pid_t) -> pid_t).self) }
     /// Compteurs de tes programmes. Ceux du système appartiennent à macOS, qui ne les montre pas.
     static func counters() -> [Mark: UInt64] {
         var ids = [pid_t](repeating: 0, count: 4096); let n = Int(proc_listallpids(&ids, Int32(ids.count * MemoryLayout<pid_t>.size)))

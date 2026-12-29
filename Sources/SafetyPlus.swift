@@ -377,11 +377,12 @@ enum Uninstall {
     static func forgotten() {
         Toast.show("magnifyingglass", "Recherche des gros fichiers…", seconds: 30)
         let f = ISO8601DateFormatter(), d = f.string(from: Date().addingTimeInterval(-180 * 86400))
-        Shell.run("/usr/bin/mdfind", ["-onlyin", NSHomeDirectory(), "kMDItemFSSize > 200000000 && (kMDItemLastUsedDate < $time.iso(\(d)) || kMDItemFSContentChangeDate < $time.iso(\(d)))"], timeout: 40) { r in
-            Toast.dismiss(); let text = String(decoding: r ?? Data(), as: UTF8.self)
+        Spotlight.find("kMDItemFSSize > 200000000 && (kMDItemLastUsedDate < $time.iso(\(d)) || kMDItemFSContentChangeDate < $time.iso(\(d)))") { found in
+            let paths = found.filter { !$0.contains("/Library/") }
             func weigh(_ p: String) -> (String, Double) { let v = try? URL(fileURLWithPath: p).resourceValues(forKeys: [.totalFileSizeKey, .fileSizeKey]); return (p, Double(v?.fileSize ?? 0)) }
-            let paths: [String] = text.rows.filter { (p: String) -> Bool in !p.contains("/Library/") }
             let sized: [(String, Double)] = paths.map(weigh), big = sized.filter { (x: (String, Double)) -> Bool in x.1 > 2e8 }, l = big.sorted { (a: (String, Double), b: (String, Double)) -> Bool in a.1 > b.1 }
+            DispatchQueue.main.async {
+            Toast.dismiss()
             ToolWindow.show("Gros fichiers oubliés", CGSize(width: 600, height: 480)) { VStack(alignment: .leading) {
                 Text("Plus de 200 Mo, pas utilisés ou pas modifiés depuis 6 mois.").font(.caption).foregroundStyle(.secondary)
                     List(l.prefix(100), id: \.0) { x in
@@ -391,6 +392,7 @@ enum Uninstall {
                         }
                     }.scrollContentBackground(.hidden)
             } }
+            }
         }
     }
 }

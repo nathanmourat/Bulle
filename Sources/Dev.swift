@@ -7,6 +7,8 @@ let devOptions = OptGroup(name: "Code", symbol: "chevron.left.forwardslash.chevr
     rows("dev.roots", "Dossiers où chercher les dépôts Git", "Un chemin par ligne. Bulle descend de trois niveaux.", "~/Projets\n~/Projects\n~/Developer\n~/Code\n~/dev\n~/src\n~/GitHub"),
     pick("dev.editor", "Ouvrir un dépôt avec", "", ["Le Finder", "Terminal", "Visual Studio Code", "Xcode", "Cursor", "Zed"]),
     tog("dev.system", "Montrer aussi les serveurs de macOS"),
+    pick("dev.csv", "Séparateur des tableaux CSV créés", "Excel en français attend le point-virgule.", ["Point-virgule", "Virgule", "Tabulation"]),
+    tog("dev.comma", "Nombres à virgule dans les CSV", "1.5 en JSON devient 1,5 dans le tableau, et l'inverse au retour."),
 ])
 
 struct Repo: Identifiable, Equatable {
@@ -56,14 +58,44 @@ final class Repos: ObservableObject {
         var seen = Set<String>(); for r in roots { let p = NSString(string: r).expandingTildeInPath; if seen.insert(p.lowercased()).inserted, fm.fileExists(atPath: p) { walk(p, deep) } }
         return Array(Set(out)).sorted()
     }
-    /// Un dépôt venu d'ailleurs peut demander à lancer un programme pendant une simple lecture : la surveillance de fichiers et les crochets sont coupés.
+    /// `late` : arrêté par Bulle avant la fin. `err` : ce que Git a écrit comme erreur, en anglais.
+    struct Reply { var out = "", err = "", code: Int32 = -1, late = false; var ok: Bool { code == 0 && !late } }
+    /// Délai d'une lecture, en secondes. Raccourci pendant les essais.
+    static var patience = 15.0
     static func run(_ dir: String, _ a: [String], online: Bool = false) -> String? {
-        guard let git else { return nil }
-        let t = Process(), o = Pipe(); t.executableURL = URL(fileURLWithPath: git); t.arguments = ["-C", dir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"] + a
-        var e = ProcessInfo.processInfo.environment; e["GIT_TERMINAL_PROMPT"] = "0"; e["GIT_OPTIONAL_LOCKS"] = "0"; e["LC_ALL"] = "C"; if online { e["GIT_SSH_COMMAND"] = "ssh -oBatchMode=yes -oConnectTimeout=8" }; t.environment = e
-        t.standardOutput = o; t.standardError = FileHandle.nullDevice; t.standardInput = FileHandle.nullDevice; guard (try? t.run()) != nil else { return nil }
-        let stop = DispatchWorkItem { if t.isRunning { t.terminate() } }; DispatchQueue.global().asyncAfter(deadline: .now() + (online ? 40 : 15), execute: stop)
-        let d = o.fileHandleForReading.readDataToEndOfFile(); t.waitUntilExit(); stop.cancel(); return t.terminationStatus == 0 ? String(decoding: d, as: UTF8.self) : nil
+        let r = call(dir, a, online: online, limit: online ? 40 : patience)
+        return r.ok ? r.out : nil
+    }
+    /// Un dépôt venu d'ailleurs peut demander à lancer un programme pendant une simple lecture : la surveillance de fichiers et les crochets sont coupés.
+    /// `limit` nil : aucun délai. Un travail qui écrit des fichiers ne doit jamais être arrêté au milieu.
+    static func call(_ dir: String, _ a: [String], online: Bool = false, limit: Double?) -> Reply {
+        var r = Reply()
+        guard let git else { return r }
+        let t = Process(), o = Pipe(), log = FileManager.default.temporaryDirectory.appending(path: "bulle-git-\(UUID().uuidString)")
+        t.executableURL = URL(fileURLWithPath: git)
+        t.arguments = ["-C", dir, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false"] + a
+        var e = ProcessInfo.processInfo.environment
+        e["GIT_TERMINAL_PROMPT"] = "0"
+        e["GIT_OPTIONAL_LOCKS"] = "0"
+        e["LC_ALL"] = "C"
+        if online { e["GIT_SSH_COMMAND"] = "ssh -oBatchMode=yes -oConnectTimeout=8" }
+        t.environment = e
+        t.standardOutput = o
+        t.standardInput = FileHandle.nullDevice
+        t.standardError = FileHandle.nullDevice
+        // Les erreurs passent par un fichier : un second tuyau plein bloquerait Git, et fermer Bulle au milieu l'arrêterait.
+        if limit == nil, FileManager.default.createFile(atPath: log.path, contents: nil), let f = try? FileHandle(forWritingTo: log) { t.standardError = f }
+        defer { if limit == nil { try? FileManager.default.removeItem(at: log) } }
+        guard (try? t.run()) != nil else { return r }
+        let late = StopFlag(), stop = DispatchWorkItem { if t.isRunning { late.raise(); t.terminate() } }
+        if let limit { DispatchQueue.global().asyncAfter(deadline: .now() + limit, execute: stop) }
+        r.out = String(decoding: o.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        t.waitUntilExit()
+        stop.cancel()
+        r.code = t.terminationReason == .exit ? t.terminationStatus : -1
+        r.late = late.up
+        if limit == nil { r.err = String(decoding: (try? Data(contentsOf: log)) ?? Data(), as: UTF8.self) }
+        return r
     }
     static func state(_ p: String) -> Repo {
         var r = Repo(path: p); guard let s = run(p, ["status", "--porcelain=v2", "--branch", "--show-stash"]) else { r.ok = false; return r }
@@ -104,7 +136,7 @@ struct ReposView: View {
             }
             ScrollView { LazyVStack(spacing: 6) { ForEach(l) { x in row(x) } } }
             HStack {
-                Text("Bulle regarde seulement. Elle n'envoie et ne fusionne rien.").font(.caption).foregroundStyle(.secondary); Spacer()
+                Text("Bulle n'envoie et ne fusionne rien. Elle change de branche seulement si tu le demandes.").font(.caption).foregroundStyle(.secondary); Spacer()
                 Button("Ajouter un dossier…") {
                     if let u = AskMore.folder("Dossier qui contient des dépôts Git") { setOpt("dev.roots", (optL("dev.roots") + [u.path]).joined(separator: "\n")); r.load() }
                 }
@@ -125,6 +157,8 @@ struct ReposView: View {
             Button("Ouvrir") { Repos.open(x) }
             Menu {
                 Button("Montrer dans le Finder") { Repos.open(x, 0) }; Button("Ouvrir dans Terminal") { Repos.open(x, 1) }; Button("Copier le chemin") { Clipboard.shared.copy(x.path) }
+                Button(tr("Mini-terminal ici")) { Drawer.shared.open(.terminal, at: x.path) }
+                Button(tr("Changer de branche…")) { Branches.menu(x) }.disabled(!x.ok)
             } label: {
                 Image(systemName: "ellipsis.circle")
             }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Actions pour \(x.name)")
@@ -136,6 +170,8 @@ struct ReposView: View {
 
 struct Server: Identifiable, Equatable {
     let pid: pid_t, name: String, user: String; var ports: [Int] = [], open = false, folder = "", path = ""
+    /// Heure de départ : le même numéro peut passer à un autre programme du même nom.
+    var start = 0.0
     var id: pid_t { pid }
     var system: Bool { ["/System/", "/usr/libexec/", "/usr/sbin/", "/Library/Apple/"].contains { path.hasPrefix($0) } }
     /// Sortie de « lsof -F pcLn » : p numéro, c nom, L utilisateur, n adresse.
@@ -161,26 +197,28 @@ final class Servers: ObservableObject {
     @Published private(set) var list: [Server] = []
     func load() {
         Shell.run("/usr/sbin/lsof", ["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcLn"], timeout: 15) { d in
-            let l = Server.parse(String(decoding: d ?? Data(), as: UTF8.self)).map { s in var x = s; x.path = Server.path(s.pid); x.folder = Server.folder(s.pid); return x }.sorted { ($0.ports.first ?? 0) < ($1.ports.first ?? 0) }
+            let l = Server.parse(String(decoding: d ?? Data(), as: UTF8.self)).map { s in var x = s; x.path = Server.path(s.pid); x.folder = Server.folder(s.pid); x.start = Programs.info(s.pid)?.start ?? 0; return x }.sorted { ($0.ports.first ?? 0) < ($1.ports.first ?? 0) }
             DispatchQueue.main.async { if l != self.list { self.list = l } }
         }
     }
     /// Demande poliment, puis propose de forcer si le programme n'a pas obéi.
     func stop(_ s: Server) {
-        guard Server.path(s.pid) == s.path else { load(); return }      // le numéro a pu passer à un autre programme
+        // Relu à chaque étape : le numéro a pu passer à un autre programme, même du même nom.
+        func same() -> Bool { Programs.info(s.pid)?.start == s.start && Server.path(s.pid) == s.path }
+        guard same() else { load(); return }
         if let a = NSRunningApplication(processIdentifier: s.pid), a.activationPolicy == .regular {
-            guard AskMore.confirm("Quitter \(a.localizedName ?? s.name) ?", "Ce serveur appartient à une app ouverte. La quitter ferme aussi ses fenêtres.", ok: "Quitter") else { return }
+            guard AskMore.confirm("Quitter \(a.localizedName ?? s.name) ?", "Ce serveur appartient à une app ouverte. La quitter ferme aussi ses fenêtres.", ok: "Quitter"), same() else { return }
             a.terminate()
         }
         else {
             guard
                 AskMore.confirm(
                     "Arrêter \(s.name) ?", "Port \(s.ports.map(String.init).joined(separator: ", "))" + (s.folder.isEmpty || s.folder == "/" ? "" : ", dossier \(s.folder)") + ".", ok: "Arrêter")
-            else { return }; guard kill(s.pid, SIGTERM) == 0 else { Toast.show("xmark.octagon", "macOS refuse d'arrêter ce programme"); return }
+            else { return }; guard same() else { load(); return }; guard kill(s.pid, SIGTERM) == 0 else { Toast.show("xmark.octagon", "macOS refuse d'arrêter ce programme"); return }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            self.load(); guard kill(s.pid, 0) == 0, Server.path(s.pid) == s.path else { Toast.show("checkmark", "\(s.name) est arrêté", seconds: 3); return }
-            Toast.show("hourglass", "\(s.name) tourne encore", seconds: 12, button: "Forcer l'arrêt") { if Server.path(s.pid) == s.path { kill(s.pid, SIGKILL) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.load() } }
+            self.load(); guard same() else { Toast.show("checkmark", "\(s.name) est arrêté", seconds: 3); return }
+            Toast.show("hourglass", "\(s.name) tourne encore", seconds: 12, button: "Forcer l'arrêt") { if same() { kill(s.pid, SIGKILL) }; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.load() } }
         }
     }
 }
@@ -222,4 +260,4 @@ struct ServersView: View {
     }
 }
 
-var devCommands: [Command] { [cmd("Dépôts Git", "arrow.triangle.branch", "code repo modifie envoyer retard commit push") { ReposView.show() }, cmd("Serveurs locaux", "network", "port localhost lsof arreter code") { ServersView.show() }] }
+var devCommands: [Command] { [cmd("Dépôts Git", "arrow.triangle.branch", "code repo branche modifie envoyer retard commit push") { ReposView.show() }, cmd("Serveurs locaux", "network", "ports localhost lsof arreter code") { ServersView.show() }] }

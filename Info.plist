@@ -59,11 +59,11 @@
 	<key>NSDocumentsFolderUsageDescription</key>
 	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock.</string>
+	<string>Pour montrer les derniers fichiers des dossiers que tu places dans le dock, et y ranger ceux que ton téléphone envoie.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Pour échanger des messages et des copies avec un autre Mac qui a Bulle, si tu actives cette option.</string>
+	<string>Pour échanger des messages et des copies avec un autre Mac qui a Bulle, et des fichiers avec ton téléphone quand tu ouvres le pont.</string>
 	<key>NSLocationUsageDescription</key>
 	<string>macOS l'exige pour afficher le nom des réseaux Wi-Fi. Bulle ne lit ta position que si tu actives une option qui en a besoin, comme le lieu d'un appareil ou le temps de trajet.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

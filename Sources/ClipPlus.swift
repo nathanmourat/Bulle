@@ -56,10 +56,7 @@ enum ClipKind: String, CaseIterable, Identifiable {
 }
 
 enum TextTools {
-    static func csv(_ t: [[String]], _ sep: String = ";") -> String {
-        t.map { $0.map { c in c.contains(sep) || c.contains("\"") || c.contains("\n") ? "\"" + c.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : c }.joined(separator: sep) }.joined(
-            separator: "\n")
-    }
+    static func csv(_ t: [[String]], _ sep: String = ";") -> String { CodeCSV.write(t, sep: sep) }
     /// Recolle les lignes coupées d'un PDF, sans toucher aux vrais paragraphes ni aux listes.
     static func unwrap(_ t: String) -> String {
         t.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n\n").map { p in
@@ -188,6 +185,7 @@ enum ClipActions {
                     }
                 }
             }
+            SelectionBar.menu(m, t)
             Assistant.menu(m, text: t)
             m.add("Code QR", symbol: "qrcode") { QR.show(t) }
             m.add("Compter les mots", symbol: "number") { Toast.show("number", TextTools.count(t), seconds: 7) }

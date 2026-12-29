@@ -45,6 +45,7 @@ struct CustomKeysSection: View {
                 HStack {
                     TextField("", text: $x.deed, prompt: Text("Action : une app, un site, une commande…")).labelsHidden().foregroundStyle(x.deed.isEmpty || Deed.known(x.deed) ? Color.primary : .bad)
                         .help(x.deed.isEmpty ? Deed.help : Deed.describe(x.deed))
+                    KeyAlert(id: "perso:\(x.id)")
                     KeyRecorder(value: x.shortcut) { s in x.key = s.key; x.mods = s.mods; clash(s, x.id); k.register() }
                     if Profiles.shared.list.count > 1 {
                         Picker("", selection: $x.profile) {

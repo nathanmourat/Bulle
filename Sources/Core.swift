@@ -73,6 +73,24 @@ final class Pulse {
     }
 }
 
+/// Travaux du démarrage : un par tour de boucle, dans l'ordre. Un clic, un raccourci ou la loupe passent entre deux.
+enum Later {
+    private static var list: [() -> Void] = []
+    static func run(_ l: [() -> Void]) {
+        let idle = list.isEmpty
+        list += l
+        if idle { next() }
+    }
+    private static func next() {
+        guard !list.isEmpty else { return }
+        DispatchQueue.main.async {
+            let work = list.removeFirst()
+            work()
+            next()
+        }
+    }
+}
+
 // MARK: - Messages courts dans la pastille du haut
 
 final class Toast: ObservableObject {
@@ -110,23 +128,38 @@ final class Toast: ObservableObject {
 // MARK: - Outils
 
 enum Shell {
+    /// Trois programmes à la fois au plus : une rafale ne sature pas le Mac. Les longs travaux (archives, copies, dictée d'un raccourci)
+    /// ont leur propre file, sinon trois d'entre eux bloqueraient les petites lectures.
+    private static let short = lane("bulle.programmes"), long = lane("bulle.programmes.longs")
+    private static func lane(_ n: String) -> OperationQueue {
+        let q = OperationQueue()
+        q.name = n
+        q.maxConcurrentOperationCount = 3
+        q.qualityOfService = .userInitiated
+        return q
+    }
     /// Lance un outil de macOS hors du fil principal et renvoie sa sortie (nil si échec ou délai dépassé).
     static func run(_ path: String, _ args: [String], timeout: Double = 20, then: @escaping (Data?) -> Void) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let p = Process(), pipe = Pipe()
-            p.executableURL = URL(fileURLWithPath: path)
-            p.arguments = args
-            p.standardOutput = pipe
-            p.standardError = pipe
-            guard (try? p.run()) != nil else { DispatchQueue.main.async { then(nil) }; return }
-            let kill = DispatchWorkItem { p.terminate() }
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: kill)
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            p.waitUntilExit()
-            kill.cancel()
-            let ok = p.terminationStatus == 0
-            DispatchQueue.main.async { then(ok ? data : nil) }
+        (timeout > 60 ? long : short).addOperation {
+            let r = autoreleasepool { output(path, args, timeout) }
+            DispatchQueue.main.async { then(r) }
         }
+    }
+    private static func output(_ path: String, _ args: [String], _ timeout: Double) -> Data? {
+        let p = Process(), pipe = Pipe()
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = args
+        p.standardInput = FileHandle.nullDevice
+        p.standardOutput = pipe
+        p.standardError = pipe
+        defer { try? pipe.fileHandleForReading.close() }
+        guard (try? p.run()) != nil else { return nil }
+        let kill = DispatchWorkItem { p.terminate() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: kill)
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        kill.cancel()
+        return p.terminationStatus == 0 ? data : nil
     }
 
     static func json(_ path: String, _ args: [String], timeout: Double = 20, then: @escaping ([String: Any]) -> Void) {
@@ -137,8 +170,13 @@ enum Shell {
 enum Store {
     static let folder: URL = {
         var u = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Application Support/Bulle")
-        #if DEBUG       // l'album d'essai ne lit ni n'écrit jamais les vraies données
-        if let i = CommandLine.arguments.firstIndex(where: { $0 == "--album" || $0 == "--donnees" }), let to = CommandLine.arguments[safe: i + 1] { u = URL(fileURLWithPath: to).appending(path: "donnees") }
+        #if DEBUG       // aucun essai ne lit ni n'écrit les vraies données : son dossier, ou un dossier provisoire
+        let l = CommandLine.arguments
+        if let i = l.firstIndex(where: { $0 == "--album" || $0 == "--donnees" }), let to = l[safe: i + 1] {
+            u = URL(fileURLWithPath: to).appending(path: "donnees")
+        } else if ["--tests", "--mesures", "--bizarre", "--vitesse", "--evasion", "--catalogue"].contains(where: l.contains) {
+            u = FileManager.default.temporaryDirectory.appending(path: "bulle-essai-\(getpid())")
+        }
         #endif
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u

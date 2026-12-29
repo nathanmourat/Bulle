@@ -218,7 +218,11 @@ enum HotKeys {
     private static var last: UInt32 = 0
     private static var installed = false
 
+    /// Combinaisons que macOS a refusé d'enregistrer : la page Raccourcis les signale.
+    private(set) static var refused: [UInt32: Shortcut] = [:]
+
     static func unregister(_ id: UInt32) {
+        refused[id] = nil
         if let r = refs.removeValue(forKey: id) { UnregisterEventHotKey(r) }
         actions[id] = nil
     }
@@ -239,9 +243,12 @@ enum HotKeys {
         last += 1
         let id = last
         actions[id] = action
+        #if DEBUG       // mesure du démarrage : ni question de macOS, ni effet hors de Bulle
+        if Unseen.on { return id }
+        #endif
         var ref: EventHotKeyRef?
         let err = RegisterEventHotKey(UInt32(key), UInt32(modifiers), EventHotKeyID(signature: 0x42554C45, id: id), GetApplicationEventTarget(), 0, &ref)
-        if err != noErr { NSLog("Bulle : raccourci %d indisponible (%d)", key, err) }
+        if err != noErr { NSLog("Bulle : raccourci %d indisponible (%d)", key, err); refused[id] = Shortcut(key: key, mods: modifiers) }
         refs[id] = ref
         return id
     }

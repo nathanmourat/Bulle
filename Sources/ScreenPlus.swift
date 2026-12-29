@@ -483,6 +483,9 @@ struct Picked: Codable, Equatable { var hex = "" }
 enum Pipette {
     static let history = Stored<Picked>("couleurs", like: Picked())
     static func pick(_ then: ((RGB) -> Void)? = nil) {
+        #if DEBUG
+        if Unseen.on { return }                  // la pipette de macOS s'afficherait à l'écran pendant les essais
+        #endif
         NSColorSampler().show { c in
             guard let s = c?.usingColorSpace(.sRGB) else { return }; let r = RGB(r: s.redComponent, g: s.greenComponent, b: s.blueComponent), h = Opts.hex(r)
             history.list = Array(([Picked(hex: h)] + history.list.filter { $0.hex != h }).prefix(40))
@@ -638,7 +641,7 @@ enum ScreenHooks {
 }
 var screenCommands: [Command] {
     let t = ScreenTools.shared
-    return [cmd("Écrans", "display.2", "luminosite resolution principal moniteur") { Displays.show() },
+    return [cmd("Écrans", "display.2", "luminosite resolution principal moniteur externe") { Displays.show() },
         cmd("Mode présentation", "rectangle.inset.filled.and.person.filled", "diaporama masquer") { Stage.toggle() }, cmd("Mode lecture", "book", "voile doux") { Shade.shared.toggleReading() },
         cmd("Mode cinéma", "film", "noir video") { Shade.shared.toggleCinema() },
      cmd("Loupe", "plus.magnifyingglass", "agrandir curseur") { t.loupe() }, cmd("Règle de lecture", "ruler", "ligne suivre") { t.ruler() }, cmd("Mesurer à l'écran", "ruler.fill", "pixels distance") { t.measure() },

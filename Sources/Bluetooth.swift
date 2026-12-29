@@ -23,6 +23,9 @@ final class Bluetooth: ObservableObject {
     static func clean(_ address: String) -> String { address.uppercased().replacingOccurrences(of: "-", with: ":") }
 
     func refresh() {
+        #if DEBUG       // mesure du démarrage : ni question de macOS, ni effet hors de Bulle
+        if Unseen.on { return }
+        #endif
         queue.async {
             let list = (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).map { d in
                 BTDevice(id: Self.clean(d.addressString ?? ""), name: d.name ?? d.addressString ?? "Appareil", symbol: Self.symbol(d), connected: d.isConnected())

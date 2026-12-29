@@ -267,6 +267,7 @@ private struct KeysTab: View {
     @ObservedObject var p = Prefs.shared
     var body: some View {
         Form {
+            KeyClashSection()
             Section("Général") {
                 ForEach(Action.general) { KeyRow(action: $0) }
                 Picker("Ouvrir les 9 premières apps", selection: $p.numberKeys) {
@@ -291,7 +292,10 @@ private struct KeyRow: View {
     @StateObject private var monitor = Box<Any?>(nil)
     var body: some View {
         LabeledContent(tr(action.name)) {
-            Button(monitor.v == nil ? action.shortcut.label : tr("Tape la combinaison…")) { monitor.v == nil ? listen() : stop() }.monospaced().frame(minWidth: 90)
+            HStack {
+                KeyAlert(id: "action:" + action.rawValue)
+                Button(monitor.v == nil ? action.shortcut.label : tr("Tape la combinaison…")) { monitor.v == nil ? listen() : stop() }.monospaced().frame(minWidth: 90)
+            }
         }
         .onDisappear(perform: stop)
     }

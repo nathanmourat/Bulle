@@ -37,6 +37,12 @@ enum CA {
     }
 }
 
+/// Une fonction simple, pas un bloc : Swift refait un bloc à chaque appel, et macOS ne saurait plus lequel retirer.
+private let volumeChanged: AudioObjectPropertyListenerProc = { _, _, _, _ in
+    DispatchQueue.main.async { Status.shared.readVolume(); SoundRules.limit() }
+    return noErr
+}
+
 final class Sound: ObservableObject {
     static let shared = Sound()
     @Published var outputs: [AudioDevice] = []
@@ -51,7 +57,6 @@ final class Sound: ObservableObject {
     private var taps: [AudioObjectID: AppTap] = [:]
     private var whole: AppTap?                                  // égaliseur de tout le Mac
     private var watched: AudioDeviceID = 0
-    private lazy var volumeChanged: AudioObjectPropertyListenerBlock = { _, _ in Status.shared.readVolume(); SoundRules.limit() }
 
     func start() {
         for s in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices] {
@@ -92,8 +97,8 @@ final class Sound: ObservableObject {
         guard d != watched else { return }
         for s in [kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyMute] {
             var a = CA.address(s, kAudioDevicePropertyScopeOutput)
-            if watched != 0 { AudioObjectRemovePropertyListenerBlock(watched, &a, .main, volumeChanged) }
-            AudioObjectAddPropertyListenerBlock(d, &a, .main, volumeChanged)
+            if watched != 0 { AudioObjectRemovePropertyListener(watched, &a, volumeChanged, nil) }
+            AudioObjectAddPropertyListener(d, &a, volumeChanged, nil)
         }
         watched = d
     }
@@ -118,9 +123,7 @@ final class Sound: ObservableObject {
                   let pid = CA.get(o, kAudioProcessPropertyPID, kAudioObjectPropertyScopeGlobal, pid_t(0)), pid != getpid() else { return nil }
             let bundle = CA.string(o, kAudioProcessPropertyBundleID) ?? ""
             let running = NSWorkspace.shared.runningApplications
-            let app = running.first { $0.processIdentifier == pid && $0.activationPolicy == .regular }
-                ?? running.first { $0.activationPolicy == .regular && $0.bundleIdentifier.map { bundle.hasPrefix($0) } == true }
-            guard let app else { return nil }
+            guard let app = AudioApps.owner(pid, bundle, running) else { return nil }
             return (o, app.localizedName ?? bundle, app.icon, on)
         }
         for id in taps.keys where !apps.contains(where: { $0.id == id }) { taps[id] = nil; gains[id] = nil; routes[id] = nil; curves[id] = nil }

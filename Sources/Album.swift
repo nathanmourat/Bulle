@@ -17,7 +17,7 @@ enum Album {
             "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées",
             "Bilan du réseau", "Espaces de travail", "Éditeur de thème", "Bibliothèque de thèmes", "Créer un widget…", "Widgets partagés", "Images par contenu", "Enchaîner des actions",
             "Actions automatiques sur les copies", "Relier les copies de deux Mac…", "Fichiers à deux volets", "Règles de rangement", "Groupes d'onglets"
-        ]
+        ] + TestsSelection.panels + TestsPDF.panels + TestsPhone.panels + TestsEnergy.panels + TestsOral.panels + TestsCode.panels + TestsAudio.panels
 
     static func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
     /// Reçoit les fenêtres à la place du dessin, pour les mesurer.

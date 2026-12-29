@@ -17,7 +17,7 @@ enum Calc {
         let s = raw.trimmingCharacters(in: .whitespaces)
         guard s.count < 300 else { return nil }          // un texte collé n'est pas un calcul
         if let c = convert(s) { return c }
-        if let m = s.wholeMatch(of: /([A-Za-zα-ωΑ-Ω][A-Za-z0-9_]{0,11})\s*=\s*(.+)/), constants[String(m.1)] == nil, !["x", "y", "z", "pi", "e", "ans", "rep"].contains(String(m.1)) {
+        if let m = s.wholeMatch(of: once(/([A-Za-zα-ωΑ-Ω][A-Za-z0-9_]{0,11})\s*=\s*(.+)/)), constants[String(m.1)] == nil, !["x", "y", "z", "pi", "e", "ans", "rep"].contains(String(m.1)) {
             var q = Parser(String(m.2))
             if let v = q.parse(), v.isFinite { pending = v; return Answer(text: "\(m.1) = \(format(v, grouping: true))", copy: format(v, grouping: false), variable: String(m.1)) }
         }

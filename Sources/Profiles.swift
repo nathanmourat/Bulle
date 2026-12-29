@@ -37,11 +37,15 @@ final class Profiles: ObservableObject {
     @Published private(set) var current = UUID()
 
     func start() {
-        let d = UserDefaults.standard
-        if let data = d.data(forKey: "profiles"), let saved = try? JSONDecoder().decode([Profile].self, from: data), !saved.isEmpty { list = saved }
-        else { list = [Profile(name: "Principal", apps: d.stringArray(forKey: "pinned") ?? Self.systemDockApps())] }     // « pinned » : liste de la version 1
-        current = list.first { $0.id.uuidString == d.string(forKey: "profile") }?.id ?? list[0].id
+        (list, current) = Early.profiles ?? Self.read()
         save()
+    }
+    /// Ne touche qu'aux réglages : se lit aussi hors du fil principal.
+    static func read() -> (list: [Profile], current: UUID) {
+        let d = UserDefaults.standard
+        var l = d.data(forKey: "profiles").flatMap { try? JSONDecoder().decode([Profile].self, from: $0) } ?? []
+        if l.isEmpty { l = [Profile(name: "Principal", apps: d.stringArray(forKey: "pinned") ?? systemDockApps())] }     // « pinned » : liste de la version 1
+        return (l, l.first { $0.id.uuidString == d.string(forKey: "profile") }?.id ?? l[0].id)
     }
 
     func index(_ id: UUID?) -> Int { list.firstIndex { $0.id == id ?? current } ?? 0 }
@@ -210,15 +214,20 @@ final class DockModel: ObservableObject {
         refreshAll()
     }
 
-    static func info(_ path: String) -> (id: String, name: String, icon: NSImage) {
+    typealias Info = (id: String, name: String, icon: NSImage)
+    static func info(_ path: String) -> Info {
         if let c = cache[path] { return c }
+        let result = Early.icon(path) ?? read(path)
+        cache[path] = result
+        return result
+    }
+    /// Lit le disque seulement, sans toucher au cache : appelé aussi hors du fil principal.
+    static func read(_ path: String) -> Info {
         var name = FileManager.default.displayName(atPath: path)
         if name.hasSuffix(".app") { name.removeLast(4) }
         let id = Bundle(path: path)?.bundleIdentifier ?? path
         let icon = NSImage(contentsOf: iconFile(id)) ?? NSWorkspace.shared.icon(forFile: path)
-        let result = (id, name, icon.fitted(128))
-        cache[path] = result
-        return result
+        return (id, name, icon.fitted(128))
     }
 
     fileprivate static var mosaics: [String: NSImage] = [:]

@@ -7,7 +7,7 @@ import SwiftUI
 var shareCommands: [Command] {[
     cmd("Éditeur de thème", "paintpalette", "couleur apparence dock creer apercu") { ThemeEditor.show() },
     cmd("Bibliothèque de thèmes", "swatchpalette", "installer github apparence partager") { ThemeLibrary.show() },
-    cmd("Créer un widget…", "plus.square.dashed", "fabriquer composer sans coder texte donnee") { MakerView.show(nil) },
+    cmd("Créer un widget…", "plus.square.dashed", "widget fabriquer composer sans coder texte donnee") { MakerView.show(nil) },
     cmd("Widgets partagés", "square.and.arrow.down.on.square", "installer github bibliotheque") { WidgetLibrary.show() },
     cmd("Ouvrir un widget partagé…", "square.and.arrow.down", "fichier bullewidget installer") { Made.openFile() },
 ]}
@@ -411,7 +411,7 @@ struct MadeTile: View {
         case "texte": Text(b.valeur).font(f).foregroundStyle(c)
         case "symbole": Image(systemName: b.valeur).font(f).foregroundStyle(c)
         case "image":
-            if let i = NSImage(contentsOfFile: (b.valeur as NSString).expandingTildeInPath) {
+            if let i = SmallImage.read(URL(fileURLWithPath: (b.valeur as NSString).expandingTildeInPath), side: max(64, b.taille * 8)) {
                 Image(nsImage: i).resizable().scaledToFit().frame(maxHeight: b.taille * 4).clipShape(.rect(cornerRadius: 8))
             } else {
                 Text("Image introuvable").font(.caption)

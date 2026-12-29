@@ -202,7 +202,7 @@ enum Plot {
     struct P: Identifiable { let id: Int; let x, y: Double; let run: Int }
     /// « tracer sin(x)/x de -10 à 10 »
     static func parse(_ s: String) -> (String, Double, Double)? {
-        guard let m = s.wholeMatch(of: /(?i)(?:tracer?|courbe|plot)\s+(.+?)(?:\s+(?:de|entre)\s+(\S+)\s+(?:à|a|et)\s+(\S+))?/) else { return nil }
+        guard let m = s.wholeMatch(of: once(/(?i)(?:tracer?|courbe|plot)\s+(.+?)(?:\s+(?:de|entre)\s+(\S+)\s+(?:à|a|et)\s+(\S+))?/)) else { return nil }
         let a = m.2.flatMap { Double(fr: String($0)) } ?? -10, b = m.3.flatMap { Double(fr: String($0)) } ?? 10
         let f = String(m.1).replacing(/^\s*(y|f\(x\))\s*=\s*/, with: "")
         return a < b && Science.function(f) != nil ? (f, a, b) : nil
@@ -235,7 +235,7 @@ enum Plot {
 enum Solar {
     /// « solaire 3 kWc Marseille »
     static func parse(_ s: String) -> (Double, String)? {
-        guard let m = s.wholeMatch(of: /(?i)(?:solaire|pv|productible)\s+(?:(\d+(?:[.,]\d+)?)\s*kwc?\s*(?:à|a)?\s*)?(.*)/) else { return nil }
+        guard let m = s.wholeMatch(of: once(/(?i)(?:solaire|pv|productible)\s+(?:(\d+(?:[.,]\d+)?)\s*kwc?\s*(?:à|a)?\s*)?(.*)/)) else { return nil }
         let city = String(m.2).trimmingCharacters(in: .whitespaces)
         return city.count > 1 || m.1 != nil ? (m.1.flatMap { Double(fr: String($0)) } ?? 1, city) : nil
     }
@@ -284,11 +284,12 @@ enum Solar {
             guard let y = got else { Toast.show("sun.max", "Aucune source n'a répondu pour \(p.name)"); return }
             Toast.dismiss()
             let names = ["jan", "fév", "mar", "avr", "mai", "juin", "juil", "août", "sep", "oct", "nov", "déc"]
-            ToolWindow.show("Production solaire à \(p.name)", CGSize(width: 560, height: 420)) { VStack(alignment: .leading, spacing: 8) {
+            ToolWindow.show("Production solaire à \(p.name)", CGSize(width: 560, height: 450)) { VStack(alignment: .leading, spacing: 8) {
                 Text("\(Fmt.n(y.year, 4)) kWh par an").font(.title2.bold())
                 Text("\(Fmt.n(kwc)) kWc, soit \(Fmt.n(y.year / kwc, 4)) kWh/kWc. \(y.note)").font(.caption)
                 Chart(Array(y.months.enumerated()), id: \.offset) { BarMark(x: .value("Mois", names[safe: $0.offset] ?? ""), y: .value("kWh", $0.element)).foregroundStyle(.orange) }
                 Text(y.source).font(.caption).foregroundStyle(.secondary)
+                Button("Simuler l'autoconsommation et la rentabilité") { SolarBoard.show(kwc: kwc, city: p.name) }
             } }
         }
     }
@@ -298,8 +299,9 @@ extension Science {
     static func tools(_ s: String) -> [Found] {
         var out: [Found] = []
         if let p = Plot.parse(s) { out.append(Found(name: "Tracer \(p.0)", copy: "", detail: "De \(Fmt.n(p.1)) à \(Fmt.n(p.2))", symbol: "chart.xyaxis.line") { Plot.show(p.0, p.1, p.2) }) }
-        if let p = Solar.parse(s) { out.append(Found(name: "Production solaire de \(Fmt.n(p.0)) kWc", copy: "", detail: p.1.isEmpty ? "Dans ta ville, sur un an" : "À \(p.1), sur un an", symbol: "sun.max") { Solar.show(p.0, p.1) }) }
-        if let m = s.wholeMatch(of: /(?i)latex\s+(.+)/) {
+        if let p = Solar.parse(s) { out.append(Found(name: "Production solaire de \(Fmt.n(p.0)) kWc", copy: "", detail: p.1.isEmpty ? "Dans ta ville, sur un an" : "À \(p.1), sur un an", symbol: "sun.max") { Solar.show(p.0, p.1) })
+            out.append(Found(name: tr("Simuler l'autoconsommation et la rentabilité"), copy: "", detail: tr("Heure par heure, avec ta consommation, une batterie et tes prix"), symbol: "sun.max") { SolarBoard.show(kwc: p.0, city: p.1) }) }
+        if let m = s.wholeMatch(of: once(/(?i)latex\s+(.+)/)) {
             let x = String(m.1)
             if MathML.looksLike(x) {
                 out.append(Found(name: "Afficher la formule", copy: "", detail: x, symbol: "function") { MathML.show(x) })
@@ -307,7 +309,7 @@ extension Science {
                 out.append(Found(name: t, copy: t, detail: "LaTeX · Entrée pour copier", symbol: "function"))
             }
         }
-        if let m = s.wholeMatch(of: /(?i)(?:étapes|etapes|détail|detail)\s+(.+)/) {
+        if let m = s.wholeMatch(of: once(/(?i)(?:étapes|etapes|détail|detail)\s+(.+)/)) {
             var p = Calc.Parser(String(m.1)); p.tracing = true
             if let v = p.parse(), !p.trace.isEmpty {
                 let t = p.trace

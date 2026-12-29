@@ -12,13 +12,10 @@ final class Quality: Stored<LinkPoint> {
     static let shared = Quality("qualite-reseau", like: LinkPoint())
     @Published private(set) var busy = false
 
-    static func parse(_ s: String) -> (ms: Double, jitter: Double, loss: Double) {
-        let loss = s.firstMatch(of: /([\d.]+)% packet loss/).flatMap { Double($0.1) } ?? 100, m = s.firstMatch(of: /= [\d.]+\/([\d.]+)\/[\d.]+\/([\d.]+) ms/)
-        return (m.flatMap { Double($0.1) } ?? 0, m.flatMap { Double($0.2) } ?? 0, loss)
-    }
     private static func ping(_ h: String) async -> (ms: Double, jitter: Double, loss: Double) {
         guard NetTools.valid(h) else { return (0, 0, 100) }
-        return await withCheckedContinuation { c in Shell.run("/bin/sh", ["-c", "/sbin/ping -c 8 -i 0.25 -t 6 \(h); true"], timeout: 12) { c.resume(returning: parse(String(decoding: $0 ?? Data(), as: UTF8.self))) } }
+        let r = await Echo.measure(h, count: 8, every: 0.25)
+        return (r.ms, r.jitter, r.loss)
     }
     private static func near(_ g: String?) async -> (ms: Double, jitter: Double, loss: Double)? { if let g { await ping(g) } else { nil } }
     /// 100 : rien à dire. Une perte de 5 % gêne déjà une visio, comme un délai de 150 ms.
@@ -43,7 +40,7 @@ final class Quality: Stored<LinkPoint> {
     static func minute() { if opt("net.quality"), Calendar.current.component(.minute, from: Date()) % 5 == 0 { Task { @MainActor in await shared.measure() } } }
     @MainActor func measure() async {
         guard !busy, !Bulle.Web.blocked, !NetWatch.shared.expensive else { return }; busy = true; defer { busy = false }
-        let g: String? = await withCheckedContinuation { c in NetTools.gateway { c.resume(returning: $0) } }
+        let g = Route.now?.gateway
         async let far = Self.ping("1.1.1.1"); async let near = Self.near(g)
         let (f, n) = (await far, await near), now = Date().timeIntervalSince1970
         list = list.filter { now - $0.t < 7 * 86_400 } + [LinkPoint(t: now, ms: f.ms, jitter: f.jitter, loss: f.loss, box: n?.ms ?? 0, boxLoss: n.map { $0.loss < 100 ? $0.loss : 0 } ?? 0)]

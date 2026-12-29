@@ -29,12 +29,15 @@ final class Opts: ObservableObject {
     static let shared = Opts()
     static let groups: [OptGroup] = [dockOptions, lookOptions, folderOptions, placeOptions, previewOptions, menuOptions, searchOptions, scienceOptions, clipOptions, controlOptions, powerOptions, netOptions,
         bluetoothOptions, soundOptions, screenOptions, studyOptions, planOptions, taskOptions, safetyOptions, captureOptions, autoOptions, messageOptions, accessOptions, widgetOptions,
-        workspaceOptions, assistantOptions, devOptions, labOptions
+        workspaceOptions, assistantOptions, selectionOptions, pdfOptions, phoneOptions, energyOptions, oralOptions, devOptions, labOptions
     ]
     static let byID: [String: Opt] = Dictionary(groups.flatMap(\.list).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     private var values: [String: Any] = [:]
+    /// Les réglages se lisent aussi hors du fil principal (réseau, fichiers) : sans verrou, deux lectures au même instant faisaient quitter l'app.
+    private let lock = NSLock()
 
     func raw(_ id: String) -> Any {
+        lock.lock(); defer { lock.unlock() }
         if let v = values[id] { return v }
         guard let o = Self.byID[id] else { assertionFailure("option inconnue : \(id)"); return false }
         let v = UserDefaults.standard.object(forKey: "o." + id) ?? o.standard
@@ -43,18 +46,18 @@ final class Opts: ObservableObject {
     }
     func set(_ id: String, _ v: Any) {
         objectWillChange.send()
-        values[id] = v
+        lock.withLock { values[id] = v }
         UserDefaults.standard.set(v, forKey: "o." + id)
         Self.byID[id]?.then()
     }
     func reset(_ id: String) {
         objectWillChange.send()
-        values[id] = nil
+        lock.withLock { values[id] = nil }
         UserDefaults.standard.removeObject(forKey: "o." + id)
         Self.byID[id]?.then()
     }
     func isStandard(_ id: String) -> Bool { UserDefaults.standard.object(forKey: "o." + id) == nil }
-    func forget() { values = [:]; objectWillChange.send() }
+    func forget() { lock.withLock { values = [:] }; objectWillChange.send() }
 
     static func hex(_ c: RGB) -> String { String(format: "%02X%02X%02X", Int((c.r * 255).rounded()), Int((c.g * 255).rounded()), Int((c.b * 255).rounded())) }
     static func rgb(_ s: String) -> RGB? {
@@ -208,7 +211,14 @@ final class ToolWindow: NSPanel, NSWindowDelegate {
         w.center()
         open[title] = w
         #if DEBUG
-        if testing { w.alphaValue = 0; w.setFrameOrigin(CGPoint(x: -30_000, y: -30_000)); w.orderBack(nil); return w }
+        // macOS ramène parfois la fenêtre à l'écran : invisible, elle ne doit ni voir passer ni prendre la souris de l'utilisateur.
+        if testing {
+            w.alphaValue = 0
+            w.ignoresMouseEvents = true
+            w.setFrameOrigin(CGPoint(x: -30_000, y: -30_000))
+            w.orderBack(nil)
+            return w
+        }
         #endif
         w.makeKeyAndOrderFront(nil)
         return w
@@ -254,6 +264,13 @@ extension Double {
 extension Int {
     /// Un nombre infini, absent ou démesuré ferait quitter l'app avec Int(…) : ici il est ramené à ± 10¹⁵.
     init(near v: Double) { self = v.isNaN ? 0 : Int(Swift.max(-1e15, Swift.min(1e15, v))) }
+}
+/// Arrêt demandé par une fenêtre, lu par un travail en cours sur un autre fil.
+final class StopFlag {
+    private let lock = NSLock()
+    private var on = false
+    var up: Bool { lock.withLock { on } }
+    func raise() { lock.withLock { on = true } }
 }
 extension Array { subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil } }
 

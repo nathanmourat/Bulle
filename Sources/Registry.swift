@@ -3,6 +3,18 @@ import SwiftUI
 
 /// Traduction : le texte français sert de clé.
 func tr(_ s: String) -> String { Lang.table[s] ?? Bundle.main.localizedString(forKey: s, value: s, table: nil) }
+/// Phrase traduite avec des trous : trWith("Page {1} sur {2}", 3, 12). Remplie en un seul passage : un nom de fichier qui contient « {2} » reste tel quel.
+func trWith(_ s: String, _ v: Any...) -> String {
+    var out = "", rest = tr(s)[...]
+    while let m = rest.firstMatch(of: /\{(\d{1,2})\}/) {
+        out += rest[..<m.range.lowerBound]
+        out += Int(m.1).flatMap { v[safe: $0 - 1] }.map { "\($0)" } ?? String(m.0)
+        rest = rest[m.range.upperBound...]
+    }
+    return out + rest
+}
+/// Phrase traduite au format de macOS : « %ld lignes », « %@ ».
+func trFormat(_ model: String, _ values: CVarArg...) -> String { String(format: tr(model), arguments: values) }
 enum Lang {
     /// Traductions personnelles : ~/Library/Application Support/Bulle/traductions.json, { "texte français": "autre texte" }.
     static let file = Store.folder.appending(path: "traductions.json")
@@ -98,8 +110,7 @@ enum Deed {
     static func known(_ s: String) -> Bool { !describe(s).hasPrefix("INCONNU") }
 
     static func app(_ name: String) -> String? {
-        let q = LauncherModel.fold(name.hasSuffix(".app") ? String(name.dropLast(4)) : name)
-        if let e = LauncherModel.shared.apps.first(where: { LauncherModel.fold($0.name) == q }) { return e.id }
+        if let e = LauncherModel.shared.named(name.hasSuffix(".app") ? String(name.dropLast(4)) : name) { return e.id }
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: name)?.path
     }
 
@@ -135,21 +146,21 @@ enum Deed {
 /// Pages des réglages de macOS, cherchables et épinglables.
 enum MacPanes {
     static let list: [(name: String, id: String, words: String)] = [
-        ("Wi-Fi", "com.apple.wifi-settings-extension", "reseau internet"), ("Bluetooth", "com.apple.BluetoothSettings", "casque souris"), ("Réseau", "com.apple.Network-Settings.extension", "ethernet dns proxy vpn"),
-        ("Batterie", "com.apple.Battery-Settings.extension", "energie charge limite"), ("Général", "com.apple.systempreferences.GeneralSettings", ""),
-        ("Mise à jour de logiciels", "com.apple.Software-Update-Settings.extension", "macos version"),
-        ("Stockage", "com.apple.settings.Storage", "disque espace"), ("Partage", "com.apple.Sharing-Settings.extension", "fichiers ecran connexion"), ("Time Machine", "com.apple.Time-Machine-Settings.extension", "sauvegarde"),
-        ("Ouverture", "com.apple.LoginItems-Settings.extension", "demarrage login"), ("Langue et région", "com.apple.Localization-Settings.extension", "format date"), ("Date et heure", "com.apple.Date-Time-Settings.extension", "fuseau"),
-        ("Accessibilité", "com.apple.Accessibility-Settings.extension", "voiceover zoom contraste"), ("Apparence", "com.apple.Appearance-Settings.extension", "sombre clair accent"),
-        ("Centre de contrôle", "com.apple.ControlCenter-Settings.extension", "barre menus"),
-        ("Bureau et Dock", "com.apple.Desktop-Settings.extension", "stage manager coins"), ("Moniteurs", "com.apple.Displays-Settings.extension", "ecran resolution night shift true tone"),
-        ("Fond d'écran", "com.apple.Wallpaper-Settings.extension", "image"),
-        ("Notifications", "com.apple.Notifications-Settings.extension", "alertes"), ("Son", "com.apple.Sound-Settings.extension", "audio sortie entree"), ("Concentration", "com.apple.Focus-Settings.extension", "ne pas deranger"),
-        ("Temps d'écran", "com.apple.Screen-Time-Settings.extension", ""), ("Écran verrouillé", "com.apple.Lock-Screen-Settings.extension", "veille"),
-        ("Confidentialité et sécurité", "com.apple.settings.PrivacySecurity.extension", "autorisations camera micro"),
-        ("Touch ID et mot de passe", "com.apple.Touch-ID-Settings.extension", "empreinte"), ("Clavier", "com.apple.Keyboard-Settings.extension", "raccourcis saisie"),
-        ("Trackpad", "com.apple.Trackpad-Settings.extension", "gestes"), ("Souris", "com.apple.Mouse-Settings.extension", ""),
-        ("Imprimantes et scanners", "com.apple.Print-Scan-Settings.extension", "impression"), ("AirDrop et Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "partage iphone")]
+        ("Wi-Fi", "com.apple.wifi-settings-extension", "wifi reseau internet network"), ("Bluetooth", "com.apple.BluetoothSettings", "casque souris headphones"), ("Réseau", "com.apple.Network-Settings.extension", "ethernet dns proxy vpn network"),
+        ("Batterie", "com.apple.Battery-Settings.extension", "energie charge limite battery power"), ("Général", "com.apple.systempreferences.GeneralSettings", "general"),
+        ("Mise à jour de logiciels", "com.apple.Software-Update-Settings.extension", "macos version software update"),
+        ("Stockage", "com.apple.settings.Storage", "disque espace storage"), ("Partage", "com.apple.Sharing-Settings.extension", "fichiers ecran connexion sharing"), ("Time Machine", "com.apple.Time-Machine-Settings.extension", "sauvegarde backup"),
+        ("Ouverture", "com.apple.LoginItems-Settings.extension", "demarrage login items startup"), ("Langue et région", "com.apple.Localization-Settings.extension", "format date language region"), ("Date et heure", "com.apple.Date-Time-Settings.extension", "fuseau date time heure"),
+        ("Accessibilité", "com.apple.Accessibility-Settings.extension", "voiceover zoom contraste accessibility"), ("Apparence", "com.apple.Appearance-Settings.extension", "sombre clair accent appearance dark mode"),
+        ("Centre de contrôle", "com.apple.ControlCenter-Settings.extension", "barre menus control center"),
+        ("Bureau et Dock", "com.apple.Desktop-Settings.extension", "stage manager coins desktop"), ("Moniteurs", "com.apple.Displays-Settings.extension", "ecran resolution night shift true tone display monitor screen"),
+        ("Fond d'écran", "com.apple.Wallpaper-Settings.extension", "image wallpaper background"),
+        ("Notifications", "com.apple.Notifications-Settings.extension", "alertes"), ("Souris", "com.apple.Mouse-Settings.extension", "mouse"), ("Son", "com.apple.Sound-Settings.extension", "audio sortie entree sound output input volume"), ("Concentration", "com.apple.Focus-Settings.extension", "ne pas deranger focus do not disturb"),
+        ("Temps d'écran", "com.apple.Screen-Time-Settings.extension", "screen time"), ("Écran verrouillé", "com.apple.Lock-Screen-Settings.extension", "veille lock screen"),
+        ("Confidentialité et sécurité", "com.apple.settings.PrivacySecurity.extension", "autorisations camera micro privacy security"),
+        ("Touch ID et mot de passe", "com.apple.Touch-ID-Settings.extension", "empreinte password fingerprint"), ("Clavier", "com.apple.Keyboard-Settings.extension", "raccourcis saisie keyboard shortcuts"),
+        ("Trackpad", "com.apple.Trackpad-Settings.extension", "gestes"),
+        ("Imprimantes et scanners", "com.apple.Print-Scan-Settings.extension", "impression printer scanner"), ("AirDrop et Handoff", "com.apple.AirDrop-Handoff-Settings.extension", "partage iphone")]
     static func find(_ s: String) -> (name: String, id: String, words: String)? { let q = LauncherModel.fold(s); return list.first { LauncherModel.fold($0.name) == q } }
     static func matching(_ q: String) -> [(name: String, id: String, words: String)] { list.filter { let w = LauncherModel.fold($0.name + " " + $0.words); return w.hasPrefix(q) || w.contains(" " + q) } }
 }
@@ -160,7 +171,14 @@ struct OptRows: View {
     @ObservedObject private var o = Opts.shared
     var group: OptGroup
     var filter = ""
-    var body: some View { Section(tr(group.name)) { ForEach(group.list.filter { filter.isEmpty || OptRows.hit($0, filter) }) { OptRow(o: $0) } } }
+    /// Les lignes visibles d'abord (17 remplissent la fenêtre), le reste à l'image suivante : la page s'affiche plus vite.
+    static var first = 17
+    @StateObject private var whole = Box(false)
+    var body: some View {
+        let l = group.list.filter { filter.isEmpty || OptRows.hit($0, filter) }
+        Section(tr(group.name)) { ForEach(whole.v ? l : Array(l.prefix(Self.first))) { OptRow(o: $0) } }
+            .onAppear { if !whole.v { DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { whole.v = true } } }
+    }
     static func hit(_ o: Opt, _ q: String) -> Bool { LauncherModel.fold(tr(o.name) + " " + tr(o.help) + " " + o.name).contains(LauncherModel.fold(q)) }
 }
 
@@ -187,7 +205,13 @@ struct OptRow: View {
                 }
             } label: { label }
         case .choice(let l): Picker(selection: bind { optI(o.id) }) { ForEach(l.indices, id: \.self) { Text(tr(l[$0])).tag($0) } } label: { label }
-        case .text(let prompt): LabeledContent { TextField("", text: bind { optS(o.id) }, prompt: Text(tr(prompt))).labelsHidden().multilineTextAlignment(.trailing) } label: { label }
+        case .text(let prompt):
+            LabeledContent {
+                HStack {
+                    if KeyClash.asksKey(o) { KeyAlertAlone(id: "reglage:" + o.id) }
+                    TextField("", text: bind { optS(o.id) }, prompt: Text(tr(prompt))).labelsHidden().multilineTextAlignment(.trailing)
+                }
+            } label: { label }
         case .lines:
             VStack(alignment: .leading, spacing: 4) {
                 label

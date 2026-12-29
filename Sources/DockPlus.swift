@@ -26,6 +26,10 @@ let dockOptions = OptGroup(name: "Dock : gestes et contenu", symbol: "dock.recta
     num("dock.dy", "Dock flottant : distance du bord", "", 0, 0...600, 5, "pt", then: { Prefs.shared.rebuild() }),
     tog("dock.attention", "Rebond quand une pastille augmente", "macOS ne dit pas aux autres apps qui demande l'attention : Bulle se fie aux pastilles."),
     tog("dock.slow", "Indicateur pendant un lancement long", "", true),
+    field("drawer.key", "Raccourci du tiroir", "Vide : aucun. Le tiroir sort du bord de l'écran, Échap le replie.", "", "⌃⌥B", then: { Drawer.shared.register() }),
+    pick("drawer.what", "Le tiroir s'ouvre sur", "", ["Le brouillon", "Le mini-terminal", "Le dernier utilisé"], 2),
+    pick("drawer.edge", "Bord du tiroir", "", ["En haut", "À gauche", "À droite"]),
+    num("drawer.size", "Taille du tiroir", "Part de l'écran.", 40, 20...80, 5, "%"),
 ])
 
 /// Actions au choix sur une icône.

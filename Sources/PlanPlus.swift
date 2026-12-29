@@ -42,7 +42,7 @@ enum Phrase {
     /// « TD thermique jeudi 14h-16h », « dentiste demain à 9h30 », « rendu le 12 mars ».
     static func parse(_ raw: String, now: Date = Date()) -> Plan? {
         let c = Calendar.current; var words = raw.split(separator: " ").map(String.init), day: Date?, from: Int?, to: Int?, i = 0; let today = c.startOfDay(for: now)
-        func clock(_ s: String) -> Int? { guard let m = s.wholeMatch(of: /(\d{1,2})(?:h|:)(\d{2})?/), let h = Int(m.1), h < 24 else { return nil }; let q = m.2.flatMap { Int($0) } ?? 0; return q < 60 ? h * 60 + q : nil }
+        func clock(_ s: String) -> Int? { guard let m = s.wholeMatch(of: once(/(\d{1,2})(?:h|:)(\d{2})?/)), let h = Int(m.1), h < 24 else { return nil }; let q = m.2.flatMap { Int($0) } ?? 0; return q < 60 ? h * 60 + q : nil }
         func f(_ k: Int) -> String { k < words.count ? LauncherModel.fold(words[k]).trimmingCharacters(in: CharacterSet(charactersIn: ",.")) : "" }
         while i < words.count {
             var n = 0; let w = f(i)
@@ -60,11 +60,11 @@ enum Phrase {
                     if let d = Int(f(i + s).replacingOccurrences(of: "1er", with: "1")), (1...31).contains(d), let m = months.firstIndex(of: f(i + s + 1)) {
                         let y = Int(f(i + s + 2)).flatMap { $0 > 2000 && $0 < 2200 ? $0 : nil }; day = date(d, m + 1, y); n = s + 2 + (y == nil ? 0 : 1)
                     }
-                    else if let x = f(i + s).wholeMatch(of: /(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/), let d = Int(x.1), let m = Int(x.2) { day = date(d, m, x.3.flatMap { Int($0) }); if day != nil { n = s + 1 } }
+                    else if let x = f(i + s).wholeMatch(of: once(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/)), let d = Int(x.1), let m = Int(x.2) { day = date(d, m, x.3.flatMap { Int($0) }); if day != nil { n = s + 1 } }
                 }
             }
             if n == 0, from == nil { let s = ["a", "de", "vers"].contains(w) ? 1 : 0
-                if let r = f(i + s).firstMatch(of: /^(\d{1,2}(?:h|:)\d{0,2})-(\d{1,2}(?:h|:)\d{0,2})$/), let a = clock(String(r.1)), let b = clock(String(r.2)) { from = a; to = b; n = s + 1 }
+                if let r = f(i + s).firstMatch(of: once(/^(\d{1,2}(?:h|:)\d{0,2})-(\d{1,2}(?:h|:)\d{0,2})$/)), let a = clock(String(r.1)), let b = clock(String(r.2)) { from = a; to = b; n = s + 1 }
                 else if let a = clock(f(i + s)) { from = a; n = s + 1; if ["a", "-"].contains(f(i + n)), let b = clock(f(i + n + 1)) { to = b; n += 2 } } }
             if n > 0 { words.removeSubrange(i..<min(i + n, words.count)) } else { i += 1 }
         }
@@ -310,7 +310,7 @@ enum TimerMore {
     }
 }
 enum Alarm {
-    static func minutes(_ s: String) -> Int? { s.trimmingCharacters(in: .whitespaces).wholeMatch(of: /(\d{1,2})[:h](\d{2})/).flatMap { m in Int(m.1).flatMap { h in Int(m.2).map { h * 60 + $0 } } } }
+    static func minutes(_ s: String) -> Int? { s.trimmingCharacters(in: .whitespaces).wholeMatch(of: once(/(\d{1,2})[:h](\d{2})/)).flatMap { m in Int(m.1).flatMap { h in Int(m.2).map { h * 60 + $0 } } } }
     /// Commence doucement et monte en une minute.
     static func ring(_ what: String) {
         guard !Countdown.silent else { return }
@@ -441,7 +441,7 @@ final class Notebook: ObservableObject {
     /// Lignes finissant par « = » : le résultat s'écrit derrière.
     static func compute(_ s: String) -> String {
         s.components(separatedBy: "\n").map { l in
-            guard let m = l.firstMatch(of: /^(.*?)([^:]+)=\s*$/), let v = Calc.answer(String(m.2).trimmingCharacters(in: .whitespaces)) else { return l }
+            guard let m = l.firstMatch(of: once(/^(.*?)([^:]+)=\s*$/)), let v = Calc.answer(String(m.2).trimmingCharacters(in: .whitespaces)) else { return l }
             return l.trimmingCharacters(in: .whitespaces) + " " + v.text
         }.joined(separator: "\n")
     }
@@ -561,7 +561,7 @@ struct MarkdownView: View {
     var body: some View { VStack(alignment: .leading, spacing: 6) { ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { i, l in line(i, l) } } }
     @ViewBuilder private func line(_ i: Int, _ l: String) -> some View {
         let t = l.trimmingCharacters(in: .whitespaces)
-        if let m = t.firstMatch(of: /^(#{1,4}) (.+)/) { Text(md(String(m.2))).font([Font.title, .title2, .title3, .headline][m.1.count - 1].bold()) }
+        if let m = t.firstMatch(of: once(/^(#{1,4}) (.+)/)) { Text(md(String(m.2))).font([Font.title, .title2, .title3, .headline][m.1.count - 1].bold()) }
         else if t.hasPrefix("- [ ]") || t.hasPrefix("- [x]") {
             Button {
                 check(i)
@@ -572,7 +572,7 @@ struct MarkdownView: View {
             }.buttonStyle(.plain)
         }
         else if t.hasPrefix("- ") { HStack(alignment: .top) { Text("•"); Text(md(String(t.dropFirst(2)))) } }
-        else if let m = t.firstMatch(of: /^!\[.*\]\((.+)\)$/), let p = String(m.1).removingPercentEncoding, !p.contains("://"), let im = NSImage(contentsOf: folder.appending(path: p)) {
+        else if let m = t.firstMatch(of: once(/^!\[.*\]\((.+)\)$/)), let p = String(m.1).removingPercentEncoding, !p.contains("://"), let im = SmallImage.read(folder.appending(path: p), side: 700) {
             Image(nsImage: im).resizable().scaledToFit().frame(maxHeight: 320)
         }
         else { Text(md(l)).textSelection(.enabled) }

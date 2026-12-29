@@ -86,7 +86,36 @@ PAS2 = {
  1084: "demande Xcode", 1085: "demande Xcode", 1281: "à essayer d'abord : macOS peut l'empêcher", 1468: "à essayer d'abord : règles des navigateurs",
  1611: "à essayer d'abord : macOS peut l'empêcher", 1857: "demande une personne qui utilise VoiceOver",
 }
+# Version 6.0 : les sept chantiers. Aucune de ces idées ne porte d'étoile.
+FAIT3 = [1039, 1040, 1043, 1044, 1063, 1064, 1145, 1146, 1147, 1212, 1304, 1315, 1338, 1369, 1370, 1371, 1372, 1374, 1375, 1376, 1377, 1396, 1398, 1399, 1400,
+         *range(1402, 1407), 1409, 1413, 1420, 1428, 1439, 1440, 1441, 1443, 1445, 1447, 1449, 1450, 1452, 1454, 1455, 1646, 1647, 1671, 1674, 1675, 1676, 1682,
+         1685, 1689, 1690, 1691, 1692, 1718, 1719, 1781, 1798, 1799, 1801, 1804, 1906]
+LIMITE3 = {
+ 1064: "les noms sont devinés par macOS : à relire avant d'envoyer",
+ 1145: "seulement quand le volume de l'app a changé ; vu sur une image d'exemple", 1146: "essayé avec un faux moteur audio", 1147: "pas essayé avec un vrai micro",
+ 1304: "vrai zsh en texte simple : ni couleurs, ni programmes plein écran, ni complétion", 1315: "pas essayé avec un vrai écran externe ; bureau affiché seulement",
+ 1338: "enregistrements déjà transcrits seulement ; transcription réelle non essayée", 1369: "SHA-256 seulement",
+ 1376: "programmes de ton compte seulement", 1377: "programmes de ton compte seulement", 1396: "aucune vraie touche envoyée pendant les essais",
+ 1398: "collage dans une vraie app non essayé", 1399: "collage dans une vraie app non essayé", 1400: "collage dans une vraie app non essayé",
+ 1420: "détourage essayé sur une photo fabriquée", 1428: "les dossiers fermés par macOS ne sont pas comptés, mais signalés",
+ 1445: "seulement les pages sans aucun texte ; essayé sur des scans fabriqués", 1447: "une image, sans valeur de signature électronique certifiée",
+ 1449: "sauf les encres spéciales d'imprimerie", 1450: "cases sur deux lignes et titres étalés mal rendus", 1452: "PDF, JPEG, PNG, HEIC, WebP et TIFF ; ni GIF, ni RAW",
+ 1454: "jamais essayé avec un vrai téléphone", 1455: "jamais essayé avec un vrai téléphone", 1906: "jamais essayé avec un vrai téléphone",
+ 1781: "jamais essayé avec un vrai téléphone ; pas de vibration sur iPhone", 1646: "essayé avec un enregistrement simulé, pas avec le micro",
+ 1682: "efficacité à partir du nombre d'unités de transfert, dans la recherche", 1685: "bilan d'énergie seulement : ni chaînes, ni câbles, ni protections",
+ 1718: "compte les touches : une animation compte comme une diapo", 1719: "enregistrement réel de la voix non essayé",
+}
+PARTIEL3 = {
+ 1099: "calcul sur place par raccourci et par la recherche, pas dans le menu Services de macOS",
+ 1373: "JSON et CSV dans les deux sens, pas YAML",
+ 1686: "lecture de PVGIS écrite, jamais essayée sur une vraie réponse : le service était en panne ; calcul de secours sur le Mac",
+ 1790: "entre les actions de Bulle et avec macOS ; macOS ne donne pas les raccourcis des autres apps",
+ 1800: "durée et message de fin d'un programme déjà lancé ; son code de sortie demande « bulle --fini commande »",
+ 1905: "échange à la demande dans les deux sens, pas de presse-papiers synchronisé en continu",
+}
 def note2(n):
+    if n in PARTIEL3: return " → 🟡 en partie : " + PARTIEL3[n]
+    if n in FAIT3: return " → ✅" + (" 🔸 " + LIMITE3[n] if n in LIMITE3 else "")
     if n in PAS2: return " → ⬜ " + PAS2[n]
     if n == 1006: return " → 🟡 en partie : " + LIMITE2[n]
     if n in FAIT2: return " → ✅" + (" 🔸 " + LIMITE2[n] if n in LIMITE2 else "")
@@ -95,6 +124,8 @@ p = racine / "IDEES-2.md"; s = p.read_text()
 s = re.sub(r"(?m)^(\d{4})\. (.*?)(?: → .*)?$", lambda m: f"{m[1]}. {m[2]}{note2(int(m[1]))}", s)
 etoiles = [int(x) for x in re.findall(r"(?m)^(\d{4})\. ★", s)]
 assert set(etoiles) == set(FAIT2) | set(PAS2) | {1006}, set(etoiles) ^ (set(FAIT2) | set(PAS2) | {1006})
-s = re.sub(r"(?m)^(Suite de \[IDEES\.md\]\(IDEES\.md\), qui contient les 1000 premières\.).*$", rf"\1 Les idées ★ possibles sur ce Mac sont faites ; les autres ne sont pas commencées. Les numéros continuent à partir de 1001.", s)
+s = re.sub(r"(?m)^(Suite de \[IDEES\.md\]\(IDEES\.md\), qui contient les 1000 premières\.).*$", rf"\1 Les idées ★ possibles sur ce Mac sont faites, et {len(FAIT3) + len(PARTIEL3)} autres depuis la version 6.0, dont {len(PARTIEL3)} en partie. Le reste n'est pas commencé. Les numéros continuent à partir de 1001.", s)
 p.write_text(s)
+assert not set(FAIT3) & set(PARTIEL3) and set(LIMITE3) <= set(FAIT3) and not set(FAIT3 + list(PARTIEL3)) & set(etoiles)
+print(f"Version 6.0 : {len(FAIT3)} faites dont {len(LIMITE3)} avec une réserve, {len(PARTIEL3)} en partie")
 print(f"Deuxième liste : {len(FAIT2)} ★ faites dont {len(set(LIMITE2) - {1006})} avec une réserve, 1 en partie, {len(PAS2)} pas faites")
