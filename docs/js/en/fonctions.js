@@ -45,7 +45,7 @@ export default {
   'fon.cat.auto': 'Automation and code',
   'fon.cat.acces': 'Accessibility',
 
-  'fon.suite': 'These 104 features are a summary. The full catalog, in French, lists the 461 settings and the 366 search commands, with an explanation when the name is not enough.',
+  'fon.suite': 'These 104 features are a summary. The full catalog, in French, lists the 506 settings and the 430 search commands, with an explanation when the name is not enough.',
   'fon.suite.catalogue': 'Open the catalog',
   'fon.suite.depot': 'See the repository on GitHub',
 };

@@ -201,7 +201,7 @@
     <div class="entete" data-r>
       <h2 id="rech-titre" data-t="rech.titre">La recherche, à essayer dans cette page</h2>
       <p data-t="rech.intro">Dans l'app, <span class="touches"><kbd>⇧</kbd><kbd>⌥</kbd><kbd>Espace</kbd></span> ouvre un champ unique, qui permet d'ouvrir une app ou un fichier, mais également de calculer avec des unités, de lancer un minuteur ou de noter une tâche en une phrase.</p>
-      <p class="note" data-t="rech.limite">Ici, les calculs et les minuteurs marchent pour de vrai, et le raccourci t'amène au champ. La page ne voit ni tes apps ni tes fichiers&nbsp;: elle cherche donc dans douze apps de macOS et une cinquantaine de commandes de Bulle, sur les 366 de l'app.</p>
+      <p class="note" data-t="rech.limite">Ici, les calculs et les minuteurs marchent pour de vrai, et le raccourci t'amène au champ. La page ne voit ni tes apps ni tes fichiers&nbsp;: elle cherche donc dans douze apps de macOS et une cinquantaine de commandes de Bulle, sur les 430 de l'app.</p>
       <p class="note" data-t="rech.langue">Les dates et les durées s'écrivent en français, par exemple «&nbsp;vendredi 17h&nbsp;» ou «&nbsp;pendant 2h&nbsp;».</p>
     </div>
 
@@ -352,7 +352,7 @@
     <noscript><p>Sans JavaScript, le clavier et l'explorateur restent vides. Les fonctions sont toutes dans le <a href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md">catalogue</a> et les raccourcis dans le <a href="https://github.com/nathanmourat/Bulle#raccourcis-clavier">README</a>.</p><p lang="en">Without JavaScript, the keyboard and the explorer stay empty. Every feature is in the <a href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md">catalogue</a> (in French), and the shortcuts are in the <a href="https://github.com/nathanmourat/Bulle#raccourcis-clavier">README</a>.</p></noscript>
 
     <div class="fon-suite" data-r>
-      <p data-t="fon.suite">Ces 104&nbsp;fonctions sont un résumé. Le catalogue complet donne les 461&nbsp;réglages et les 366&nbsp;commandes de recherche, avec une explication quand le nom ne suffit pas.</p>
+      <p data-t="fon.suite">Ces 104&nbsp;fonctions sont un résumé. Le catalogue complet donne les 506&nbsp;réglages et les 430&nbsp;commandes de recherche, avec une explication quand le nom ne suffit pas.</p>
       <a class="bouton" href="https://github.com/nathanmourat/Bulle/blob/main/docs/CATALOGUE.md" data-t="fon.suite.catalogue">Ouvrir le catalogue</a>
       <a class="lien" href="https://github.com/nathanmourat/Bulle" data-t="fon.suite.depot">Voir le dépôt sur GitHub</a>
     </div>
@@ -363,23 +363,24 @@
   <div class="large">
     <header class="entete" data-r>
       <h2 id="leg-titre" data-t="leg.titre">La mémoire et le processeur que Bulle utilise</h2>
-      <p data-t="leg.intro">Un dock reste ouvert toute la journée, donc chaque mégaoctet et chaque réveil du processeur finissent par compter. Les mesures de cette partie ont été prises sur la version 4.0, avec un MacBook Air à puce Apple et 16&nbsp;Go de mémoire. Sur un autre Mac, elles peuvent donc changer.</p>
+      <p data-t="leg.intro">Un dock reste ouvert toute la journée, donc chaque mégaoctet et chaque réveil du processeur finissent par compter. Les mesures de cette partie ont été prises sur la version 6.0, le 29&nbsp;décembre 2026, avec un MacBook Air à puce Apple et 16&nbsp;Go de mémoire. Sur un autre Mac, elles peuvent donc changer.</p>
+      <p class="note" data-avant="6.0" data-t="leg.avant">La version 6.0 n'est pas encore à télécharger&nbsp;: son code est dans le dépôt, et la version proposée plus bas est plus ancienne. Elle s'ouvre donc moins vite et prend plus de mémoire que ce qui est décrit ici.</p>
     </header>
 
     <!-- Banc de mesure : chaque chiffre est dessiné à l'échelle. -->
     <div class="verre banc" data-r>
       <article class="tuile ouv" id="leg-ouv">
-        <h3 data-t="leg.ouv.t">Ouverte en moins d'une demi-seconde</h3>
-        <p data-t="leg.ouv.p">Trois essais ont donné de 0,40 à 0,48&nbsp;s entre le lancement et le moment où Bulle est prête. Ce petit dock s'ouvre en 0,48&nbsp;s, c'est-à-dire au rythme réel de l'essai le plus lent.</p>
+        <h3 data-t="leg.ouv.t">Le dock est là en deux dixièmes de seconde</h3>
+        <p data-t="leg.ouv.p">Huit lancements ont donné de 0,15 à 0,20&nbsp;s avant l'affichage du dock, que Bulle dessine en premier. La recherche, la batterie ou le réseau se préparent juste après, par petits morceaux, et une fenêtre n'est créée qu'au moment où tu l'ouvres. Le tout premier lancement après une installation est plus long (0,32&nbsp;s à l'essai). Ce petit dock s'ouvre en 0,20&nbsp;s, au rythme réel de l'essai le plus lent.</p>
         <div class="scene" aria-hidden="true">
           <div class="mini" id="leg-mini"><i style="--c:var(--cyan)"></i><i style="--c:var(--jaune)"></i><i style="--c:var(--vert)"></i><i style="--c:var(--indigo)"></i><i style="--c:var(--halo-2)"></i><i style="--c:var(--halo-1)"></i><b class="mono">9:41</b></div>
         </div>
         <div class="chrono" aria-hidden="true">
           <div class="piste"><span class="tete" id="leg-tete"></span><span class="fourchette"></span></div>
-          <div class="echelle mono"><span>0</span><span class="min" data-t="leg.ouv.min">0,40</span><span class="max" data-t="leg.ouv.max">0,48&nbsp;s</span></div>
+          <div class="echelle mono"><span>0</span><span class="min" data-t="leg.ouv.min">0,15</span><span class="max" data-t="leg.ouv.max">0,20&nbsp;s</span></div>
         </div>
         <div class="bas">
-          <span class="lu mono" id="leg-temps">0,48&nbsp;s</span>
+          <span class="lu mono" id="leg-temps">0,20&nbsp;s</span>
           <button type="button" class="bouton petit" id="leg-rejoue">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1L4.500 9.500"/><path d="M4.500 4.800v4.700h4.700"/></svg>
             <span data-t="leg.ouv.b">Rejouer l'ouverture</span>
@@ -391,45 +392,46 @@
         <svg class="leg-cases" viewBox="0 0 200 100" role="img" aria-label="Grille de 200 cases dont une seule est allumée" data-ta="aria-label:leg.cpu.a">
           <defs><pattern id="leg-case" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="2"/></pattern></defs>
           <rect width="200" height="100" fill="url(#leg-case)"/>
-          <g class="lueur"><rect class="haut" x="131" y="61" width="8" height="8" rx="2"/><rect class="plein" x="131" y="65.800" width="8" height="3.200" rx="1.400"/></g>
+          <g class="lueur"><rect class="haut" x="131" y="61" width="8" height="8" rx="2"/><rect class="plein" x="131" y="66.440" width="8" height="2.560" rx="1.200"/></g>
         </svg>
-        <h3 data-t="leg.cpu.t">Au repos, une case sur 200</h3>
-        <p data-t="leg.cpu.p">La grille entière représente un seul cœur du processeur. La case allumée vaut 0,5&nbsp;% de ce cœur, la valeur la plus haute relevée au repos. La plus basse, 0,2&nbsp;%, n'en remplit que la partie vive, en bas de la case.</p>
+        <h3 data-t="leg.cpu.t">Au repos, moins d'un tiers de case sur 200</h3>
+        <p data-t="leg.cpu.p">La grille entière représente un seul cœur du processeur, et chaque case en vaut 0,5&nbsp;%. Trois relevés de 40&nbsp;s, sans toucher au Mac, ont donné de 0,13 à 0,16&nbsp;%&nbsp;: c'est la partie vive, en bas de la seule case allumée.</p>
       </article>
 
       <article class="mem leg-attend">
         <div>
-          <h3 data-t="leg.mem.t">108&nbsp;Mo pour le dock seul</h3>
-          <p data-t="leg.mem.p">À l'échelle des 16&nbsp;Go de la machine d'essai, cela fait un trait si fin (environ 0,7&nbsp;%) qu'il faut une loupe pour le voir. L'outil <code>leaks</code>, qui cherche la mémoire qu'une app prend sans jamais la rendre, n'a trouvé aucune fuite.</p>
+          <h3 data-t="leg.mem.t">84&nbsp;Mo pour le dock seul</h3>
+          <p data-t="leg.mem.p">À l'échelle des 16&nbsp;Go de la machine d'essai, cela fait un trait si fin (environ 0,5&nbsp;%) qu'il faut une loupe pour le voir. Une mesure sur la durée a aussi montré un défaut de la version 5.1.1, qui gardait une image de plus à chaque taille prise par une icône et montait à 469&nbsp;Mo en 34&nbsp;h. La version 6.0 le corrige.</p>
         </div>
-        <div class="regle" role="img" aria-label="108&nbsp;Mo sur une règle de 16&nbsp;Go, vus à travers une loupe" data-ta="aria-label:leg.mem.a">
+        <div class="regle" role="img" aria-label="84&nbsp;Mo sur une règle de 16&nbsp;Go, vus à travers une loupe" data-ta="aria-label:leg.mem.a">
           <div class="mesure">
             <div class="jauge"><i></i></div>
             <div class="lentille"><div class="leg-loin"><i></i></div></div>
             <span class="fois mono">×&nbsp;10</span>
           </div>
-          <div class="bornes mono"><span data-t="leg.mem.min">108&nbsp;Mo</span><span data-t="leg.mem.max">16&nbsp;Go</span></div>
+          <div class="bornes mono"><span data-t="leg.mem.min">84&nbsp;Mo</span><span data-t="leg.mem.max">16&nbsp;Go</span></div>
         </div>
       </article>
 
       <article class="tuile gif leg-attend">
         <h3 data-t="leg.gif.t">Un GIF de 240 images en 800&nbsp;×&nbsp;600</h3>
         <dl>
-          <div><dt data-t="leg.gif.avec">Converti en vidéo</dt><dd><span class="mono" data-t="leg.gif.v1">+&nbsp;8&nbsp;Mo</span><i style="--v:8"></i></dd></div>
-          <div><dt data-t="leg.gif.sans">Sans la conversion</dt><dd><span class="mono" data-t="leg.gif.v2">+&nbsp;105&nbsp;Mo</span><i class="brut" style="--v:105"></i></dd></div>
+          <div><dt data-t="leg.gif.avec">Converti en vidéo</dt><dd><span class="mono" data-t="leg.gif.v1">2,2&nbsp;% d'un cœur</span><i style="--v:2.2"></i></dd></div>
+          <div><dt data-t="leg.gif.sans">Sans la conversion</dt><dd><span class="mono" data-t="leg.gif.v2">22,4&nbsp;% d'un cœur</span><i class="brut" style="--v:22.4"></i></dd></div>
         </dl>
-        <p data-t="leg.gif.p">Les deux barres sont à la même échelle. Bulle convertit une seule fois un GIF aussi long en vidéo, que la puce graphique lit ensuite presque sans mémoire. Ces vidéos restent dans le cache de Bulle, qui ne dépasse pas 400&nbsp;Mo.</p>
+        <p data-t="leg.gif.p">Les deux barres sont à la même échelle et montrent le travail du processeur pendant la lecture. Bulle convertit une seule fois un GIF aussi long en vidéo, que la puce graphique lit ensuite presque sans aide. La mémoire est la même dans les deux cas (environ 20&nbsp;Mo). Ces vidéos restent dans le cache de Bulle, qui ne dépasse pas 400&nbsp;Mo.</p>
       </article>
 
       <article class="tuile lou" id="leg-lou">
         <h3 data-t="leg.lou.t">Jusqu'à 120&nbsp;Hz, seulement quand la loupe bouge</h3>
-        <p data-t="leg.lou.p">La loupe suit le rafraîchissement de l'écran tant que le curseur se déplace, puis tout s'arrête. Passe sur ce dock, ou tire le curseur placé dessous, pour le voir&nbsp;: les icônes cerclées sont redessinées, les autres restent telles quelles, et chaque trait du bas est une image calculée.</p>
+        <p data-t="leg.lou.p">La loupe suit le rafraîchissement de l'écran tant que le curseur se déplace, puis tout s'arrête. Une image du dock se calcule en 2,3&nbsp;ms, alors qu'un écran à 120&nbsp;Hz en laisse 8,3. Passe sur ce dock, ou tire le curseur placé dessous, pour le voir&nbsp;: les icônes cerclées sont redessinées, les autres restent telles quelles, et chaque trait du bas est une image calculée.</p>
         <svg id="leg-loupe" viewBox="0 0 480 112" aria-hidden="true"></svg>
         <input type="range" id="leg-rang" min="0" max="100" value="50" aria-label="Déplacer la loupe sur le dock" data-ta="aria-label:leg.lou.a">
         <p class="leg-dit mono" id="leg-etat"></p>
         <p class="note" data-t="leg.lou.n">Si «&nbsp;Réduire les animations&nbsp;» est actif dans macOS, Bulle le respecte, et cette page aussi.</p>
       </article>
 
+      <p class="pied" data-t="leg.rech">La recherche répond en <b>2,9&nbsp;ms</b> après chaque lettre, valeur du milieu sur des phrases tapées lettre par lettre, et 95&nbsp;% des lettres prennent moins de 6&nbsp;ms. Avant la version 6.0, il fallait 6,5&nbsp;ms, et jusqu'à 19&nbsp;ms pour ces 95&nbsp;%.</p>
       <p class="pied" data-t="leg.pied">Pour lire les valeurs de ton propre Mac, <b>Réglages &gt; Système</b> affiche le processeur et la mémoire de Bulle en direct. Ensuite, la commande <b>«&nbsp;Coût de chaque fonction&nbsp;»</b>, à taper dans la recherche, donne le temps pris par chaque partie de l'app.</p>
     </div>
 
@@ -437,13 +439,13 @@
     <div class="principes">
       <header data-r>
         <h3 data-t="leg.pri.t">Trois principes derrière ces chiffres</h3>
-        <p data-t="leg.pri.p">Bulle tient en environ 30&nbsp;000 lignes de Swift, sans aucune bibliothèque externe&nbsp;: tout le code de l'app est donc dans le dépôt, où tu peux le lire. Trois règles suivies dans tout le code expliquent l'essentiel de sa légèreté et de sa solidité.</p>
+        <p data-t="leg.pri.p">Bulle tient en environ 48&nbsp;000 lignes de Swift, réparties dans 178 fichiers, sans aucune bibliothèque externe&nbsp;: tout le code de l'app est donc dans le dépôt, où tu peux le lire. Environ 9&nbsp;000 autres lignes servent aux essais. Trois règles suivies dans tout le code expliquent l'essentiel de sa légèreté et de sa solidité.</p>
       </header>
 
       <article class="verre pulse" id="leg-pulse" data-r>
         <div>
           <h4 data-t="leg.pul.t">Un rythme commun pour le dock</h4>
-          <p data-t="leg.pul.p">Une même horloge, <code>Pulse</code>, déclenche les vérifications du dock&nbsp;: fenêtres, document, corbeille et pastilles. Elles tombent donc au même instant (un trait vertical du schéma), ce qui limite les réveils du processeur. Le presse-papiers a son propre relevé, toutes les 0,8&nbsp;s, puis toutes les 2&nbsp;s quand tu ne touches pas le Mac, car macOS n'annonce pas les copies.</p>
+          <p data-t="leg.pul.p">Une même horloge, <code>Pulse</code>, déclenche les vérifications du dock&nbsp;: fenêtres, document, corbeille et pastilles. Elles tombent donc au même instant (un trait vertical du schéma), ce qui limite les réveils du processeur. La liste des fenêtres se lit à l'écart du dessin, donc la loupe n'attend jamais la réponse de macOS. Le presse-papiers a son propre relevé, toutes les 0,8&nbsp;s, puis toutes les 2&nbsp;s quand tu ne touches pas le Mac, car macOS n'annonce pas les copies.</p>
           <div class="onglets" role="tablist" aria-label="État du Mac" data-ta="aria-label:leg.pul.a">
             <span class="glisse" aria-hidden="true"></span>
             <button type="button" role="tab" id="leg-o-secteur" aria-controls="leg-p-secteur" aria-selected="true" data-t="leg.pul.o1">Secteur</button>

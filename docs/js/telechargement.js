@@ -42,6 +42,13 @@ const lit = chemin => chemin.split('.').reduce((o, k) => o[k], donnees);
 const jour = iso => new Intl.DateTimeFormat(lang() === 'fr' ? 'fr-FR' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
 const formes = { date: jour, taille: mo, sha: s => s.slice(0, 8) + '…' };
 
+/** Vrai si la version a (« 5.1.1 ») vient avant b (« 6.0 »). */
+export function plusAncienne(a, b) {
+  const [x, y] = [a, b].map(v => v.split('.').map(Number));
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  return false;
+}
+
 /** Change un texte seulement s'il est différent, avec un court fondu. */
 function ecrit(e, s) {
   if (e.textContent === s) return;
@@ -58,6 +65,8 @@ function remplisHaut() {
   partout('version', e => ecrit(e, mac.version));
   partout('taille-dmg', e => ecrit(e, mo(mac.dmg.taille)));
   partout('date', e => ecrit(e, jour(mac.date)));
+  // Ce que la page dit d'une version pas encore publiée disparaît le jour où elle l'est.
+  for (const e of $$('[data-avant]')) e.hidden = !plusAncienne(mac.version, e.dataset.avant);
   partout('note', e => ecrit(e, t('tel.haut.' + h.note, { v: pc.version, m: mac.version, o: mo(mac.dmg.taille) })));
   for (const nom of ['principal', 'second']) {
     const [texte, but] = h[nom], fichier = but.includes('.');

@@ -1,6 +1,6 @@
 # Réglages et commandes de Bulle
 
-Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de recherche.
+Fait par `Bulle --catalogue` (version d'essai). 506 réglages, 430 commandes de recherche.
 
 ## Réglages
 
@@ -29,6 +29,10 @@ Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de 
 - **Dock flottant : distance du bord**
 - **Rebond quand une pastille augmente** : macOS ne dit pas aux autres apps qui demande l'attention : Bulle se fie aux pastilles.
 - **Indicateur pendant un lancement long**
+- **Raccourci du tiroir** : Vide : aucun. Le tiroir sort du bord de l'écran, Échap le replie.
+- **Le tiroir s'ouvre sur**
+- **Bord du tiroir**
+- **Taille du tiroir** : Part de l'écran.
 
 ### Apparence du dock
 
@@ -99,6 +103,7 @@ Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de 
 - **Toujours ouvrir au même endroit** : Une app par ligne : Safari = tiers gauche. Zones : gauche, droite, haut, bas, plein, centre, tiers gauche, tiers centre, tiers droit, deux tiers gauche, deux tiers droite, 1/6 à 6/6, 1/9 à 9/9, ou le nom d'une de tes zones.
 - **Paires d'apps** : Word = PDF Expert. Ouvrir la première ouvre aussi la seconde, côte à côte.
 - **Disposition quand un écran est branché** : Nom de l'écran = nom de la disposition.
+- **Remettre les fenêtres quand un écran revient** : Bulle retient leur place avant le débranchement, en mémoire seulement. Une disposition choisie pour cet écran passe avant.
 - **Disposition selon le profil** : Nom du profil = nom de la disposition.
 - **Disposition proposée au lancement d'une app** : App = nom de la disposition.
 - **Tailles favorites** : Largeur × hauteur, une par ligne.
@@ -283,6 +288,9 @@ Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de 
 - **Volume maximal la nuit**
 - **Touches de volume au centième** : Un appui change le volume de 1 % au lieu de 6 %.
 - **Retenir le volume et la sortie de chaque app**
+- **Molette sur une icône : volume de l'app** : Remplace le passage d'une fenêtre à l'autre. macOS demande l'accès au son la première fois. Si des icônes sont cachées, tiens ⇧ pour faire défiler le dock.
+- **Volume changé visible sur l'icône** : Une petite barre sous les apps dont le volume n'est pas à 100 %.
+- **Point sur l'icône de l'app qui utilise le micro** : macOS prévient Bulle à chaque changement. Une app absente du dock n'est pas montrée.
 - **Couper une app quand une autre a du son** : App qui passe devant = app à couper. Exemple : Zoom = Spotify.
 - **Volume de la musique pendant une réunion** : Quand une app utilise le micro. 100 : ne rien changer.
 - **Sortie selon l'heure** : 22:00-07:00 = nom de la sortie.
@@ -533,11 +541,63 @@ Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de 
 - **Ton proposé en premier pour reformuler**
 - **Pages lues au plus dans un document** : Environ deux secondes par page pour un résumé.
 
+### Texte sélectionné
+
+- **Un clic sur une action** : Le résultat est toujours montré avant de masquer des données ou d'expliquer.
+- **Place de la fenêtre**
+- **Mini-bulle après une sélection à la souris** : Seulement dans les apps de la liste, et si l'app donne sa sélection à l'accessibilité.
+- **Apps où la mini-bulle apparaît** : Un nom d'app par ligne. Liste vide : jamais.
+- **Prévenir quand une copie contient des données personnelles** : E-mails, téléphones, adresses réseau, chemins, clés. La recherche se fait sur ce Mac.
+- **Repérer aussi les noms de personnes** : macOS les devine d'après la phrase : il en oublie et se trompe parfois.
+- **Vitesse de « Coller en tapant »** : Baisse-la si des lettres se perdent.
+- **Délai avant de taper** : Le temps de cliquer dans le champ.
+- **Retours à la ligne en tapant** : Dans une messagerie, la touche Retour peut envoyer le message.
+
+### PDF
+
+- **Place du numéro de page** : Utilisé par « Numéroter les pages » dans l'atelier PDF.
+- **Ne pas numéroter la première page** : Pratique avec une page de garde. Elle compte quand même dans le total.
+- **Finesse de lecture des pages scannées** : Plus haut : petits caractères mieux lus, lecture plus lente.
+- **Tableaux : points décimaux en virgules** : 1,234.5 devient 1 234,5 et 1,100 devient 1 100. Pour un PDF en anglais ouvert dans Excel en français.
+- **Ville de la mention « Fait à »** : Vide : la ville de la météo de Bulle. Sans ville, la mention ne donne que la date.
+- **Largeur de la signature posée** : Tu peux la changer sur chaque page.
+- **Figer aussi les champs de la page signée** : Les champs remplis et les notes de cette page deviennent du dessin. Les liens restent.
+- **Touch ID avant d'utiliser ma signature** : Bulle vérifie que c'est toi avant de la montrer ou de la poser.
+
+### Téléphone
+
+- **Demander mon accord au premier appareil** : Le téléphone qui scanne le code attend ton clic sur le Mac. Les suivants attendent toujours.
+- **Couper le pont après un temps sans échange** : Fermer la fenêtre le coupe tout de suite. Un chronomètre en marche le garde ouvert.
+- **Fichiers reçus** : Ils sont écrits dans le dossier ci-dessous. L'étagère les garde en plus sous la main.
+- **Dossier des fichiers reçus** : Vide : Téléchargements.
+- **Taille maximale d'un fichier reçu**
+- **Paliers du chronomètre** : En minutes. À chaque palier, le téléphone clignote, et vibre s'il est sous Android.
+
+### Énergie et mesures
+
+- **Talon : part du temps passée en dessous** : Le talon d'une courbe de charge est la puissance sous laquelle elle passe cette part du temps.
+- **Calcul de l'énergie** : Rectangles : chaque valeur vaut pour tout son pas. Trapèzes : on relie les valeurs. Automatique : rectangles si le pas est régulier.
+- **Figures enregistrées sur fond blanc** : Pour un rapport. Éteint : fond sombre.
+
+### Oral et enregistrements
+
+- **Départ du chronomètre** : Le temps de lancer le diaporama.
+- **Cacher la barre aux partages d'écran** : macOS le demande aux apps qui filment l'écran. Certaines la montrent quand même, et un projecteur en recopie affiche tout.
+- **Place de la barre**
+- **Écran de la barre**
+- **Autres apps de présentation** : Keynote, PowerPoint et Aperçu comptent déjà. Un nom d'app par ligne.
+- **Rappeler de demander l'accord avant d'enregistrer**
+- **Un repère de temps à chaque nouveau paragraphe** : Dans les notes, pendant un enregistrement.
+- **Reprendre l'écoute avant le repère** : Un clic sur [12:40] démarre un peu plus tôt.
+- **Langue des transcriptions** : Reconnue sur ce Mac. Rien n'est envoyé.
+
 ### Code
 
 - **Dossiers où chercher les dépôts Git** : Un chemin par ligne. Bulle descend de trois niveaux.
 - **Ouvrir un dépôt avec**
 - **Montrer aussi les serveurs de macOS**
+- **Séparateur des tableaux CSV créés** : Excel en français attend le point-virgule.
+- **Nombres à virgule dans les CSV** : 1.5 en JSON devient 1,5 dans le tableau, et l'inverse au retour.
 
 ### Mesures et essais
 
@@ -916,4 +976,68 @@ Fait par `Bulle --catalogue` (version d'essai). 461 réglages, 366 commandes de 
 - Journal en direct
 - Libérer la mémoire de Bulle
 - Ajouter une extension…
-- Copier la clé de signature…
+- Agir sur le texte sélectionné
+- Calculer le texte sélectionné
+- Statistiques des nombres sélectionnés
+- Anonymiser le texte sélectionné
+- Expliquer le texte sélectionné
+- Expliquer le texte copié
+- Expliquer un message affiché à l'écran
+- Actions sur le texte copié
+- Coller en tapant
+- Arrêter de taper
+- Coller le tableau transposé
+- Coller le tableau en Markdown
+- Coller le tableau en LaTeX
+- Sélection en tableau Markdown
+- Sélection en tableau LaTeX
+- Sélection en colonnes pour Excel
+- Transposer le tableau sélectionné
+- Mettre des virgules décimales dans la sélection
+- Mettre des points décimaux dans la sélection
+- Typographie française sur la sélection
+- Nettoyer les espaces de la sélection
+- Trier les lignes sélectionnées
+- Retirer les lignes en double de la sélection
+- Atelier PDF
+- Rendre un PDF scanné cherchable
+- Signer un PDF
+- Extraire les images ou un tableau d'un PDF
+- Ma signature
+- Retirer les données cachées
+- Pont avec mon téléphone
+- Envoyer la dernière copie sur mon téléphone
+- Envoyer l'étagère sur mon téléphone
+- Télécommande de diapos sur mon téléphone
+- Couper le pont avec mon téléphone
+- Simulateur solaire
+- Air humide
+- Diagramme de Sankey
+- Analyser un fichier de mesures…
+- Répéter une soutenance
+- Démarrer la répétition
+- Terminer la répétition
+- Répétition : diapo suivante
+- Répétition : diapo précédente
+- Répétition : partie suivante
+- Répétition : pause
+- Bilan de la dernière répétition
+- Notes reliées à un enregistrement
+- Enregistrer un cours avec des notes
+- Marquer un moment important
+- Ajouter un repère de temps
+- Chercher dans mes enregistrements
+- JSON et CSV
+- Testeur d'expressions régulières
+- Empreinte d'un fichier
+- Qui utilise ce fichier ou ce disque…
+- Carte de l'espace disque
+- Nettoyer les dossiers de compilation
+- Suivre un programme
+- Terminal dans le dossier du Finder
+- Monter le son de l'app active
+- Baisser le son de l'app active
+- Tiroir : brouillon
+- Tiroir : mini-terminal
+- Replacer les fenêtres de cet écran
+- Raccourcis en conflit

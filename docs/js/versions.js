@@ -14,7 +14,7 @@ const NOMS = {
   }),
 };
 
-/** Valeurs lues sur GitHub le 27 décembre 2026, affichées quand GitHub ne répond pas. */
+/** Valeurs lues sur GitHub le 29 décembre 2026, affichées quand GitHub ne répond pas. */
 export const SECOURS = {
   mac: {
     version: '5.1.1', date: '2026-12-27T12:27:20Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v5.1.1',

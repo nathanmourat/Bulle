@@ -1,4 +1,4 @@
-// Légèreté : les mesures de la version 4.0 dessinées à l'échelle, puis trois schémas qui font marcher les principes du code.
+// Légèreté : les mesures de la version 6.0 dessinées à l'échelle, puis trois schémas qui font marcher les principes du code.
 import { t, ajoute, nombre } from './langue.js';
 import { $, $$, borne, anime, enVue, onglets } from './outils.js';
 import { DockLayout, Ressort } from './geometrie.js';
@@ -68,7 +68,7 @@ export function verifie(apps) {
 
 // MARK: ouverture, en temps réel
 
-const OUVERTURE = 480;                                   // ms, le plus lent des trois essais
+const OUVERTURE = 200;                                   // ms, le plus lent des huit essais
 
 function ouverture() {
   const mini = $('#leg-mini'), tete = $('#leg-tete'), temps = $('#leg-temps');
@@ -80,11 +80,11 @@ function ouverture() {
     if (anime()) {
       const easing = 'cubic-bezier(.2, .85, .25, 1)';
       mini.animate([{ transform: 'translateY(140%)' }, { transform: 'none' }], { duration: OUVERTURE, easing });
-      // Chaque icône part un peu après la précédente, et toutes arrivent à 0,48 s.
+      // Chaque icône part un peu après la précédente, et toutes arrivent à 0,20 s.
       [...mini.children].forEach((e, i) => e.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-        { delay: i * 28, duration: OUVERTURE - i * 28, easing, fill: 'backwards' }));
+        { delay: i * 12, duration: OUVERTURE - i * 12, easing, fill: 'backwards' }));
     }
-    // Sans animations, le dock attend 0,48 s et s'affiche d'un coup : la durée reste visible, sans mouvement.
+    // Sans animations, le dock attend 0,20 s et s'affiche d'un coup : la durée reste visible, sans mouvement.
     mini.classList.toggle('absent', !anime());
     const debut = performance.now();
     const suis = () => {

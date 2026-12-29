@@ -127,8 +127,8 @@ export const fiches = {
   recherche: [
     ['Apps, fichiers et dossiers', 'Un seul champ trouve les trois, et retrouve une app même si tu fais une faute dans son nom.',
       'Apps, files and folders', 'A single field finds all three, and still finds an app when you misspell its name.'],
-    ['Commandes', 'Taper « veille », « wifi » ou « pomodoro » lance l\'action, parmi 366 commandes.',
-      'Commands', 'Type a word such as “wifi” or “pomodoro” to run the action, among 366 commands.'],
+    ['Commandes', 'Taper « veille », « wifi » ou « pomodoro » lance l\'action, parmi 430 commandes.',
+      'Commands', 'Type a word such as “wifi” or “pomodoro” to run the action, among 430 commands.'],
     ['Calculs', '`2(3+4)^2` donne `98`, et `ans/2` reprend la moitié du dernier résultat.',
       'Calculations', '`2(3+4)^2` gives `98`, and `ans/2` takes half of the last result.'],
     ['Unités', '`5 kWh en MJ` donne `18 MJ`, et les unités sont gardées pendant tout le calcul.',

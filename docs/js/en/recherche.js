@@ -2,7 +2,7 @@
 export default {
   'rech.titre': 'Search, to try on this page',
   'rech.intro': 'In the app, <span class="touches"><kbd>⇧</kbd><kbd>⌥</kbd><kbd>Space</kbd></span> opens a single field that lets you open an app or a file, and also calculate with units, start a timer or write down a task in one sentence.',
-  'rech.limite': 'Here, the calculations and the timers really work, and the shortcut takes you to the field. The page sees neither your apps nor your files, so it searches twelve macOS apps and about fifty Bulle commands, out of the 366 in the app. Command names are shown as the app translates them, and a few stay in French.',
+  'rech.limite': 'Here, the calculations and the timers really work, and the shortcut takes you to the field. The page sees neither your apps nor your files, so it searches twelve macOS apps and about fifty Bulle commands, out of the 430 in the app. Command names are shown as the app translates them, and a few stay in French.',
   'rech.langue': 'The app was written in French and mostly understands sentences in French. A task needs “vendredi 17h” and “pendant 2h”, because “Friday 5pm” would simply stay in its title, and the steps of a chain keep their French names. Simple conversions accept “to”, but the app always writes its results with a decimal comma.',
   'rech.exemples': 'Examples to try',
   'rech.g.calcul': 'Calculate',
