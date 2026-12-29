@@ -52,6 +52,7 @@ enum Bench {
         case "panneaux": OptRows.first = .max; panels(references: a.contains("--references"))
         case "usure": OptRows.first = .max; wear(Int(a[safe: 1] ?? "") ?? 24)
         case "loupe": magnify(Int(a[safe: 1] ?? "") ?? 40)
+        case "docks": docks(Int(a[safe: 1] ?? "") ?? 12)
         case "repos": rest(Int(a[safe: 1] ?? "") ?? 0, Int(a[safe: 2] ?? "") ?? 1)
         case "lignes": lines()
         case "cherche":

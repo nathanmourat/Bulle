@@ -278,5 +278,11 @@ final class DockController: NSObject {
         withAnimation(Style.now.appear == 1 ? Motion.ease(0.25) : Motion.spring(0.4, Style.now.appear == 2 ? 0.42 : 0.15)) { hover.visible = v }
     }
 
-    func close() { link?.invalidate(); panel.orderOut(nil) }
+    /// Vide aussi la fenêtre : l'enregistreur d'écran de macOS, réveillé par le premier aperçu, en garde une pour toujours, avec tout ce qu'elle contient.
+    /// Au tour suivant : la fermeture peut venir d'un clic encore en cours dans ce dock.
+    func close() {
+        link?.invalidate(); link = nil
+        panel.orderOut(nil)
+        DispatchQueue.main.async { [panel] in panel?.contentView = nil }
+    }
 }

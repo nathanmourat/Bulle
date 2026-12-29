@@ -2,7 +2,7 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 6.0 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
+<p align="center">Version 6.0.1 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
 
 <p align="center"><img src="docs/images/dock.gif" alt="La loupe du dock suit le curseur" width="900"></p>
 
@@ -652,7 +652,7 @@ Trois principes :
 | `Bulle --album dossier` | dessine les fenêtres dans des images, sans rien afficher (version d'essai) |
 | `Outils/fuites.sh` | suit la mémoire de Bulle pendant quelques minutes |
 | `Outils/notes.sh` | note de version à partir des changements |
-| `Outils/essais.sh` | tests, clics dans les vraies fenêtres, temps d'ouverture, frappe dans la recherche, loupe, fichiers énormes, mémoire et repos |
+| `Outils/essais.sh` | tests, clics dans les vraies fenêtres, temps d'ouverture, frappe dans la recherche, loupe, fichiers énormes, dock refait au changement d'écran, mémoire et repos |
 | `Outils/bizarre.sh` | envoie des textes abîmés (nombres géants, signes perdus) à tout ce qui lit du texte, et note ce qui plante, bloque ou traîne |
 | `Outils/fils.sh` | cherche les données lues et écrites par deux tâches au même instant, avec l'outil d'Apple |
 | `Outils/secours.py` | dit si le site connaît la dernière version publiée, et le met à jour avec `--ecrire` |
@@ -734,6 +734,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
+- **6.0.1** (30 décembre 2026) : quand un écran était branché, débranché ou réglé, d'anciens docks pouvaient rester en mémoire. Ils sont maintenant libérés en entier. Un nouvel essai refait le dock douze fois et vérifie qu'il n'en reste rien.
 - **6.0** (29 décembre 2026) : sept nouveautés, toutes à lancer soi-même. Agir sur le texte sélectionné, atelier PDF, pont avec le téléphone, énergie et mesures (fichiers `.csv`, solaire, air humide, Sankey), répétition de soutenance et notes reliées au son, outils de code et carte du disque, volume par app sur son icône, tiroir et fenêtres remises à leur place quand un écran revient. Raccourcis en conflit signalés. Le dock s'affiche presque trois fois plus vite (0,16 s au lieu de 0,46 s), prend un quart de mémoire en moins, et la mémoire ne grossit plus quand la loupe bouge.
 - **5.2** (27 décembre 2026) : la recherche trouve les apps sous tous leurs noms, en français, en anglais et avec des mots courants (« settings », « paramètres » ou « sys pref » pour Réglages Système), même avec une faute. Les apps passent devant les émojis, le Finder et Trousseaux d'accès se trouvent aussi. Une app installée pendant que Bulle tourne se trouve sans la relancer. Un défaut rare qui pouvait faire quitter Bulle toute seule est corrigé. Le haut des pages de réglages s'affiche un peu plus vite.
 - **5.1.1** (27 décembre 2026) : les barres de musique ne font plus travailler le processeur, même centre de contrôle fermé (15 % mesurés avant), et une app de musique fermée n'est plus affichée en lecture.

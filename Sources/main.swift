@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var peek: GlassPanel { latePeek.panel }
     private var island: GlassPanel?
     private var switcher: GlassPanel?
-    private var previewDock: DockController?
+    private weak var previewDock: DockController?         // faible, comme activeDock : un dock remplacé doit partir
     private var previewWork: DispatchWorkItem?
     private var settings: NSWindow?
     private var hotKeys: [UInt32] = []
@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var monitors: [Any] = []
     private var dragCount = 0
     var menuApp: DockApp?
-    var activeDock: DockController?
+    weak var activeDock: DockController?
     private static let otherDock = "dk.FIrstForm.DockFix"
 
     /// Le plus tôt possible : macOS a encore à faire entre cet appel et le suivant.

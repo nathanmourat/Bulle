@@ -43,5 +43,38 @@ extension Bench {
         print("une image : \(Fmt.n(l[l.count / 2], 3)) ms en médiane, \(Fmt.n(l[l.count * 99 / 100], 3)) ms pour les 1 % les plus lentes")
         exit(per * 1000 < 8 ? 0 : 1)
     }
+
+    /// Bulle --mesures docks [fois] : un écran branché, débranché ou réglé refait les docks. L'ancien doit partir en entier, fenêtre comprise.
+    static func docks(_ times: Int) {
+        final class Seen { weak var dock: DockController?; weak var panel: NSWindow?; weak var view: NSView? }
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else { print("aucun écran, rien à mesurer"); exit(0) }
+        Profiles.shared.list = [Profile(name: "Essai", apps: ["Notes", "Mail", "Maps", "Music", "Photos", "Clock", "Weather", "Calendar"].map { "/System/Applications/\($0).app" })]
+        var old: [Seen] = [], sizes: [Double] = [], took: [Double] = [], now: DockController?
+        // Comme l'enregistreur d'écran de macOS, qui retient pour toujours la fenêtre qu'il trouve au premier aperçu.
+        var held: NSWindow?
+        for k in 0..<times {
+            autoreleasepool {
+                let t = CACurrentMediaTime()
+                now?.close()
+                let d = DockController(screen: screen, onLauncher: { _ in }, onStatus: { _, _ in }, onFolder: { _, _ in }, onMenu: { _, _, _ in }), s = Seen()
+                s.dock = d; s.panel = d.panel; s.view = d.panel.contentView; old.append(s)
+                now = d
+                if held == nil { held = d.panel }
+                d.draw(); took.append((CACurrentMediaTime() - t) * 1000)
+                d.updateVisibility(mode: .never, windows: [])
+                for i in 0..<12 { d.keyboard(i % max(1, d.count)); wait(0.03) }        // la loupe passe sur les icônes
+                d.keyboard(nil)
+            }
+            wait(0.3)
+            if (k + 1) % max(1, times / 6) == 0 { sizes.append(alive) }
+        }
+        autoreleasepool { now?.close(); now = nil }
+        wait(3)
+        let c = old.filter { $0.dock != nil }.count, p = old.filter { $0.panel != nil }.count, v = old.filter { $0.view != nil }.count
+        print("mémoire vivante : \(sizes.map { Fmt.n($0, 3) }.joined(separator: " → ")) Mo, \(Int(steady)) Mo en tout")
+        print("un dock refait en \(Fmt.n(took.sorted()[took.count / 2], 3)) ms")
+        print("\(times) docks refaits, encore en mémoire après fermeture : \(c) contrôleurs, \(p) fenêtres dont \(held == nil ? 0 : 1) retenue exprès, \(v) contenus")
+        exit(c == 0 && p <= 1 && v == 0 ? 0 : 1)
+    }
 }
 #endif
