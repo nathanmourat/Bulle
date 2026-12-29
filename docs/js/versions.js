@@ -17,14 +17,36 @@ const NOMS = {
 /** Valeurs lues sur GitHub le 29 décembre 2026, affichées quand GitHub ne répond pas. */
 export const SECOURS = {
   mac: {
-    version: '5.1.1', date: '2026-12-27T12:27:20Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v5.1.1',
-    dmg: { nom: 'Bulle-5.1.1.dmg', taille: 7956182, sha: 'd677d15e82aff5ea58ea792fd57d5753033b3ff301ede1e980d78a5484f32cef',
-      url: 'https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.dmg' },
-    zip: { nom: 'Bulle-5.1.1.zip', taille: 8112097, sha: '11a0d9bfaca0babc61a67e608dea8769c59d2949a41692c78aaff80f9a7f624c',
-      url: 'https://github.com/nathanmourat/Bulle/releases/download/v5.1.1/Bulle-5.1.1.zip' },
-    notes: `**Corrigé**
-- Avec une musique en lecture, Bulle prenait environ 15 % du processeur en permanence, même centre de contrôle fermé. Les barres animées sont maintenant confiées à la carte graphique.
-- Une app de musique fermée pendant la lecture n'est plus affichée comme « en lecture ».
+    version: '6.0', date: '2026-12-29T07:14:52Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v6.0',
+    dmg: { nom: 'Bulle-6.0.dmg', taille: 8116179, sha: 'b90b503606298a58a8f8ee1509cc257bcbc32a59c7dfd9bed580e82cdfcb553e',
+      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0/Bulle-6.0.dmg' },
+    zip: { nom: 'Bulle-6.0.zip', taille: 8227405, sha: 'f3814cec093f2bbc629db0833cabb5ccb479bd0ef1aa52af04f16de3f3000242',
+      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0/Bulle-6.0.zip' },
+    notes: `Sept nouveautés, toutes à lancer soi-même, et une Bulle plus rapide et plus légère.
+
+**Nouveau**
+- **Texte sélectionné** : ⌃⌥A dans n'importe quelle app ouvre une fenêtre d'actions (calculer, convertir un tableau, typographie, anonymiser, expliquer).
+- **Atelier PDF** : tape « Atelier PDF » dans la recherche, ou fais un clic droit sur un PDF. L'original ne change pas.
+- **Pont avec mon téléphone** : échange fichiers et textes avec un iPhone ou un Android sur le même Wi-Fi, sans rien installer. L'échange n'est pas chiffré, évite les Wi-Fi publics.
+- **Énergie et mesures** : fichiers \`.csv\` tracés et analysés, simulateur solaire, air humide, diagramme de Sankey.
+- **Oral** : répéter une soutenance avec le temps de chaque diapo, et notes reliées au son d'un cours.
+- **Code et disque** : ports, JSON, expressions régulières, branches Git, carte du disque.
+- **Son et fenêtres** : volume par app sur son icône, tiroir, fenêtres remises à leur place quand un écran revient, raccourcis en conflit signalés.
+
+**Recherche**
+- Elle trouve les apps sous tous leurs noms, en français et en anglais, même avec une faute : « settings » trouve Réglages Système.
+- Elle répond en 2,9 ms par lettre au lieu de 6,5.
+
+**Plus léger**
+- Le dock s'affiche en 0,16 s au lieu de 0,46 s.
+- Il prend 84 Mo de mémoire au lieu de 113.
+- L'app pèse 17 Mo au lieu de 34.
+
+**Corrigé**
+- La mémoire grossissait à chaque passage de la souris sur le dock (469 Mo au bout de 34 heures avec la 5.1.1).
+- Un défaut rare pouvait faire quitter Bulle toute seule.
+
+**Pas encore essayé en conditions réelles** : le pont avec un vrai téléphone, le micro, un second écran, Keynote, Touch ID et le volume par app.
 
 **Installer** : clic droit sur le dock, « Chercher une mise à jour… ». Sinon, télécharge le fichier DMG ci-dessous.
 
