@@ -14,39 +14,22 @@ const NOMS = {
   }),
 };
 
-/** Valeurs lues sur GitHub le 29 décembre 2026, affichées quand GitHub ne répond pas. */
+/** Valeurs lues sur GitHub le 30 décembre 2026, affichées quand GitHub ne répond pas. */
 export const SECOURS = {
   mac: {
-    version: '6.0', date: '2026-12-29T07:14:52Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v6.0',
-    dmg: { nom: 'Bulle-6.0.dmg', taille: 8116179, sha: 'b90b503606298a58a8f8ee1509cc257bcbc32a59c7dfd9bed580e82cdfcb553e',
-      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0/Bulle-6.0.dmg' },
-    zip: { nom: 'Bulle-6.0.zip', taille: 8227405, sha: 'f3814cec093f2bbc629db0833cabb5ccb479bd0ef1aa52af04f16de3f3000242',
-      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0/Bulle-6.0.zip' },
-    notes: `Sept nouveautés, toutes à lancer soi-même, et une Bulle plus rapide et plus légère.
-
-**Nouveau**
-- **Texte sélectionné** : ⌃⌥A dans n'importe quelle app ouvre une fenêtre d'actions (calculer, convertir un tableau, typographie, anonymiser, expliquer).
-- **Atelier PDF** : tape « Atelier PDF » dans la recherche, ou fais un clic droit sur un PDF. L'original ne change pas.
-- **Pont avec mon téléphone** : échange fichiers et textes avec un iPhone ou un Android sur le même Wi-Fi, sans rien installer. L'échange n'est pas chiffré, évite les Wi-Fi publics.
-- **Énergie et mesures** : fichiers \`.csv\` tracés et analysés, simulateur solaire, air humide, diagramme de Sankey.
-- **Oral** : répéter une soutenance avec le temps de chaque diapo, et notes reliées au son d'un cours.
-- **Code et disque** : ports, JSON, expressions régulières, branches Git, carte du disque.
-- **Son et fenêtres** : volume par app sur son icône, tiroir, fenêtres remises à leur place quand un écran revient, raccourcis en conflit signalés.
-
-**Recherche**
-- Elle trouve les apps sous tous leurs noms, en français et en anglais, même avec une faute : « settings » trouve Réglages Système.
-- Elle répond en 2,9 ms par lettre au lieu de 6,5.
-
-**Plus léger**
-- Le dock s'affiche en 0,16 s au lieu de 0,46 s.
-- Il prend 84 Mo de mémoire au lieu de 113.
-- L'app pèse 17 Mo au lieu de 34.
+    version: '6.0.1', date: '2026-12-29T21:57:22Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v6.0.1',
+    dmg: { nom: 'Bulle-6.0.1.dmg', taille: 8115157, sha: 'd5c5c370916da84c332f0d3ef1c49722b8fe41b231896a97d7661026b021a26c',
+      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0.1/Bulle-6.0.1.dmg' },
+    zip: { nom: 'Bulle-6.0.1.zip', taille: 8227076, sha: 'fa1c484d2d102bb5c1b3e41458ae263b71409b485d604c3c4ecfd36b08fb19f4',
+      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0.1/Bulle-6.0.1.zip' },
+    notes: `Une correction de mémoire, sans nouvelle fonction.
 
 **Corrigé**
-- La mémoire grossissait à chaque passage de la souris sur le dock (469 Mo au bout de 34 heures avec la 5.1.1).
-- Un défaut rare pouvait faire quitter Bulle toute seule.
+- Quand un écran était branché, débranché ou réglé, d'anciens docks pouvaient rester en mémoire jusqu'à la fermeture de Bulle. Ils sont maintenant libérés en entier.
 
-**Pas encore essayé en conditions réelles** : le pont avec un vrai téléphone, le micro, un second écran, Keynote, Touch ID et le volume par app.
+**Mesuré sur un Mac avec deux écrans**
+- 133 Mo après presque 7 heures, contre 196 Mo après 5 h 24 avec la 6.0. L'usage n'était pas exactement le même pendant les deux relevés.
+- 2 docks en mémoire au lieu de 4.
 
 **Installer** : clic droit sur le dock, « Chercher une mise à jour… ». Sinon, télécharge le fichier DMG ci-dessous.
 
