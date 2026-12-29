@@ -107,7 +107,12 @@ extension TestsPDF {
         PDFDocument(url: u)?.write(to: shut, withOptions: [.userPasswordOption: "essai", .ownerPasswordOption: "maitre"])
         Tests.same((try? HiddenData.clean(shut)) == nil, true, "PDF protégé : refusé sans mot de passe")
         let under = ((try? HiddenData.look(shut, "maitre")) ?? []).map(\.name)
-        Tests.same(["Notes XMP", "Fichiers joints", "Programmes"].filter { !under.contains($0) }, [], "PDF protégé : données vues avec le mot de passe")
+        // Le fichier d'essai est réécrit par macOS, qui peut en perdre une partie : on attend ce qui reste dans la même copie sans mot de passe.
+        let open = dir.appending(path: "ouvert.pdf")
+        PDFDocument(url: u)?.write(to: open)
+        let left = ((try? HiddenData.look(open)) ?? []).map(\.name)
+        Tests.same(left.contains("Fichiers joints"), true, "PDF réécrit : données encore là")
+        Tests.same(["Notes XMP", "Fichiers joints", "Programmes"].filter { left.contains($0) && !under.contains($0) }, [], "PDF protégé : données vues avec le mot de passe")
         let bare = try? HiddenData.clean(shut, "maitre")
         Tests.same(bare.flatMap { PDFDocument(url: $0.url)?.isLocked }, false, "PDF protégé nettoyé : plus de mot de passe")
         Tests.same(bare?.left, [], "PDF protégé nettoyé : relu sans rien")

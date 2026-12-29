@@ -130,9 +130,10 @@ enum TestsText {
         only("a@b, 2 @ 3, x@y.z", "a@b, 2 @ 3, x@y.z", "faux e-mails"); only("a4:83:e7:12:34:56", "[IP]", "adresse matérielle");
         only("+33 6 12 34 56 78 ; 12,5 kWh en 2026", "[TÉL] ; 12,5 kWh en 2026", "téléphone international")
         only("cd '\(user)/Mes cours/TP 1' && ls", "cd '[CHEMIN]' && ls", "chemin entre guillemets"); Tests.same(TextMask.find("").count, 0, "texte vide")
-        Tests.same(
+        // Le modèle français des noms de personnes manque sur les Mac virtuels de GitHub.
+        if !Tests.virtual { Tests.same(
             TextMask.find("Réunion avec Marie Curie et Albert Einstein à Paris.").filter { $0.kind == .name }.map(\.text),
-            ["Marie Curie", "Albert Einstein"], "noms de personnes")
+            ["Marie Curie", "Albert Einstein"], "noms de personnes") }
         Tests.same(TextMask.summary(h).contains("lea"), false, "le résumé ne montre rien de privé")
     }
 

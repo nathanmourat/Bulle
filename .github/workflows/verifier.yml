@@ -16,4 +16,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: Outils/analyse.sh
       - run: ./build.sh vite
-      - run: build/Bulle.app/Contents/MacOS/Bulle --tests
+      # Les essais attendent les phrases françaises, et ce Mac est en anglais.
+      - run: build/Bulle.app/Contents/MacOS/Bulle --tests -AppleLanguages '(fr)'

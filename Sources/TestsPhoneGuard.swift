@@ -173,7 +173,7 @@ extension TestsPhone {
         var got = 0, buf = [UInt8](repeating: 0, count: 200_000)
         let t = Date()
         // Environ 10 Mo par seconde, sans pause : quatre secondes pour tout lire, plus de deux fois le délai.
-        while Date().timeIntervalSince(t) < 12 {
+        while Date().timeIntervalSince(t) < (Tests.virtual ? 40 : 12) {
             let n = recv(down, &buf, buf.count, MSG_DONTWAIT)
             if n > 0 { got += n } else if n == 0 || errno != EAGAIN { break }
             _ = wait(0.02) { false }

@@ -188,7 +188,14 @@ extension Tests {
         let safe = FileManager.default.temporaryDirectory.appending(path: "bulle-cle-essai-\(getpid())"), copy = safe.appending(path: "copie.dmg"), fake = safe.appending(path: "signature")
         try? FileManager.default.removeItem(at: safe); try? FileManager.default.createDirectory(at: fake, withIntermediateDirectories: true)
         try? Data("contenu secret d'essai".utf8).write(to: fake.appending(path: "a")); try? Data([1, 2, 3]).write(to: fake.appending(path: "b"))
-        same(KeyBackup.make(fake, to: copy, "motdepasse-essai"), nil, "copie de la clé")
+        var made = KeyBackup.make(fake, to: copy, "motdepasse-essai")
+        // Un Mac virtuel refuse parfois d'ouvrir une image disque tout juste écrite.
+        for _ in 0..<3 where virtual && made != nil {
+            try? FileManager.default.removeItem(at: copy)
+            Thread.sleep(forTimeInterval: 2)
+            made = KeyBackup.make(fake, to: copy, "motdepasse-essai")
+        }
+        same(made, nil, "copie de la clé")
         same((try? Data(contentsOf: copy))?.range(of: Data("contenu secret".utf8)) == nil, true, "copie illisible sans mot de passe"); try? FileManager.default.removeItem(at: safe)
         // Mémoire suivie sur plusieurs heures.
         func day(_ slope: Double, _ hours: Int) -> [HealthPoint] { (0..<hours * 6).map { HealthPoint(t: Double($0) * 600, memory: 100 + slope * Double($0) / 144 + Double($0 % 3), cpu: 1) } }

@@ -268,7 +268,7 @@ enum TestsEnergyData {
         let t0 = Date(), t = CSVRead.read(Data(b)), s = Date().timeIntervalSince(t0)
         Tests.same(t?.rows, 200_000, "200 000 lignes lues")
         Tests.same(t?.columns.count, 3, "200 000 lignes : colonnes")
-        Tests.same(s < 2, true, "200 000 lignes en \(Fmt.n(s, 3)) s")
+        Tests.same(s < (Tests.virtual ? 10 : 2), true, "200 000 lignes en \(Fmt.n(s, 3)) s")
         guard CommandLine.arguments.contains("--detail"), let t else { return }
         print("lecture de 200 000 lignes (\(Fmt.bytes(Double(b.count)))) : \(Fmt.n(s, 3)) s")
         var marks = [Date()]

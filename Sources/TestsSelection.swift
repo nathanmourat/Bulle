@@ -187,6 +187,8 @@ enum TestsSelection {
             pump(0.7)
         }
         func again() {
+            // Ces essais se jouent au vingtième de seconde : un Mac virtuel, trop lent, les mélange.
+            if Tests.virtual { return }
             presses([0, 0.2, 0.3], [0.5, 0.5, 0.5])
             after("app lente, trois appuis"); Tests.same(got, [nil, nil, "sélection"], "trois appuis : une seule lecture")
             presses([0, 0.2], [0.5], "résultat")

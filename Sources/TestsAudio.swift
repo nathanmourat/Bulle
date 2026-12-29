@@ -266,7 +266,7 @@ enum TestsAudio {
             Tests.same(TestsCode.until(20) { t.idle }, true, "200 000 lignes écrites tiroir replié")
             Tests.same(t.text.contains("fin-42"), false, "toujours rien à l'écran")
             t.watched = true
-            Tests.same(TestsCode.until { t.text.contains("\n199999\n200000\nfin-42\n") }, true, "la fin du texte est là dès l'ouverture")
+            Tests.same(TestsCode.until(Tests.virtual ? 30 : 6) { t.text.contains("\n199999\n200000\nfin-42\n") }, true, "la fin du texte est là dès l'ouverture")
             Tests.same(t.text.split(separator: "\n").count <= TermScreen.maxLines, true, "mémoire bornée")
             // Au plus un affichage toutes les 50 ms.
             var count = 0
