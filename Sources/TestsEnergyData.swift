@@ -183,9 +183,11 @@ enum TestsEnergyData {
         Tests.same(DataMath.spread([3, 3, 3])?.bars.count, 1, "valeurs toutes égales")
         Tests.same(DataMath.spread([]) == nil, true, "aucune valeur")
         // Un seul point haut parmi 100 000 : la courbe réduite le garde.
-        let n = 100_000,
-            peak = DataTrack(t: (0..<n).map(Double.init), y: (0..<n).map { $0 == 43_210 ? 50 : $0 == 77_777 ? -30 : sin(Double($0) / 900) }, step: 1),
-            r = DataMath.reduce(peak, 0, Double(n))
+        let n = 100_000, times: [Double] = (0..<n).map { Double($0) }
+        var wave: [Double] = times.map { sin($0 / 900) }
+        wave[43_210] = 50
+        wave[77_777] = -30
+        let peak = DataTrack(t: times, y: wave, step: 1), r = DataMath.reduce(peak, 0, Double(n))
         Tests.same(r.count < 2300, true, "courbe réduite : \(r.count) points")
         Tests.same(r.contains { $0.x == 43_210 && $0.y == 50 } && r.contains { $0.x == 77_777 && $0.y == -30 }, true, "pics gardés")
         Tests.same(FigureAxis(low: 0, high: 1).ticks(5).map(\.text), ["0", "0,2", "0,4", "0,6", "0,8", "1,0"], "graduations")

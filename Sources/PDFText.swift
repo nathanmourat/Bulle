@@ -144,9 +144,10 @@ enum PDFTable {
         let gaps = zip(lines, lines.dropFirst()).map { mid($0) - mid($1) }.sorted(),
             step = max(high * 1.2, gaps.isEmpty ? high : gaps[gaps.count / 2])
         var best: [[Piece]] = [], now: [[Piece]] = []
+        func size(_ l: [[Piece]]) -> Int { l.reduce(0) { $0 + $1.count } }
         func close() {
             while let e = now.last, e.count < 2 { now.removeLast() }
-            if now.map(\.count).reduce(0, +) > best.map(\.count).reduce(0, +) { best = now }
+            if size(now) > size(best) { best = now }
             now = []
         }
         for l in lines {

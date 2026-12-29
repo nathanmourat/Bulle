@@ -81,7 +81,10 @@ struct QualityView: View {
         }.frame(maxWidth: .infinity, alignment: .leading) }
     }
     private func hours() -> [(Int, Double)] {
-        Dictionary(grouping: q.list) { Calendar.current.component(.hour, from: Date(timeIntervalSince1970: $0.t)) }.map { ($0.key, $0.value.map(Quality.score).reduce(0, +) / Double($0.value.count)) }
-            .sorted { $0.0 < $1.0 }
+        let byHour: [Int: [LinkPoint]] = Dictionary(grouping: q.list) { Calendar.current.component(.hour, from: Date(timeIntervalSince1970: $0.t)) }
+        return byHour.keys.sorted().map { h -> (Int, Double) in
+            let l = byHour[h] ?? [], sum: Double = l.reduce(0) { $0 + Quality.score($1) }
+            return (h, sum / Double(l.count))
+        }
     }
 }

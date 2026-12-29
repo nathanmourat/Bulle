@@ -171,7 +171,10 @@ extension Tests {
 
             same([Quality.score(LinkPoint(ms: 20)), Quality.score(LinkPoint(ms: 20, loss: 100))], [100, 0], "note de la connexion")
             var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
-            let links = (0..<24).flatMap { h in (0..<4).map { LinkPoint(t: Double(h * 3600 + $0 * 300), ms: [18, 19, 22].contains(h) ? 260 : 25, box: 4) } }, bad = Quality.hard(links, cal: utc)
+            let links: [LinkPoint] = (0..<96).map { (k: Int) -> LinkPoint in
+                let h = k / 4, slow = h == 18 || h == 19 || h == 22
+                return LinkPoint(t: Double(h * 3600 + k % 4 * 300), ms: slow ? 260 : 25, box: 4)
+            }, bad = Quality.hard(links, cal: utc)
             same(bad.map { [$0.from, $0.to] }, [[18, 20], [22, 23]], "heures difficiles réunies"); same(Quality.cause(links)?.contains("opérateur"), true, "gêne qui vient de l'opérateur")
             same(Quality.cause(links.map { var x = $0; x.box = 90; return x })?.contains("Wi-Fi est en cause"), true, "gêne qui vient du Wi-Fi")
 

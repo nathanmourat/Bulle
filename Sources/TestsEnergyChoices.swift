@@ -126,7 +126,8 @@ enum TestsEnergyChoices {
         }
         Tests.same(guess("Consommation", "kWh", [300, 310, 320, 330]).unit, .kwh, "quatre mois qui montent ne font pas un index")
         Tests.same(guess("Énergie", "kWh", Array(repeating: 2, count: 150) + Array(repeating: 3, count: 150)).unit, .kwh, "deux paliers ne font pas un index")
-        Tests.same(guess("Compteur", "kWh", (0..<300).map { $0 < 150 ? 1000 + Double($0) : Double($0) }).unit, .indexKwh, "compteur remplacé : toujours un index")
+        let swapped: [Double] = (0..<300).map { (k: Int) -> Double in k < 150 ? Double(1000 + k) : Double(k) }
+        Tests.same(guess("Compteur", "kWh", swapped).unit, .indexKwh, "compteur remplacé : toujours un index")
         func column(_ l: [(String, String)]) -> String? {
             var t = CSVTable()
             t.columns = l.map { .init(name: $0.0, unit: $0.1, values: [3, 1, 2]) }
