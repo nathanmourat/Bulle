@@ -14,22 +14,30 @@ const NOMS = {
   }),
 };
 
-/** Valeurs lues sur GitHub le 30 décembre 2026, affichées quand GitHub ne répond pas. */
+/** Valeurs lues sur GitHub le 31 décembre 2026, affichées quand GitHub ne répond pas. */
 export const SECOURS = {
   mac: {
-    version: '6.0.1', date: '2026-12-29T21:57:22Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v6.0.1',
-    dmg: { nom: 'Bulle-6.0.1.dmg', taille: 8115157, sha: 'd5c5c370916da84c332f0d3ef1c49722b8fe41b231896a97d7661026b021a26c',
-      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0.1/Bulle-6.0.1.dmg' },
-    zip: { nom: 'Bulle-6.0.1.zip', taille: 8227076, sha: 'fa1c484d2d102bb5c1b3e41458ae263b71409b485d604c3c4ecfd36b08fb19f4',
-      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0.1/Bulle-6.0.1.zip' },
-    notes: `Une correction de mémoire, sans nouvelle fonction.
+    version: '6.0.2', date: '2026-12-30T21:50:10Z', page: 'https://github.com/nathanmourat/Bulle/releases/tag/v6.0.2',
+    dmg: { nom: 'Bulle-6.0.2.dmg', taille: 8206966, sha: '73ed7e1380ff4a0830df1c4dc910b624b9264cd23e666c829b78402a6dff1cea',
+      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0.2/Bulle-6.0.2.dmg' },
+    zip: { nom: 'Bulle-6.0.2.zip', taille: 8314059, sha: 'cc208abb1788a99cd446fb75c1b76e924e96d010bf6260585c6898aff8abc65c',
+      url: 'https://github.com/nathanmourat/Bulle/releases/download/v6.0.2/Bulle-6.0.2.zip' },
+    notes: `Une version née des premiers retours d'utilisateurs.
+
+**Nouveau**
+- **Corbeille** : un clic sur son icône montre les fichiers. Chacun se remet sur le bureau ou dans le dossier de ton choix.
+- **Premier lancement** : l'accueil propose de ranger Bulle dans Applications, de l'ouvrir avec le Mac, et prévient quand elle recouvre le Dock d'Apple.
+- **Mode Complément, en option** : le Dock d'Apple reste, et Bulle devient une pastille à côté qui ouvre ses outils. À choisir dans Réglages > Apparence > Mode. Bulle reste un dock complet par défaut.
 
 **Corrigé**
-- Quand un écran était branché, débranché ou réglé, d'anciens docks pouvaient rester en mémoire jusqu'à la fermeture de Bulle. Ils sont maintenant libérés en entier.
+- Chaque ouverture de la recherche ou du presse-papiers gardait environ 0,5 Mo en mémoire, jamais rendu. C'est maintenant 4 à 35 Ko selon les mesures.
 
-**Mesuré sur un Mac avec deux écrans**
-- 133 Mo après presque 7 heures, contre 196 Mo après 5 h 24 avec la 6.0. L'usage n'était pas exactement le même pendant les deux relevés.
-- 2 docks en mémoire au lieu de 4.
+**Pas encore essayé en conditions réelles**
+- La pastille à côté d'un Dock d'Apple affiché : les essais utilisent un faux Dock.
+- Le rangement automatique depuis le dossier Téléchargements.
+- La mémoire sur une journée entière.
+
+**Licence** : le code de Bulle est maintenant libre, sous GNU GPL v3.
 
 **Installer** : clic droit sur le dock, « Chercher une mise à jour… ». Sinon, télécharge le fichier DMG ci-dessous.
 
