@@ -26,7 +26,7 @@ Name: bulle
 Version: $V
 Release: 1
 Summary: Dock, recherche, taches et widgets
-License: LicenseRef-Aucune
+License: GPL-3.0-only
 URL: https://github.com/nathanmourat/Bulle
 AutoReqProv: no
 Requires: glibc >= 2.35, libX11, libX11-xcb, libXcursor, libXi, libxkbcommon, libxkbcommon-x11, libglvnd-glx, fontconfig
