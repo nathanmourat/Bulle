@@ -1,6 +1,6 @@
 # Réglages et commandes de Bulle
 
-Fait par `Bulle --catalogue` (version d'essai). 506 réglages, 430 commandes de recherche.
+Fait par `Bulle --catalogue` (version d'essai). 506 réglages, 431 commandes de recherche.
 
 ## Réglages
 
@@ -639,6 +639,7 @@ Fait par `Bulle --catalogue` (version d'essai). 506 réglages, 430 commandes de 
 - Ouvrir un paquet Anki…
 - Créer un paquet Anki…
 - Formulaire
+- Dock complet ou complément du Dock d'Apple
 - Dock au clavier
 - Mini-dock sous le curseur
 - Annuler le dernier changement du dock
@@ -652,7 +653,7 @@ Fait par `Bulle --catalogue` (version d'essai). 506 réglages, 430 commandes de 
 - Ranger le bureau par type…
 - Ranger Téléchargements par type…
 - Téléchargements jamais ouverts
-- Reprendre un fichier dans la corbeille…
+- Ouvrir la corbeille
 - Vider l'étagère
 - Ajouter un dossier intelligent…
 - Ajouter au dock…

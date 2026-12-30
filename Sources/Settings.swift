@@ -96,11 +96,20 @@ private struct LookTab: View {
     var body: some View {
         Form {
             Section("Dock") {
-                Picker("Position", selection: $p.edge) { ForEach(Edge.allCases, id: \.self) { Text(tr($0.name)) } }
-                slider("Taille des icônes", $p.iconSize, 30...72, "\(Int(p.iconSize)) pt")
-                slider("Force de la loupe", $p.magnify, 0...1, p.magnify < 0.01 ? "Aucune" : "+\(Int((p.magnify * 100).rounded())) %")
-                slider("Espacement", $p.gap, 0...24, "\(Int(p.gap)) pt")
-                slider("Arrondi", $p.radius, 6...40, "\(Int(p.radius)) pt")
+                Picker(selection: $p.companion) {
+                    Text(tr("Dock complet")).tag(false)
+                    Text(tr("Complément du Dock d'Apple")).tag(true)
+                } label: {
+                    Text(tr("Mode"))
+                    if p.companion { Text(tr("Le Dock d'Apple reste en place. Une pastille à côté ouvre les outils de Bulle. Tes apps et tes réglages sont gardés pour le dock complet.")).font(.caption).foregroundStyle(.secondary) }
+                }
+                Group {
+                    Picker("Position", selection: $p.edge) { ForEach(Edge.allCases, id: \.self) { Text(tr($0.name)) } }
+                    slider("Taille des icônes", $p.iconSize, 30...72, "\(Int(p.iconSize)) pt")
+                    slider("Force de la loupe", $p.magnify, 0...1, p.magnify < 0.01 ? "Aucune" : "+\(Int((p.magnify * 100).rounded())) %")
+                    slider("Espacement", $p.gap, 0...24, "\(Int(p.gap)) pt")
+                    slider("Arrondi", $p.radius, 6...40, "\(Int(p.radius)) pt")
+                }.disabled(p.companion)
                 slider("Ombre", $p.shadow, 0...0.8, "\(Int((p.shadow * 100).rounded())) %")
             }
             Section("Verre") {

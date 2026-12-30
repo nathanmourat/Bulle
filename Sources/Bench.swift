@@ -392,7 +392,7 @@ enum Clicks {
         work()
         files()
         if Brain.ready { assistant() }
-        for f in [TestsSelection.clicks, TestsPDF.clicks, TestsPhone.clicks, TestsEnergy.clicks, TestsOral.clicks, TestsCode.clicks, TestsAudio.clicks] { f() }
+        for f in [TestsSelection.clicks, TestsPDF.clicks, TestsPhone.clicks, TestsEnergy.clicks, TestsOral.clicks, TestsCode.clicks, TestsAudio.clicks, TestsArrival.clicks, TestsCompanion.clicks] { f() }
         sweep()
         print("\(good)/\(good + bad) essais de clics réussis")
         exit(bad == 0 ? 0 : 1)

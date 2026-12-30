@@ -7,6 +7,8 @@ final class DockController: NSObject {
     let edge: Edge
     let model: DockModel
     let hover = DockHover()
+    /// Mode « Complément » : une pastille à la place du dock.
+    let compact: Bool
     private(set) var panel: GlassPanel!
     private var link: CADisplayLink?
     private var hovering = false
@@ -26,10 +28,11 @@ final class DockController: NSObject {
     var allowed = true, covered = false
     private var edgeSince: Date?
 
-    init(screen: NSScreen, second: UUID? = nil, onLauncher: @escaping (DockController) -> Void, onStatus: @escaping (DockController, ControlModel.Page) -> Void,
+    init(screen: NSScreen, second: UUID? = nil, onTools: ((DockController) -> Void)? = nil, onLauncher: @escaping (DockController) -> Void, onStatus: @escaping (DockController, ControlModel.Page) -> Void,
          onFolder: @escaping (DockController, Int) -> Void, onMenu: @escaping (DockController, DockTarget, NSEvent) -> Void) {
         self.screen = screen
-        edge =
+        compact = onTools != nil
+        edge = compact ? Companion.seen.look.edge :
             optPairs("scr.edges").first { LauncherModel.fold($0.0) == LauncherModel.fold(screen.localizedName) }.map { p in
                 let v = LauncherModel.fold(p.1); return v.contains("gauche") ? .left : v.contains("droit") ? .right : .bottom
             } ?? Prefs.shared.edge
@@ -51,6 +54,15 @@ final class DockController: NSObject {
         launch = { [weak self] in if let self { onLauncher(self) } }
         folder = { [weak self] i in if let self { onFolder(self, i) } }
         let level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.dockWindow)) + 1)
+        if let onTools {
+            pill = Companion.spot(f, Companion.free(screen), Companion.seen)
+            panel = GlassPanel(pill.insetBy(dx: -Self.halo, dy: -Self.halo), level: level, root: PillView(hover: hover, size: pill.width) { [weak self] in if let self { onTools(self) } })
+            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
+            panel.ignoresMouseEvents = true
+            panel.onRightClick = { [weak self] e in if let self { onMenu(self, .bar, e) } }
+            panel.orderFrontRegardless()
+            return
+        }
         let view = DockView(model: model, hover: hover, edge: edge, onLauncher: { [weak self] in if let self { onLauncher(self) } }, onStatus: { [weak self] p in if let self { onStatus(self, p) } },
                             onFolder: { [weak self] i in if let self { onFolder(self, i) } })
         panel = GlassPanel(frame, level: level, root: DockFrame(edge: edge, size: CGSize(width: hover.length, height: Self.depth), dock: view))
@@ -61,6 +73,41 @@ final class DockController: NSObject {
         panel.onScroll = { [weak self] in self?.scroll($0) }
         panel.orderFrontRegardless()
     }
+
+    // MARK: Pastille
+
+    private static let halo: CGFloat = 14           // place de l'ombre et du léger agrandissement
+    private var pill = NSRect.zero
+    /// Suit le Dock d'Apple. Faux si la taille change : la pastille est alors à refaire.
+    func settle() -> Bool {
+        let r = Companion.spot(screen.frame, Companion.free(screen), Companion.seen)
+        guard abs(r.width - pill.width) < 0.5 else { return false }
+        if r != pill { pill = r; panel.setFrame(r.insetBy(dx: -Self.halo, dy: -Self.halo), display: true) }
+        return true
+    }
+    /// Autour de la pastille, tout reste au Dock d'Apple : seuls les clics posés sur elle sont pris.
+    private func pillMoved(_ p: NSPoint) {
+        let f = screen.frame
+        let shore = switch edge {
+        case .bottom: NSRect(x: pill.minX, y: f.minY, width: pill.width, height: pill.minY - f.minY)
+        case .left: NSRect(x: f.minX, y: pill.minY, width: pill.minX - f.minX, height: pill.height)
+        case .right: NSRect(x: pill.maxX, y: pill.minY, width: f.maxX - pill.maxX, height: pill.height)
+        }
+        let atEdge = switch edge {
+        case .bottom: abs(p.y - f.minY) <= 3 && pill.minX...pill.maxX ~= p.x
+        case .left: abs(p.x - f.minX) <= 3 && pill.minY...pill.maxY ~= p.y
+        case .right: abs(p.x - f.maxX) <= 3 && pill.minY...pill.maxY ~= p.y
+        }
+        if atEdge, !hover.visible, !(covered && opt("dock.noFull")) { setVisible(true) }
+        let on = hover.visible && pill.contains(p), near = on || hover.visible && (atEdge || shore.contains(p))
+        if near { revealUntil = Date().addingTimeInterval(max(0.8, optN("dock.linger"))) }
+        if panel.ignoresMouseEvents == on { panel.ignoresMouseEvents = !on }
+        guard hovering != on else { return }
+        hovering = on
+        withAnimation(Motion.spring(0.25)) { hover.amp = on ? 1 : 0 }
+        if !on { DispatchQueue.main.asyncAfter(deadline: .now() + max(0.8, optN("dock.linger")) + 0.1) { [weak self] in self?.recheck() } }
+    }
+
     /// Dessine et montre tout de suite, sans attendre la fin du tour de boucle.
     func draw() {
         panel.contentView?.layoutSubtreeIfNeeded()
@@ -123,6 +170,7 @@ final class DockController: NSObject {
 
     /// Rectangle du dock au repos, en coordonnées écran.
     var restRect: NSRect {
+        if compact { return pill }
         let l = layout, f = panel.frame, depth = l.height + DockLayout.bottom
         return switch edge {
         case .bottom: NSRect(x: f.midX - l.baseLength / 2 + hover.shift, y: f.minY + hover.lift, width: l.baseLength, height: depth)
@@ -174,6 +222,7 @@ final class DockController: NSObject {
     func mouseMoved() {
         guard !DockKeyboard.active, allowed else { return }
         let p = NSEvent.mouseLocation
+        if compact { pillMoved(p); return }
         // Loin du bord et rien d'ouvert : il n'y a rien à calculer. C'est le cas de presque tous les mouvements.
         if !hovering, !panel.frame.insetBy(dx: -4, dy: -4).contains(p) { edgeSince = nil; return }
         let f = screen.frame, rest = restRect
@@ -258,7 +307,7 @@ final class DockController: NSObject {
     func previewNow(_ i: Int) { if let a = model.apps[safe: i - 1], a.kind == .app { hoveredApp = a.id; onHover(a) } }
     func activate(_ i: Int) {
         let f = i - 1 - model.apps.count
-        if i == 0 { launch() } else if f < 0 { let a = model.apps[i - 1]; if a.kind == .group { folder(i) } else if a.kind != .separator { model.click(a) } } else if f < model.folders.count { folder(i) } else { Trash.shared.open() }
+        if i == 0 { launch() } else if f < 0 { let a = model.apps[i - 1]; if a.kind == .group { folder(i) } else if a.kind != .separator { model.click(a) } } else if f < model.folders.count { folder(i) } else { TrashView.show() }
     }
     private var launch: () -> Void = {}, folder: (Int) -> Void = { _ in }
 

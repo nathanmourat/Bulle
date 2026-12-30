@@ -67,12 +67,12 @@ enum Backups {
 }
 enum Relaunch {
     /// Écrit tout, laisse `change` modifier les fichiers, puis sort sans que rien ne réécrive derrière.
-    static func quietly(_ change: () -> Void = {}, open: Bool = true) {
+    static func quietly(_ change: () -> Void = {}, open: Bool = true, at app: String = Bundle.main.bundlePath) {
         Note.shared.flush(); Flush.now(); Hooks.onQuit.forEach { $0() }; Watchdog.stop()
         change(); UserDefaults.standard.synchronize()
         if open {
             let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh")
-            p.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$2\"", "bulle", "\(ProcessInfo.processInfo.processIdentifier)", Bundle.main.bundlePath]
+            p.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$2\"", "bulle", "\(ProcessInfo.processInfo.processIdentifier)", app]
             try? p.run()
         }
         exit(0)
@@ -107,7 +107,7 @@ enum Versions {
         let v = version(u); return v == wanted && newer(v, than: now) ? nil : "Refusé : le fichier contient Bulle \(v), pas la \(wanted) annoncée"
     }
     /// Lu dans le fichier : Bundle garde en mémoire une app déjà ouverte au même endroit.
-    private static func version(_ u: URL) -> String { NSDictionary(contentsOf: u.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String ?? "?" }
+    static func version(_ u: URL) -> String { NSDictionary(contentsOf: u.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String ?? "?" }
     /// Remplace Bulle par une copie déjà vérifiée et relance ; la version actuelle est gardée de côté. Renvoie la raison d'un échec.
     static func swap(_ u: URL, then: () -> Void = {}) -> String? {
         let me = Bundle.main.bundleURL, fm = FileManager.default
@@ -405,9 +405,16 @@ struct Welcome: View {
         "Location": ("macOS cache le nom des réseaux Wi-Fi sans elle.", "tout le reste, avec le Wi-Fi sans son nom"),
         "Calendar": ("« Réunion dans 12 min » s'affiche à côté de l'heure.", "tout sauf l'agenda"), "Reminders": ("Coche tes rappels du jour depuis le centre de contrôle.", "tout sauf les rappels"),
         "Pasteboard": ("Retrouve ce que tu as copié il y a une heure.", "tout sauf l'historique des copies")]
-    static func show() { UserDefaults.standard.set(true, forKey: "accueilVu"); Permissions.shared.refresh(); ToolWindow.show("Bienvenue dans Bulle", CGSize(width: 540, height: 600)) { Welcome() } }
-    static func first() { let d = UserDefaults.standard; if !d.bool(forKey: "accueilVu"), d.object(forKey: "autorisationsVues") == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { show() } } }
+    static func show() { UserDefaults.standard.set(true, forKey: "accueilVu"); Permissions.shared.refresh(); ToolWindow.show("Bienvenue dans Bulle", CGSize(width: 560, height: 680)) { Welcome() } }
+    static func first() {
+        let d = UserDefaults.standard, back = d.bool(forKey: "accueilReprendre")
+        d.removeObject(forKey: "accueilReprendre")
+        if d.bool(forKey: "ouvertureARemettre") { d.removeObject(forKey: "ouvertureARemettre"); Login.set(true) }
+        if back || !d.bool(forKey: "accueilVu") && d.object(forKey: "autorisationsVues") == nil { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { show() } } else { Settle.offer() }
+    }
     var body: some View { VStack(alignment: .leading, spacing: 12) {
+        FirstSteps()
+        Divider()
         Text("Chaque autorisation est facultative. Donne seulement celles qui te servent, tu pourras changer d'avis.").font(.callout)
             ScrollView {
                 ForEach(p.rows) { r in

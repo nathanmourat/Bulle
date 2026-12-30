@@ -30,8 +30,13 @@ final class Trash: ObservableObject {
 
     func open() {
         NSWorkspace.shared.open(Self.folders[0], configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if error != nil { Run.script("tell application \"Finder\"\nactivate\nopen trash\nend tell") }
+            guard error != nil else { return }
+            Run.script("tell application \"Finder\"\nactivate\nopen trash\nreturn true\nend tell") { if $0 == nil { Self.refused() } }
         }
+    }
+    static func settings() { Run.settings("com.apple.preference.security?Privacy_Automation") }
+    private static func refused() {
+        if AskMore.confirm("Bulle n'a pas pu ouvrir la corbeille", "Autorise Bulle à contrôler le Finder dans Réglages Système > Confidentialité et sécurité > Automatisation.", ok: "Ouvrir les réglages") { settings() }
     }
 
     func add(_ urls: [URL]) {
@@ -43,7 +48,7 @@ final class Trash: ObservableObject {
         }
     }
 
-    func empty() {
+    func empty(then: @escaping () -> Void = {}) {
         Run.script("tell application \"Finder\" to count items of trash") { result in
             guard let count = result?.int32Value else {
                 Self.alert("Bulle n'a pas pu demander au Finder de vider la corbeille",
@@ -62,14 +67,14 @@ final class Trash: ObservableObject {
             a.addButton(withTitle: "Annuler").keyEquivalent = "\u{1b}"
             NSApp.activate()
             guard a.runModal() == .alertFirstButtonReturn else { return }
-            Run.script("with timeout of 3600 seconds\ntell application \"Finder\" to empty trash\nend timeout") { _ in self.refresh() }
+            Run.script("with timeout of 3600 seconds\ntell application \"Finder\" to empty trash\nend timeout") { _ in self.refresh(); then() }
         }
     }
 
     private static func alert(_ title: String, _ text: String) {
         let a = NSAlert()
-        a.messageText = title
-        a.informativeText = text
+        a.messageText = tr(title)
+        a.informativeText = tr(text)
         NSApp.activate()
         a.runModal()
     }

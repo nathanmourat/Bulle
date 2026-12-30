@@ -2,7 +2,7 @@
 <p align="center">Un dock en verre pour Mac : loupe liquide, recherche, centre de contrôle, fenêtres et outils de travail.<br>
 Écrit en Swift et SwiftUI, sans aucune dépendance.</p>
 
-<p align="center">Version 6.0.1 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
+<p align="center">Version 6.0.2 · macOS 26 ou plus récent · Mac Apple Silicon (Intel : compilé, non essayé) · français, anglais, espagnol</p>
 
 <p align="center"><img src="docs/images/dock.gif" alt="La loupe du dock suit le curseur" width="900"></p>
 
@@ -101,7 +101,11 @@ Puis, depuis le dossier du projet :
 
 Le script compile Bulle, ferme la version en cours, copie la nouvelle dans `~/Applications/Bulle.app`, vérifie sa signature et l'ouvre. Compter environ trente secondes.
 
-Pour que Bulle s'ouvre avec le Mac : icône à bulles dans la barre des menus, puis **Lancer à l'ouverture de session**.
+Pour que Bulle s'ouvre avec le Mac : icône à bulles dans la barre des menus, puis **Lancer à l'ouverture de session**. La fenêtre d'accueil le propose aussi.
+
+### Rouvrir Bulle après l'avoir quittée
+
+Tape « Bulle » dans Spotlight, ou ouvre-la depuis le dossier Applications. Si elle est restée dans Téléchargements ou dans l'image disque, l'accueil propose **Ranger…** : Bulle se copie dans Applications et se rouvre de là. L'ancienne copie reste où elle est, tu peux la jeter.
 
 ### Mises à jour
 
@@ -113,6 +117,29 @@ Bulle cherche une nouvelle version à l'ouverture, puis une fois par jour. S'il 
 - **Aucun compte** n'est demandé : Bulle lit les versions publiées ici.
 
 ## Premier lancement et autorisations
+
+La fenêtre d'accueil commence par trois réglages : ranger Bulle dans Applications, l'ouvrir avec le Mac, et n'avoir qu'un seul dock à la fois. Elle se rouvre avec « Accueil et autorisations » dans la recherche.
+
+### Et le Dock d'Apple ?
+
+Bulle ne le modifie jamais. S'ils sont sur le même bord, elle le recouvre. Deux solutions :
+
+- **Masquer celui d'Apple** : <kbd>⌥</kbd><kbd>⌘</kbd><kbd>D</kbd>. Le même raccourci le fait revenir. Une fois masqué, il peut encore sortir derrière Bulle quand la souris touche le bord.
+- **Mettre Bulle sur un côté** : **Réglages > Apparence > Position**, à gauche ou à droite.
+
+Bulle peut aussi le garder et le compléter, voir ci-dessous.
+
+### Garder le Dock d'Apple : le mode Complément
+
+Bulle est un dock complet. En option, elle se réduit à une pastille posée à côté du Dock d'Apple, qui ouvre une fenêtre avec seulement ce qu'il ne fait pas : recherche, centre de contrôle, presse-papiers, mini-terminal, atelier PDF, outils de cours et d'énergie.
+
+- **L'activer** : **Réglages > Apparence > Mode**, clic droit sur le dock, ou « complément » dans la recherche.
+- **Revenir au dock complet** : bouton **Dock complet** en bas de la fenêtre, ou les mêmes chemins. Les apps, le thème et les réglages n'ont pas bougé.
+- **Place de la pastille** : au bout du Dock d'Apple, à sa hauteur, et elle le suit s'il grandit ou change de bord. S'il n'y a pas la place, elle se met juste au-dessus. S'il est masqué, elle va dans le coin.
+- **Sans l'autorisation Accessibilité**, Bulle ne connaît pas la longueur du Dock d'Apple : la pastille reste dans le coin de l'écran.
+- Les raccourcis, les widgets et la barre d'état de Bulle marchent dans les deux modes. L'aperçu des fenêtres au survol et la loupe n'existent que dans le dock complet.
+
+macOS ne laisse aucune app ajouter un bouton dans le Dock d'Apple : la pastille est à côté, pas dedans.
 
 Bulle fonctionne sans aucune autorisation. Chacune débloque une partie précise :
 
@@ -146,6 +173,7 @@ L'état de chacune est dans **Réglages > Système**. Si une autorisation accord
 | Glisser une icône | la déplace ; hors du dock, la retire |
 | Déposer un fichier sur une app | l'ouvre avec cette app |
 | Déposer un fichier sur la corbeille | le met à la corbeille |
+| Clic sur la corbeille | montre ses fichiers, avec un bouton pour les ressortir |
 
 ### Organisation
 
@@ -155,6 +183,7 @@ L'état de chacune est dans **Réglages > Système**. Si une autorisation accord
 - **Un dock par écran** : chaque écran peut avoir son propre profil.
 - **Icônes personnelles** : remplace l'icône d'une app dans Bulle. L'app elle-même n'est pas touchée.
 - **Points** : un point par fenêtre ouverte, et la pastille rouge des notifications.
+- **Corbeille** : la liste de ses fichiers, avec une recherche. **Sur le bureau** ou **Ailleurs…** en ressort un. Sans l'accès complet au disque, Bulle passe par le Finder, et macOS te demande ton accord la première fois. Pour remettre un fichier à sa place d'origine : **Ouvrir dans le Finder**, clic droit sur le fichier, puis **Remettre**.
 - **Position** : en bas, à gauche ou à droite.
 - **Masquage** : jamais, quand une fenêtre recouvre le dock, ou toujours.
 - **Son sur les icônes** : une petite barre pour une app dont le volume a changé, un point orange pour celle qui utilise le micro. Les deux sont éteints au départ, dans **Réglages > Son et musique**.
@@ -380,7 +409,7 @@ En haut de **Réglages > Raccourcis**, Bulle signale une combinaison utilisée d
 
 | Onglet | Contenu |
 |---|---|
-| **Apparence** | position, taille, loupe, écart, arrondi, ombre, thème (sombre, clair, coloré, accordé au fond d'écran), icônes d'une même couleur, vitesse des animations, éléments près de l'heure, météo, compte à rebours |
+| **Apparence** | mode (dock complet ou complément), position, taille, loupe, écart, arrondi, ombre, thème (sombre, clair, coloré, accordé au fond d'écran), icônes d'une même couleur, vitesse des animations, éléments près de l'heure, météo, compte à rebours |
 | **Profils** | créer, dupliquer, supprimer, règles d'activation, profil de chaque écran |
 | **Widgets** | images et GIF du bureau |
 | **Fonctions** | masquage, pastilles, points, apps récentes, haptique, aperçus, presse-papiers, son, alertes, concentration |
@@ -545,6 +574,8 @@ Le texte sélectionné n'est jamais écrit sur le disque, et les champs de mot d
 tccutil reset Accessibility local.bulle.dock
 ```
 
+**La corbeille reste fermée.** Autorise Bulle à contrôler le Finder dans **Réglages Système > Confidentialité et sécurité > Automatisation**.
+
 **Le dock a disparu.** Pousse le curseur contre le bord de l'écran où il se trouve. S'il est réglé sur « Toujours masqué », c'est normal.
 
 **Un raccourci ne répond pas.** Une autre app l'utilise sans doute. Change-le dans **Réglages > Raccourcis**.
@@ -569,7 +600,10 @@ Environ 57 000 lignes, dont 9 000 pour les essais, et aucune bibliothèque exter
 | `Glass.swift` | verre, thèmes, fond d'écran, panneaux flottants |
 | `Dock.swift`, `DockParts.swift`, `DockController.swift` | géométrie de la loupe et dessin, icônes et pastilles, survol et glisser |
 | `Profiles.swift` | profils, groupes, séparateurs, modèle du dock |
-| `Badges.swift`, `Trash.swift`, `Folders.swift` | pastilles, corbeille, dossiers |
+| `Badges.swift`, `Trash.swift`, `TrashView.swift`, `Folders.swift` | pastilles, corbeille et ses fichiers, dossiers |
+| `Arrival.swift` | rangement dans Applications, ouverture avec le Mac, Dock d'Apple |
+| `Unfold.swift` | ouverture des panneaux confiée à macOS, sans redessiner le texte |
+| `Companion.swift` | mode Complément : place de la pastille à côté du Dock d'Apple, fenêtre d'outils |
 | `Windows.swift` | liste, placement et dispositions des fenêtres |
 | `Preview.swift`, `Switcher.swift` | aperçu au survol, sélecteur |
 | `Control.swift`, `ControlParts.swift` | centre de contrôle, minuteurs, éléments partagés |
@@ -734,6 +768,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 
 ## Historique
 
+- **6.0.2** (31 décembre 2026) : premiers retours d'utilisateurs. La corbeille montre ses fichiers et les remet sur le bureau ou ailleurs. L'accueil propose de ranger Bulle dans Applications, de l'ouvrir avec le Mac et de ne pas recouvrir le Dock d'Apple. En option, le mode Complément garde le Dock d'Apple et réduit Bulle à une pastille qui ouvre ses outils. Chaque ouverture de la recherche gardait environ 0,5 Mo en mémoire : le texte n'est plus redessiné pendant l'ouverture des panneaux. Une nouvelle mesure refait les gestes du quotidien et vérifie que la mémoire ne monte plus.
 - **6.0.1** (30 décembre 2026) : quand un écran était branché, débranché ou réglé, d'anciens docks pouvaient rester en mémoire. Ils sont maintenant libérés en entier. Un nouvel essai refait le dock douze fois et vérifie qu'il n'en reste rien.
 - **6.0** (29 décembre 2026) : sept nouveautés, toutes à lancer soi-même. Agir sur le texte sélectionné, atelier PDF, pont avec le téléphone, énergie et mesures (fichiers `.csv`, solaire, air humide, Sankey), répétition de soutenance et notes reliées au son, outils de code et carte du disque, volume par app sur son icône, tiroir et fenêtres remises à leur place quand un écran revient. Raccourcis en conflit signalés. Le dock s'affiche presque trois fois plus vite (0,16 s au lieu de 0,46 s), prend un quart de mémoire en moins, et la mémoire ne grossit plus quand la loupe bouge.
 - **5.2** (27 décembre 2026) : la recherche trouve les apps sous tous leurs noms, en français, en anglais et avec des mots courants (« settings », « paramètres » ou « sys pref » pour Réglages Système), même avec une faute. Les apps passent devant les émojis, le Finder et Trousseaux d'accès se trouvent aussi. Une app installée pendant que Bulle tourne se trouve sans la relancer. Un défaut rare qui pouvait faire quitter Bulle toute seule est corrigé. Le haut des pages de réglages s'affiche un peu plus vite.

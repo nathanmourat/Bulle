@@ -482,16 +482,6 @@ enum Tidy {
 
     /// macOS réserve la corbeille aux apps qui ont l'accès complet au disque.
     static func trashed() -> [URL]? { try? FileManager.default.contentsOfDirectory(at: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".Trash"), includingPropertiesForKeys: [.fileSizeKey], options: .skipsHiddenFiles) }
-    static func restore() {
-        guard let l = trashed() else {
-            if AskMore.confirm("Bulle ne peut pas lire la corbeille", "macOS le permet seulement avec l'accès complet au disque. Tu peux aussi ouvrir la corbeille et choisir « Remettre ».", ok: "Ouvrir la corbeille") { Trash.shared.open() }
-            return
-        }
-        guard !l.isEmpty else { Toast.show("trash", "La corbeille est vide"); return }
-        ToolWindow.show("Reprendre un fichier", CGSize(width: 460, height: 440)) {
-            FileListView(files: l, action: "Reprendre…") { u in if let d = AskMore.folder("Où remettre « \(u.lastPathComponent) » ?") { FileOps.move([u], to: d); Trash.shared.refresh() } }
-        }
-    }
     static func trashSize() -> String? { trashed().map { Fmt.bytes($0.map { u in u.hasDirectoryPath ? folderSize(u) : FileOps.size(u) }.reduce(0, +)) } }
     static func folderSize(_ u: URL, limit: Int = 200_000) -> Double {
         var t = 0.0, n = 0
@@ -527,7 +517,7 @@ var fileCommands: [Command] { [
     cmd("Ranger le bureau par type…", "menubar.dock.rectangle", "trier nettoyer") { Tidy.sort(FileManager.default.homeDirectoryForCurrentUser.appending(path: "Desktop")) },
     cmd("Ranger Téléchargements par type…", "folder.badge.gearshape", "trier nettoyer") { Tidy.sort() },
     cmd("Téléchargements jamais ouverts", "clock.badge.questionmark", "oublies fichiers") { Tidy.forgotten() },
-    cmd("Reprendre un fichier dans la corbeille…", "arrow.uturn.up", "restaurer corbeille") { Tidy.restore() },
+    cmd("Ouvrir la corbeille", "trash", "reprendre recuperer restaurer fichier efface supprime poubelle") { TrashView.show() },
     cmd("Vider l'étagère", "tray", "etagere") { IslandModel.shared.clear() },
     cmd("Ajouter un dossier intelligent…", "folder.badge.questionmark", "dossier dock") { let m = Pop(); SmartFolder.menu(m); m.popUp() },
     cmd("Ajouter au dock…", "plus.rectangle.on.rectangle", "dock epingler site fichier reglage raccourci") { let m = Pop(); DockDeed.menu(m); m.popUp() },

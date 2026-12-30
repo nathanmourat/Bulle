@@ -157,7 +157,7 @@ struct SwitcherView: View {
             }
         }
         .bulleGlass(RoundedRectangle(cornerRadius: 34, style: .continuous), tint: Look.panel)
-        .scaleEffect(model.shown ? 1 : 0.94)
+        .unfold(model.shown, from: 0.94, open: (0.25, 0), close: 0.12)
         .opacity(model.shown ? 1 : 0)
         .offset(shift)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -178,7 +178,7 @@ struct PreviewView: View {
             }
         }
         .bulleGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), tint: Look.panel)
-        .scaleEffect(model.shown ? 1 : 0.94, anchor: .bottom)
+        .unfold(model.shown, from: 0.94, anchor: .bottom, open: (0.25, 0), close: 0.12)
         .opacity(model.shown ? 1 : 0)
     }
 }

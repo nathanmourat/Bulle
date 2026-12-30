@@ -70,6 +70,8 @@ final class Prefs: ObservableObject {
     @Saved("tintIcons") var tintIcons = false
     @Saved("iconColor") var iconColor = RGB()
     @Saved("edge", { Prefs.shared.rebuild() }) var edge = Edge.bottom
+    /// Faux : dock complet. Vrai : une pastille à côté du Dock d'Apple.
+    @Saved("companion", { Prefs.shared.rebuild() }) var companion = false
 
     // Près de l'heure
     @Saved("showMenus") var showMenus = true
@@ -123,7 +125,7 @@ final class Prefs: ObservableObject {
     /// Ce qui ne se transporte pas : suivi interne et historique de batterie.
     private static let local: Set<String> = [
         "relances", "historiqueBatterie", "autorisationsVues", "appsRecentes", "demarrages", "demarrage", "macosVu", "minuteursEnCours", "accueilVu", "sansEchec", "habitudes", "habitudesDites",
-        "notifs", "matchVu", "conseilVu"
+        "notifs", "matchVu", "conseilVu", "accueilReprendre", "ouvertureARemettre", "rangementDit"
     ]
     /// Protection qu'un fichier peut allumer mais jamais couper : la couper demande Touch ID, dans les réglages.
     private static let guarded = "o.pdf.signLock"

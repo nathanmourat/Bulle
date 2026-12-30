@@ -39,6 +39,7 @@ extension AppDelegate {
         menu.addItem(item("Masquer quand une fenêtre le recouvre", #selector(menuHide), on: Prefs.shared.hideMode == .smart, tag: 1))
         menu.addItem(item("Toujours masquer (révéler au bord)", #selector(menuHide), on: Prefs.shared.hideMode == .always, tag: 2))
         menu.addItem(.separator())
+        fill(menu) { m in m.add("Complément du Dock d'Apple", Prefs.shared.companion) { Companion.toggle() } }
         let profiles = NSMenuItem(title: "Profil", action: nil, keyEquivalent: ""), sub = NSMenu()
         for p in Profiles.shared.list {
             let i = item(p.name, #selector(menuProfile), on: p.id == Profiles.shared.current)
@@ -141,7 +142,7 @@ extension AppDelegate {
             menu.addItem(item("Retirer du dock", #selector(folderRemove)))
         case .trash:
             menu.addItem(item("Ouvrir la corbeille", #selector(trashOpen)))
-            fill(menu) { m in m.add("Reprendre un fichier…") { Tidy.restore() } }
+            fill(menu) { m in m.add("Ouvrir dans le Finder") { Trash.shared.open() } }
             menu.addItem(.separator())
             menu.addItem(item("Vider la corbeille…", #selector(trashEmpty)))
         case .bar: fillGeneral(menu)
@@ -216,7 +217,7 @@ extension AppDelegate {
     }
     @objc private func menuAddWidget() { Widgets.shared.choose() }
     @objc private func menuWidgets() { Prefs.shared.showWidgets.toggle() }
-    @objc private func trashOpen() { Trash.shared.open() }
+    @objc private func trashOpen() { TrashView.show() }
     @objc private func trashEmpty() { Trash.shared.empty() }
     @objc private func menuLauncher() { toggleLauncher(nil) }
     @objc private func menuControl() { toggleControl(nil, .main) }

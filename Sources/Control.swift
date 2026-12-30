@@ -169,7 +169,7 @@ struct ControlView: View {
             }.buttonStyle(PressStyle()).help(model.pinned ? "Ne plus garder ouvert" : "Garder ouvert").accessibilityLabel("Garder ouvert").padding(9)
         }
         .bulleGlass(RoundedRectangle(cornerRadius: 36, style: .continuous), tint: Look.panel)
-        .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomTrailing)
+        .unfold(model.shown, from: 0.88, anchor: .bottomTrailing)
         .opacity(model.shown ? 1 : 0)
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)

@@ -29,7 +29,7 @@ if [[ "$1" != debug && "$1" != vite ]]; then
 fi
 cp Info.plist build/Bulle.app/Contents/
 plutil -replace BulleDate -string "$(date +%d/%m/%Y)" build/Bulle.app/Contents/Info.plist
-cp README.md build/Bulle.app/Contents/Resources/
+cp README.md LICENSE build/Bulle.app/Contents/Resources/
 cp -R Partage build/Bulle.app/Contents/Resources/
 for l in Langues/*.strings; do d=build/Bulle.app/Contents/Resources/${l:t:r}.lproj; mkdir -p $d; cp $l $d/Localizable.strings; done; mkdir -p build/Bulle.app/Contents/Resources/fr.lproj; echo "/* textes écrits dans le code */" > build/Bulle.app/Contents/Resources/fr.lproj/Localizable.strings
 if [[ "$1" == debug || "$1" == vite ]]; then

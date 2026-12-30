@@ -211,6 +211,7 @@ const symbole = d => base.map((n, i) => d[i] === 0 ? '' : d[i] === 1 ? n : n + [
 function lisGrandeur(texte, cible = false) {
   const c = serre(texte.replace(/²/g, '^2').replace(/³/g, '^3'));
   let i = 0, profondeur = 0, operations = 0, lues = 0;
+  const noms = [];                                                                // unités écrites ; `par` : juste après une barre, comme l'heure de « km/h »
   const prend = s => i < c.length && s.includes(c[i]) ? c[i++] : null;
   const nom = () => { let j = i; while (lettre(c[j]) || c[j] === '°') j++; return c.slice(i, j).join(''); };
 
@@ -258,6 +259,7 @@ function lisGrandeur(texte, cible = false) {
   function uniteLue() {
     const w = nom(), u = unites.get(w);
     if (!u) return null;
+    noms.push({ n: w, par: c[i - 1] === '/' });
     i += [...w].length;
     lues++;
     if ('23'.includes(c[i] ?? '?') && !chiffre(c[i + 1])) return eleve(u, Number(c[i++]));
@@ -272,7 +274,7 @@ function lisGrandeur(texte, cible = false) {
   }
 
   const q = c.length ? somme() : null;
-  return q && i === c.length ? { ...q, operations, lues } : null;
+  return q && i === c.length ? { ...q, operations, lues, noms } : null;
 }
 
 /** Valeur ramenée au bon préfixe : 3680 W devient 3,68 kW. */
@@ -280,6 +282,25 @@ export function joli(v, unite) {
   if (v === 0 || !Number.isFinite(v)) return { valeur: v, unite };
   const e = Math.min(12, Math.max(-12, Math.floor(Math.log10(Math.abs(v)) / 3 + 1e-12) * 3));
   return { valeur: v / 10 ** e, unite: 'pnµm kMGT'[e / 3 + 4].trim() + unite };
+}
+
+/** Une énergie électrique se compte en heures, comme dans l'app : « 450 W * 6 h » donne des kWh, pas des MJ, et des Wh écrits restent des Wh. */
+function enHeures({ v, d, noms }) {
+  const taille = n => unites.get(n).v, heure = taille('Wh');
+  if (!memes(d, E)) return null;
+  const comme = u => noms.filter(x => !x.par && memes(unites.get(x.n).d, unites.get(u).d)).map(x => x.n);
+  const energies = noms.map(x => x.n).filter(n => n.endsWith('Wh')), temps = comme('s');
+  // « 8 h/j * 30 j » : les jours s'annulent, la durée est en heures.
+  for (const x of noms) if (x.par && temps.includes(x.n)) temps.splice(temps.indexOf(x.n), 1);
+  // Des VA fois des h ne sont pas des Wh.
+  const puissances = comme('W').filter(n => !n.endsWith('VA') && !n.endsWith('var'));
+  if (!energies.length && !(puissances.length && temps.length)) return null;
+  // Des secondes, des jours ou des joules : on ne compte pas en heures.
+  if (!temps.every(n => n === 'h' || n === 'min') || !comme('Wh').every(n => n.endsWith('Wh'))) return null;
+  const grande = puissances.find(n => 'MGT'.includes(n[0])), dit = u => ({ valeur: v / taille(u), unite: u });
+  const u = energies.length ? energies.reduce((a, b) => taille(b) > taille(a) ? b : a) : grande ? grande[0] + 'Wh' : 'kWh', a = Math.abs(v);
+  if (a >= 1000 * heure && taille(u) < 1000 * heure) return dit('kWh');
+  return a > 0 && a < .01 * taille(u) ? { ...joli(v / heure, 'Wh'), chiffres: 6 } : dit(u);
 }
 
 /** « 230 V * 16 A en kW », « 230 V * 16 A ». */
@@ -290,7 +311,8 @@ function grandeur(s) {
   if (!q || !q.lues || (!q.operations && !cible) || !Number.isFinite(q.v)) return null;
   if (cible) return memes(q.d, cible.d) ? { genre: 'grandeur', valeur: q.v / cible.v, unite: nom } : { genre: 'incompatible', unite: symbole(q.d) };
   if (memes(q.d, nu)) return { genre: 'grandeur', valeur: q.v, unite: '' };
-  const n = naturelles.find(x => memes(unites.get(x).d, q.d));
+  const n = naturelles.find(x => memes(unites.get(x).d, q.d)), h = enHeures(q);
+  if (h) return { genre: 'grandeur', ...h, brut: { valeur: q.v, unite: n } };
   return n ? { genre: 'grandeur', ...joli(q.v, n), chiffres: 6, brut: { valeur: q.v, unite: n } } : { genre: 'grandeur', valeur: q.v, unite: symbole(q.d) };
 }
 

@@ -129,7 +129,7 @@ struct TrashIcon: View {
             .frame(width: size, height: size)
             .modifier(Upright(edge: edge))
             .padding(.horizontal, gap / 2)
-            .dockButton("Corbeille") { trash.open() }
+            .dockButton("Corbeille") { TrashView.show() }
             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                 loadURLs(providers) { if !$0.isEmpty { trash.add($0) } }
                 return true

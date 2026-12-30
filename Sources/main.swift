@@ -4,11 +4,12 @@ import ServiceManagement
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
-    private var docks: [DockController] = []
+    private(set) var docks: [DockController] = []
     // Chaque panneau se construit à sa première ouverture : le dock n'attend que lui-même.
     private lazy var lateLauncher = LatePanel { [unowned self] in makeLauncher() }
     private lazy var lateControl = LatePanel { [unowned self] in makeControl() }
     private lazy var lateFolder = LatePanel { [unowned self] in makeFolder() }
+    private lazy var lateTools = LatePanel { [unowned self] in makeTools() }
     private lazy var latePreview = LatePanel {
         GlassPanel(NSRect(x: 0, y: 0, width: 300, height: PreviewView.height), level: .popUpMenu, root: PreviewView())
     }
@@ -64,6 +65,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         LauncherModel.shared.close = { [weak self] in self?.setLauncher(false) }
         ControlModel.shared.close = { [weak self] in self?.setControl(false) }
         FolderModel.shared.close = { [weak self] in self?.setFolder(nil) }
+        CompanionModel.shared.close = { [weak self] in self?.setTools(false) }
+        CompanionModel.shared.perform = { [weak self] in self?.perform($0) }
+        // Le Dock d'Apple a changé de place : la pastille le suit. De bord ou de taille : elle est refaite.
+        Companion.moved = { [weak self] side in
+            guard let self, Prefs.shared.companion else { return }
+            if side || docks.map({ $0.settle() }).contains(false) { buildDocks() }
+        }
         Command.settings = { [weak self] in self?.openSettings() }
         ControlModel.open = { [weak self] in self?.toggleControl(nil, $0) }
         PreviewModel.shared.close = { [weak self] in self?.hidePreview() }
@@ -75,9 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Prefs.shared.shortcutsChanged = { [weak self] in self?.registerHotKeys() }
         Prefs.shared.rebuild = { [weak self] in self?.buildDocks() }
         SwitcherModel.shared.setPanel = { [weak self] on in self?.setSwitcher(on) }
-        DockHooks.keyboard = { [weak self] in DockKeyboard.start(self?.dockUnderMouse()) }
+        DockHooks.keyboard = { [weak self] in if Prefs.shared.companion { self?.toggleTools(nil) } else { DockKeyboard.start(self?.dockUnderMouse()) } }
         Pet.ground = { [weak self] in
-            guard let d = self?.docks.first, d.edge == .bottom, d.hover.visible else { return nil }
+            guard let d = self?.docks.first, !d.compact, d.edge == .bottom, d.hover.visible else { return nil }
             var r = d.restRect; r.size.height -= 2; return r
         }
     }
@@ -175,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let c = NSWorkspace.shared.notificationCenter
         for n in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             c.addObserver(forName: n, object: nil, queue: .main) { [weak self] e in
-                self?.updateLift(); self?.checkSoon()
+                self?.updateLift(); self?.checkSoon(); Companion.refresh()
                 if n == NSWorkspace.didLaunchApplicationNotification, let a = e.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication { Hooks.onLaunch.forEach { $0(a) } }
             }
         }
@@ -196,6 +204,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Pulse.shared.tick = { [weak self] in
             WinList.later { l in Cost.time("place des fenêtres") { self?.updateVisibility(l); ScreenReturn.shared.photo(l) } }
             Cost.time("document de l'app") { FrontDoc.shared.refresh() }
+            Companion.refresh()
             if Prefs.shared.showRate || (ControlModel.shared.shown && ControlModel.shared.page == .wifi) { Net.shared.measure() }
         }
         Pulse.shared.minute = {
@@ -310,6 +319,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         p.delegate = self
         return p
     }
+    private func makeTools() -> GlassPanel {
+        let p = GlassPanel(NSRect(origin: .zero, size: CompanionView.size), level: .popUpMenu, key: true, root: CompanionView())
+        p.onEscape = { [weak self] in self?.setTools(false) }
+        p.delegate = self
+        return p
+    }
     private func buildIsland() {
         let p = GlassPanel(NSRect(x: 0, y: 0, width: 440, height: 480), level: .statusBar, root: IslandView())
         p.ignoresMouseEvents = true
@@ -327,17 +342,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func buildDocks() {
         hidePreview()
+        setTools(false)
         docks.forEach { $0.close() }
         activeDock = nil
+        let compact = Prefs.shared.companion
         let second = Profiles.shared.list.first { LauncherModel.fold($0.name) == LauncherModel.fold(optS("dock.second")) }?.id
         let screens = optI("dock.screens") == 1 ? Array(NSScreen.screens.prefix(1)) : NSScreen.screens
-        docks = screens.flatMap { s in [(s, UUID?.none)] + (second.map { [(s, Optional($0))] } ?? []) }.map { screen, row in
-            let d = DockController(screen: screen, second: row, onLauncher: { [weak self] in self?.toggleLauncher($0) },
+        docks = screens.flatMap { s in [(s, UUID?.none)] + (second.flatMap { compact ? nil : [(s, Optional($0))] } ?? []) }.map { screen, row in
+            let d = DockController(screen: screen, second: row, onTools: compact ? { [weak self] in self?.toggleTools($0) } : nil, onLauncher: { [weak self] in self?.toggleLauncher($0) },
                                    onStatus: { [weak self] in self?.toggleControl($0, $1) },
                                    onFolder: { [weak self] in self?.toggleFolder($0, $1) },
                                    onMenu: { [weak self] in self?.showMenu($0, $1, $2) })
             d.keepVisible = { [weak self, weak d] in
-                (LauncherModel.shared.shown || ControlModel.shared.shown || FolderModel.shared.shown) && self?.activeDock === d
+                (LauncherModel.shared.shown || ControlModel.shared.shown || FolderModel.shared.shown || CompanionModel.shared.shown) && self?.activeDock === d
                     || PreviewModel.shared.shown && self?.previewDock === d
                     || opt("dock.dragShow") && IslandModel.shared.dragging
             }
@@ -346,6 +363,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return d
         }
         updateLift(animated: false)
+        Companion.refresh()
     }
 
     /// Si DockFix affiche déjà un dock, Bulle se place au-dessus ; il redescend quand DockFix est quitté.
@@ -398,6 +416,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         setControl(true)
     }
 
+    func toggleTools(_ dock: DockController?) {
+        if CompanionModel.shared.shown { setTools(false); return }
+        activeDock = dock ?? dockUnderMouse()
+        setTools(true)
+    }
+    private func setTools(_ on: Bool) {
+        let m = CompanionModel.shared
+        guard m.shown != on else { return }
+        if on {
+            hidePreview()
+            setFolder(nil); setLauncher(false); setControl(false)
+            guard let d = activeDock else { return }
+            let p = lateTools.panel
+            p.setFrameOrigin(d.corner(p.frame.size, end: true))
+            p.makeKeyAndOrderFront(nil)
+        }
+        withAnimation(Motion.spring(on ? 0.35 : 0.18, on ? 0.22 : 0)) { m.shown = on }
+        Popups.shared.open = on
+        if !on, let p = lateTools.made { orderOutLater(p) { m.shown } }
+    }
+
     private func setLauncher(_ on: Bool) {
         let m = LauncherModel.shared
         guard m.shown != on else { return }
@@ -405,6 +444,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             hidePreview()
             setFolder(nil)
             setControl(false)
+            setTools(false)
             guard let d = activeDock else { return }
             m.query = ""
             m.clips = false
@@ -430,6 +470,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             hidePreview()
             setFolder(nil)
             setLauncher(false)
+            setTools(false)
             guard let d = activeDock else { return }
             control.setFrameOrigin(d.corner(control.frame.size, end: true))
             control.makeKeyAndOrderFront(nil)
@@ -626,6 +667,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if notification.object as? NSPanel === lateLauncher.made, !QuickLook.visible { setLauncher(false) }
         if notification.object as? NSPanel === lateControl.made, !ControlModel.shared.pinned { setControl(false) }
         if notification.object as? NSPanel === lateFolder.made { setFolder(nil) }
+        if notification.object as? NSPanel === lateTools.made { setTools(false) }
     }
 
     // MARK: Souris
@@ -652,6 +694,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             setLauncher(false)
             setControl(false)
             setFolder(nil)
+            setTools(false)
             if !PreviewModel.shared.pinned { hidePreview() }
         case .leftMouseDragged:
             if drag.changeCount != dragCount, drag.types?.contains(.fileURL) == true, !opt("shelf.shake") || Shake.shared.feel(NSEvent.mouseLocation) { IslandModel.shared.setDragging(true) }
@@ -747,6 +790,8 @@ if CommandLine.arguments.contains("--extension") { Extensions.child() }
 #if DEBUG
 if ["--album", "--mesures", "--evasion", "--tests", "--vitesse", "--bizarre"].contains(where: CommandLine.arguments.contains) { Unseen.start() }
 if CommandLine.arguments.contains("--catalogue") { print(Catalogue.text); exit(0) }
+// Une question par ligne sur l'entrée, une réponse par ligne : sert à comparer la démo du site à l'app (Outils/demo.sh).
+if CommandLine.arguments.contains("--reponses") { while let l = readLine() { print(l, Quantity.evaluate(l).map { $0.text + "\t" + $0.detail } ?? "\t", separator: "\t") }; exit(0) }
 // Sans option connue, une version d'essai s'ouvrirait comme la vraie, à côté d'elle et avec ses données : il faut le demander.
 if !["--album", "--mesures", "--evasion", "--tests", "--vitesse", "--bizarre", "--ouvrir"].contains(where: CommandLine.arguments.contains) {
     print("Version d'essai : --tests, --mesures, --album, --bizarre, --vitesse, --evasion, --catalogue, ou --ouvrir pour la lancer comme une vraie app")

@@ -185,7 +185,7 @@ struct WheelGaugeView: View {
         .padding(.horizontal, 13)
         .frame(width: AppWheel.size.width, height: AppWheel.size.height)
         .bulleGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), tint: 0.45)
-        .scaleEffect(g.shown ? 1 : 0.9)
+        .unfold(g.shown, from: 0.9, open: (0.25, 0.2), close: 0.2)
         .opacity(g.shown ? 1 : 0)
         .padding(20)
     }

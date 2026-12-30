@@ -11,6 +11,7 @@ enum Launch {
     static func start() {
         var d = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         d["o.safety.offline"] = true
+        if CommandLine.arguments.contains("--complement") { d["companion"] = true; TestsCompanion.fake() }
         UserDefaults.standard.setVolatileDomain(d, forName: UserDefaults.argumentDomain)
         // Un arrêt brutal dit d'où il vient : sans débogueur, macOS n'en garde pas toujours la trace.
         signal(SIGABRT) { _ in
@@ -30,6 +31,8 @@ enum Launch {
                 delegate.perform(.search)
             }
         }
+        if CommandLine.arguments.contains("--complement") { Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { _ in TestsCompanion.live() } }
+        if CommandLine.arguments.contains("--usage") { setbuf(stdout, nil); Timer.scheduledTimer(withTimeInterval: 6, repeats: false) { _ in Use.run() }; return }
         let rest = CommandLine.arguments.last.flatMap(Double.init) ?? 20
         DispatchQueue.main.asyncAfter(deadline: .now() + (rest > 15 ? 30 : 8)) {
             let early = tools

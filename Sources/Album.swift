@@ -17,7 +17,7 @@ enum Album {
             "Historique des messages de Bulle", "Coût de chaque fonction", "Journal en direct", "Galerie de widgets", "Visite guidée de Bulle", "Vérifier un contraste", "Règles déclenchées",
             "Bilan du réseau", "Espaces de travail", "Éditeur de thème", "Bibliothèque de thèmes", "Créer un widget…", "Widgets partagés", "Images par contenu", "Enchaîner des actions",
             "Actions automatiques sur les copies", "Relier les copies de deux Mac…", "Fichiers à deux volets", "Règles de rangement", "Groupes d'onglets"
-        ] + TestsSelection.panels + TestsPDF.panels + TestsPhone.panels + TestsEnergy.panels + TestsOral.panels + TestsCode.panels + TestsAudio.panels
+        ] + TestsSelection.panels + TestsPDF.panels + TestsPhone.panels + TestsEnergy.panels + TestsOral.panels + TestsCode.panels + TestsAudio.panels + TestsArrival.panels
 
     static func wait(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
     /// Reçoit les fenêtres à la place du dessin, pour les mesurer.
@@ -109,9 +109,11 @@ enum Album {
             sheet("outils.png", columns: 5, cell: CGSize(width: 330, height: 290))
         }
         if only.hasPrefix("outils:") {          // « outils:Nom 1|Nom 2 » : seulement celles-là, en grand
+            _ = tools
             for d in only.dropFirst(7).split(separator: "|") { Deed.find(String(d))?.run() }
             sheet("choix.png", columns: 2, cell: CGSize(width: 860, height: 640))
         }
+        if all || only == "complement" { TestsCompanion.pictures() }
         if only == "maj" {
             Upgrade.shared.sample(nil); UpgradeView.show(); Upgrade.shared.sample("- La mise à jour s'installe depuis Bulle, en un clic\n- Les réglages restent en place\n- **Son** : sorties inutilisables masquées"); UpgradeView.show()
             sheet("maj.png", columns: 2, cell: CGSize(width: 440, height: 380))

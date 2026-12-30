@@ -35,7 +35,7 @@ enum Tests {
     }()
     static func run() -> Never {
         setbuf(stdout, nil)
-        for f in [TestsSelection.logic, TestsPDF.logic, TestsPhone.logic, TestsEnergy.logic, TestsOral.logic, TestsCode.logic, TestsAudio.logic, TestsNative.logic] { f() }
+        for f in [TestsSelection.logic, TestsPDF.logic, TestsPhone.logic, TestsEnergy.logic, TestsOral.logic, TestsCode.logic, TestsAudio.logic, TestsNative.logic, TestsArrival.logic, TestsCompanion.logic] { f() }
         if virtual { print("Remarque : Mac virtuel, énergie non testée et couleurs comparées plus largement") }
         func calc(_ s: String, _ r: String?) { same(Calc.answer(s)?.text.replacingOccurrences(of: "\u{202f}", with: " "), r, s) }
 

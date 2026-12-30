@@ -359,7 +359,7 @@ struct LauncherView: View {
         .padding(18)
         .frame(width: LauncherFrame.size.width, height: LauncherFrame.size.height)
         .bulleGlass(shape, tint: Look.panel)
-        .scaleEffect(model.shown ? 1 : 0.88, anchor: .bottomLeading)
+        .unfold(model.shown, from: 0.88, anchor: .bottomLeading)
         .opacity(model.shown ? 1 : 0)
         .padding(20)
         .onChange(of: model.openCount) { focused = true }

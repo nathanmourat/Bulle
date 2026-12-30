@@ -269,6 +269,7 @@ final class DockKeyboard: NSPanel {
 }
 
 var dockCommands: [Command] { [
+    cmd("Dock complet ou complément du Dock d'Apple", "dock.rectangle", "pastille mode option apple menu popup outils") { Companion.toggle() },
     cmd("Dock au clavier", "keyboard", "dock navigation fleches") { DockHooks.keyboard() },
     cmd("Mini-dock sous le curseur", "circle.grid.2x2", "dock curseur") { MiniDock.toggle() },
     cmd("Annuler le dernier changement du dock", "arrow.uturn.backward", "dock annuler retirer") { DockModel.undo() },
