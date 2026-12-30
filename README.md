@@ -38,6 +38,7 @@
 26. [La version 4](#la-version-4)
 27. [Les 100 idées de la version 3](#les-100-idées-de-la-version-3)
 28. [Historique](#historique)
+29. [Licence](#licence)
 
 ## En bref
 
@@ -784,3 +785,7 @@ L'anglais et l'espagnol sont traduits sur le Mac, puis corrigés en partie à la
 - **3.0** (25 décembre 2026) : les 100 idées ci-dessus.
 - **2.0** : profils, sélecteur de fenêtres, presse-papiers, agenda, étagère, calculs, miniatures.
 - **1.0** : dock en verre, loupe, recherche, centre de contrôle, dossiers, corbeille.
+
+## Licence
+
+Copyright (C) 2026 Nathan Mourat. Bulle est distribué sous licence [GNU GPL v3](LICENSE) : tu peux l'utiliser, le modifier et le partager. Si tu distribues une version, modifiée ou non, son code source doit être fourni sous la même licence. Bulle est fourni sans aucune garantie.
