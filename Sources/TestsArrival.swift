@@ -120,7 +120,7 @@ enum TestsArrival {
         valid = true
         Tests.same(go(), .moved(to), "rangée"); Tests.same(names(apps), ["Bulle.app"], "une seule app, aucun reste")
         Tests.same(fm.fileExists(atPath: from.path), true, "l'original n'est pas touché")
-        Tests.same([to.path, to.path + "/Contents/MacOS/Bulle"].map { getxattr($0, "com.apple.quarantine", nil, 0, 0, 0) }, [-1, -1], "marque retirée de la copie")
+        Tests.same([to.path, to.path + "/Contents/MacOS/Bulle"].map { (p: String) -> Int in getxattr(p, "com.apple.quarantine", nil, 0, 0, 0) }, [-1, -1], "marque retirée de la copie")
         Tests.same(getxattr(from.path, "com.apple.quarantine", nil, 0, 0, 0) > 0, true, "marque gardée sur l'original")
         Tests.same(go(), .already(to), "même version déjà rangée")
         try? fm.removeItem(at: to); app(to, "7.0")
